@@ -1,0 +1,121 @@
+import type { QueryClient } from "@tanstack/react-query";
+import {
+	createRootRouteWithContext,
+	HeadContent,
+	Link,
+	Outlet,
+	Scripts,
+	useRouter,
+	useRouterState,
+} from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { ClientDiagnostics } from "../components/client-diagnostics";
+import { PlatformRegistration } from "../components/platform-registration";
+import { Button } from "../components/ui/button";
+import { messages } from "../lib/messages";
+import {
+	PlatformTheme,
+	themeBootstrap,
+	usePlatformTheme,
+} from "../lib/platform-theme";
+import styles from "../styles.css?url";
+
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
+	{
+		head: () => ({
+			meta: [
+				{ charSet: "utf-8" },
+				{ name: "viewport", content: "width=device-width, initial-scale=1" },
+				{ title: "Next Football Experience" },
+				{ name: "robots", content: "noindex, nofollow" },
+			],
+			links: [
+				{ rel: "stylesheet", href: styles },
+				{ rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+				{ rel: "manifest", href: "/manifest.webmanifest" },
+				{ rel: "apple-touch-icon", href: "/icons/192.png" },
+			],
+		}),
+		component: Outlet,
+		shellComponent: Document,
+		notFoundComponent: NotFound,
+		errorComponent: RouteError,
+	},
+);
+function RouteError() {
+	const router = useRouter();
+	return (
+		<main className="p-8">
+			<h1>
+				{messages.fr.error} / {messages.en.error}
+			</h1>
+			<Button onClick={() => router.invalidate()}>
+				{messages.fr.retry} / {messages.en.retry}
+			</Button>
+		</main>
+	);
+}
+function Document({ children }: { children: ReactNode }) {
+	const { path, locale } = useRouterState({
+		select: (state) => ({
+			path: state.location.pathname,
+			locale: state.matches
+				.map(
+					(match) =>
+						(match.loaderData as { locale?: string } | undefined)?.locale,
+				)
+				.find(Boolean),
+		}),
+	});
+	return (
+		<html
+			lang={locale ?? (path.startsWith("/en") ? "en" : "fr")}
+			suppressHydrationWarning
+		>
+			<head>
+				<HeadContent />
+				<script>{themeBootstrap}</script>
+			</head>
+			<body className="bg-background text-foreground">
+				<PlatformTheme>
+					<PlatformRegistration />
+					<ClientDiagnostics />
+					{children}
+				</PlatformTheme>
+				<Scripts />
+			</body>
+		</html>
+	);
+}
+function NotFound() {
+	return (
+		<main className="max-w-4xl mx-auto p-8">
+			<h1>
+				{messages.fr.missing} / {messages.en.missing}
+			</h1>
+			<Link to="/$locale" params={{ locale: "fr" }}>
+				{messages.fr.home}
+			</Link>
+		</main>
+	);
+}
+export function ThemeToggle({
+	label,
+	className,
+}: {
+	label: string;
+	className?: string;
+}) {
+	const { toggle } = usePlatformTheme();
+	if (className)
+		return (
+			<button type="button" onClick={toggle} className={className}>
+				{label}
+			</button>
+		);
+	return (
+		<Button variant="outline" type="button" onClick={toggle}>
+			{label}
+		</Button>
+	);
+}

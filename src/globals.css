@@ -1,0 +1,213 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+	--font-oswald: var(--font-oswald);
+	--font-display: var(--font-oswald);
+	--font-sans: var(--font-body);
+	--font-label: var(--font-label);
+	--color-hair: var(--hair);
+	--color-amber: var(--amber);
+	--color-pitch: var(--pitch);
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+	*,
+	::after,
+	::before,
+	::backdrop,
+	::file-selector-button {
+		border-color: var(--border);
+	}
+
+	h1,
+	h2,
+	h3,
+	h4 {
+		font-family: var(--font-oswald);
+	}
+}
+
+:root {
+	--background: hsl(0 0% 100%);
+	--foreground: hsl(20 14.3% 4.1%);
+	--card: hsl(0 0% 100%);
+	--card-foreground: hsl(20 14.3% 4.1%);
+	--popover: hsl(0 0% 100%);
+	--popover-foreground: hsl(20 14.3% 4.1%);
+	--primary: #f5c842;
+	--primary-foreground: #1c1400;
+	--hair: rgb(21 20 19 / 0.12);
+	--amber: #b45309;
+	--pitch: #3e4f35;
+	--secondary: hsl(60 4.8% 95.9%);
+	--secondary-foreground: hsl(24 9.8% 10%);
+	--muted: hsl(60 4.8% 95.9%);
+	--muted-foreground: hsl(25 5.3% 44.7%);
+	--accent: hsl(60 4.8% 95.9%);
+	--accent-foreground: hsl(24 9.8% 10%);
+	--destructive: hsl(0 84.2% 60.2%);
+	--destructive-foreground: hsl(60 9.1% 97.8%);
+	--border: hsl(20 5.9% 90%);
+	--input: hsl(20 5.9% 90%);
+	--ring: hsl(20 14.3% 4.1%);
+	--radius: 0.3rem;
+	--chart-1: hsl(12 76% 61%);
+	--chart-2: hsl(173 58% 39%);
+	--chart-3: hsl(197 37% 24%);
+	--chart-4: hsl(43 74% 66%);
+	--chart-5: hsl(27 87% 67%);
+}
+
+.dark {
+	--background: hsl(20 14.3% 4.1%);
+	--foreground: hsl(60 9.1% 97.8%);
+	--card: hsl(20 14.3% 4.1%);
+	--card-foreground: hsl(60 9.1% 97.8%);
+	--popover: hsl(20 14.3% 4.1%);
+	--popover-foreground: hsl(60 9.1% 97.8%);
+	--primary: #f5c842;
+	--primary-foreground: #1c1400;
+	--hair: rgb(250 250 249 / 0.14);
+	--amber: #f5c842;
+	--pitch: #2c3826;
+	--secondary: hsl(12 6.5% 15.1%);
+	--secondary-foreground: hsl(60 9.1% 97.8%);
+	--muted: hsl(12 6.5% 15.1%);
+	--muted-foreground: hsl(24 5.4% 63.9%);
+	--accent: hsl(12 6.5% 15.1%);
+	--accent-foreground: hsl(60 9.1% 97.8%);
+	--destructive: hsl(0 62.8% 30.6%);
+	--destructive-foreground: hsl(60 9.1% 97.8%);
+	--border: hsl(12 6.5% 15.1%);
+	--input: hsl(12 6.5% 15.1%);
+	--ring: hsl(35.5 91.7% 32.9%);
+	--chart-1: hsl(220 70% 50%);
+	--chart-2: hsl(160 60% 45%);
+	--chart-3: hsl(30 80% 55%);
+	--chart-4: hsl(280 65% 60%);
+	--chart-5: hsl(340 75% 55%);
+}
+
+@keyframes fadeInUp {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.animate-fade-in-up {
+	animation: fadeInUp 0.3s ease-out forwards;
+}
+
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+	--color-chart-5: var(--chart-5);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+}
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+.rise > * {
+	animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.rise > :nth-child(2) {
+	animation-delay: 0.07s;
+}
+.rise > :nth-child(3) {
+	animation-delay: 0.14s;
+}
+.rise > :nth-child(4) {
+	animation-delay: 0.21s;
+}
+.rise > :nth-child(n + 5) {
+	animation-delay: 0.28s;
+}
+.highlight {
+	background: linear-gradient(
+		transparent 60%,
+		rgb(245 200 66 / 0.75) 60%,
+		rgb(245 200 66 / 0.75) 94%,
+		transparent 94%
+	);
+}
+.icon {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.25;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.scrollbar-none {
+	scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+	display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.rise > * {
+		animation: none;
+	}
+}
+.pitch {
+	background:
+		var(--pitch)
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3CfeComposite in2='SourceGraphic' operator='in'/%3E%3C/filter%3E%3ClinearGradient id='v' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-opacity='.35'/%3E%3Cstop offset='.4' stop-opacity='0'/%3E%3Cstop offset='1' stop-opacity='.25'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='300' fill='%234a5e3d'/%3E%3Crect width='400' height='58' fill='%2324231f'/%3E%3Crect y='38' width='400' height='20' fill='%233a3833' opacity='.9'/%3E%3Cpath fill='%23556c46' d='M0 58h400v26H0zM0 112h400v34H0zM0 186h400v50H0z'/%3E%3Cpath fill='none' stroke='%23e9eadf' opacity='.8' d='M0 62h400M110 62h180l50 66H60zM160 62h80l15 22H145zM150 128q50 22 100 0M200 62v-6'/%3E%3Crect width='400' height='300' fill='url(%23v)'/%3E%3Crect width='400' height='300' fill='%23fff' filter='url(%23g)'/%3E%3C/svg%3E")
+		center / cover no-repeat;
+}
+@keyframes wipe {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+	to {
+		clip-path: inset(0 0 0 0);
+	}
+}
+.highlight {
+	animation: wipe 0.9s 0.3s cubic-bezier(0.7, 0, 0.2, 1) both;
+	box-decoration-break: clone;
+}
+@media (prefers-reduced-motion: reduce) {
+	.highlight {
+		animation: none;
+	}
+}

@@ -1,0 +1,589 @@
+{
+	"notifications": {
+		"title": "Notifications",
+		"empty": "No notifications yet",
+		"mark-all-read": "Mark all as read",
+		"unread-count": "{count, plural, one {# new} other {# new}}"
+	},
+	"explore": {
+		"title": "Explore",
+		"placeholder": "Search players, clubs...",
+		"no-results": "No results for \"{query}\"",
+		"empty-state": "Search for players, coaches, clubs...",
+		"suggested-users": "Suggested users",
+		"tabs": {
+			"top": "Top",
+			"users": "Users",
+			"posts": "Posts",
+			"hashtags": "Hashtags",
+			"events": "Events"
+		}
+	},
+	"posts": {
+		"no-posts-available": "No posts available",
+		"no-more-posts": "You're all caught up",
+		"failed-to-fetch-posts": "Failed to fetch posts",
+		"loading": "Loading...",
+		"post-actions": {
+			"like": "Like",
+			"likes-count": "{count, plural, one {1 like} other {{count} likes}}",
+			"comments-count": "{count, plural, =0 {No comments} one {1 comment} other {{count} comments}}",
+			"comment": "Comment",
+			"save": "Save",
+			"share": {
+				"share-label": "Share",
+				"share-post": "Share this post",
+				"share-post-description": "Choose an option to share this post:",
+				"share-on-facebook": "Share on Facebook",
+				"share-on-instagram": "Share on Instagram",
+				"share-on-whatsapp": "Share on WhatsApp",
+				"copy-link": "Copy link",
+				"link-copied": "Link copied!",
+				"close": "Close"
+			}
+		},
+		"new": {
+			"add-a-title": "Add a title",
+			"write-a-description": "Write a description...",
+			"selected-image": "Selected image",
+			"click-to-upload-image": "Click to upload image",
+			"click-to-upload-video": "Click to upload video",
+			"submit": "Publish",
+			"publishing": "Publishing...",
+			"post-created-successfully": "Post created successfully",
+			"video-required": "Please select a video",
+			"drag-drop-video": "Drag and drop your video here",
+			"or-click-to-browse": "or click to browse",
+			"supported-formats": "MP4, MOV, WebM • Max 100 MB",
+			"cover-image": "Cover image",
+			"upload-custom": "Upload",
+			"selected-thumbnail": "Selected thumbnail",
+			"select-from-video": "Or select a frame from the video:",
+			"thumbnail": "Thumbnail",
+			"generating-thumbnails": "Generating thumbnails...",
+			"auto-generated": "Auto-generated",
+			"change": "Change"
+		},
+		"post-comments-list": {
+			"error-loading-comments": "An error occurred while loading comments",
+			"loading-comments": "Loading comments...",
+			"no-comments": "No comments",
+			"be-first-to-comment": "Be the first to comment on this post",
+			"user": "User",
+			"delete-comment": "Delete comment"
+		},
+		"post-form-comment": {
+			"you-must-be-logged-in-to-comment": "You must be logged in to comment",
+			"an-error-occurred-while-saving-the-comment": "An error occurred while saving the comment",
+			"your-avatar": "Your Avatar",
+			"share-your-opinion": "Share your opinion..."
+		},
+		"edit": {
+			"title": "Edit Post",
+			"title-label": "Title",
+			"description-label": "Description",
+			"save": "Save changes",
+			"saving": "Saving...",
+			"back": "Back to post",
+			"saved": "Post updated successfully"
+		},
+		"post-header": {
+			"suggestion": "Suggestion",
+			"show": "Show",
+			"hide": "Hide",
+			"edit": "Edit",
+			"delete": "Delete",
+			"confirm-deletion": "Confirm deletion",
+			"confirm-deletion-description": "Are you sure you want to delete this post? This action is irreversible.",
+			"cancel": "Cancel",
+			"post-deleted-successfully": "Post deleted successfully",
+			"post-deletion-failed": "Post deletion failed",
+			"signal": "Signal"
+		},
+		"post-content": {
+			"play-video": "Play video",
+			"pause-video": "Pause video",
+			"video-playback-error": "Video playback error:",
+			"video-unsupported": "Video format not supported",
+			"video-unsupported-description": "The {format} format is not supported by your browser"
+		},
+		"post-signal-form": {
+			"report-post": "Report this post",
+			"please-indicate-the-reason-for-reporting-this-post": "Please indicate the reason why you are reporting this post.",
+			"reason": "Reason",
+			"select-reason": "Select a reason",
+			"spam": "Spam",
+			"misleading-information": "Misleading information",
+			"offensive-content": "Offensive content",
+			"other": "Other",
+			"details": "Details (optional)",
+			"provide-more-details-on-your-report": "Provide more details on your report",
+			"report": "Report",
+			"post-reported-successfully": "Post reported successfully",
+			"post-reporting-failed": "Post reporting failed",
+			"cancel": "Cancel"
+		},
+		"my-posts": {
+			"my-posts": "My Posts",
+			"you-have-no-posts": "You have no posts",
+			"status-published": "Published",
+			"status-draft": "Draft",
+			"status-pending": "Pending review",
+			"status-rejected": "Rejected",
+			"status-archived": "Archived"
+		}
+	},
+	"header": {
+		"profile": "Profile",
+		"my-videos": "My Videos",
+		"admin": "Admin",
+		"logout": "Logout",
+		"sign-in": "Sign In"
+	},
+	"footer": {
+		"home": "Home",
+		"search": "Search",
+		"messages": "Messages",
+		"profile": "Profile",
+		"sign-in": "Sign In"
+	},
+	"splash": {
+		"get-started": "Get Started",
+		"new-way-to-experience-football": "A new way to experience football.",
+		"title": "New Football Experience"
+	},
+	"follow-button": {
+		"you-are-now-following-this-user": "You are now following this user",
+		"an-error-occurred": "An error occurred",
+		"error-checking-follow-status": "Error checking follow status",
+		"following": "Following",
+		"follow": "Follow",
+		"failed-to-follow-user": "Failed to follow user",
+		"user-not-found": "User not found",
+		"you-are-now-unfollowing-this-user": "You are no longer following this user"
+	},
+	"auth-layout": {
+		"privacy": "Privacy",
+		"terms": "Terms",
+		"about-us": "About Us"
+	},
+	"terms": {
+		"title": "Terms and Conditions",
+		"last-updated": "Last updated: September 29, 2024",
+		"section-1-title": "1. Acceptance of Terms",
+		"section-1": "By accessing or using NFE, you agree to be bound by these Terms and Conditions. If you do not agree to all the terms and conditions, you may not access or use the service.",
+		"section-2-title": "2. Changes to Terms",
+		"section-2": "We reserve the right to modify or replace these Terms at any time. We will provide notice of any significant changes. Your continued use of the Service after such modifications will constitute your acknowledgment and acceptance of the modified Terms.",
+		"section-3-title": "3. Privacy Policy",
+		"section-3-prefix": "Your use of the Service is also governed by our Privacy Policy, which can be found",
+		"section-3-link": "here",
+		"section-4-title": "4. User Accounts",
+		"section-4": "When you create an account with us, you must provide accurate, complete, and current information. Failure to do so constitutes a breach of the Terms, which may result in immediate termination of your account.",
+		"section-5-title": "5. Content",
+		"section-5": "You are responsible for the content you post on NFE. You retain all rights to your content, but grant NFE a non-exclusive license to use, modify, and display the content in connection with the Service.",
+		"section-6-title": "6. Prohibited Activities",
+		"section-6-intro": "You agree not to engage in any of the following prohibited activities:",
+		"section-6-item-1": "Violating laws or rights of others",
+		"section-6-item-2": "Posting unauthorized commercial communications",
+		"section-6-item-3": "Uploading viruses or malicious code",
+		"section-6-item-4": "Harassment or bullying of other users",
+		"section-6-item-5": "Impersonating others",
+		"section-7-title": "7. Termination",
+		"section-7": "We may terminate or suspend your account immediately, without prior notice or liability, for any reason, including breach of Terms. Upon termination, your right to use the Service will immediately cease.",
+		"section-8-title": "8. Limitation of Liability",
+		"section-8": "In no event shall NFE, its directors, employees, partners, agents, suppliers, or affiliates, be liable for any indirect, incidental, special, consequential or punitive damages, including loss of profits, data, or other intangible losses.",
+		"section-9-title": "9. Governing Law",
+		"section-9": "These Terms shall be governed by and construed in accordance with applicable laws, without regard to conflict of law provisions.",
+		"section-10-title": "10. Contact Us",
+		"section-10-prefix": "If you have any questions about these Terms, please contact us at",
+		"return-home": "Return to Home"
+	},
+	"about-us": {
+		"title": "Discover Amateur Football Talent",
+		"description": "Football Talent Network is a platform dedicated to connecting amateur football players, coaches, and clubs. We believe in making football opportunities accessible to everyone, regardless of their background.",
+		"mission-title": "Our Mission",
+		"mission": "To create a vibrant community where football talent can be discovered, nurtured, and given opportunities to shine. We connect passionate players with coaches and clubs, fostering the growth of amateur football.",
+		"join": "Join Our Community",
+		"contact": "Contact Us",
+		"for-players-title": "For Players",
+		"for-players": "Create your profile, showcase your skills, and get discovered by clubs and coaches. Share your journey and connect with other players.",
+		"for-coaches-title": "For Coaches",
+		"for-coaches": "Find promising talent, share your expertise, and build your reputation in the amateur football community.",
+		"for-clubs-title": "For Clubs",
+		"for-clubs": "Discover talented players, connect with qualified coaches, and grow your club's presence in the amateur football scene.",
+		"values-title": "Our Values",
+		"value-community": "Community",
+		"value-community-desc": "Building strong connections within the football community",
+		"value-opportunity": "Opportunity",
+		"value-opportunity-desc": "Creating chances for talent to shine and grow",
+		"value-development": "Development",
+		"value-development-desc": "Supporting the growth of players, coaches, and clubs",
+		"value-inclusivity": "Inclusivity",
+		"value-inclusivity-desc": "Welcoming all who share our passion for football"
+	},
+	"privacy": {
+		"title": "Privacy Policy",
+		"last-updated": "Last updated",
+		"intro": "Your privacy is important to us. It is our policy to respect your privacy regarding any information we may collect from you across our website, https://www.nfe-foot.com, and other sites we own and operate.",
+		"section-1-title": "1. Information we collect",
+		"section-1": "We only ask for personal information when we truly need it to provide a service to you. We collect it by fair and lawful means, with your knowledge and consent. We also let you know why we're collecting it and how it will be used. We only retain collected information for as long as 6 months.",
+		"section-2-title": "2. Information we share",
+		"section-2": "We don't share your personal information with third-parties, except where required by law. We will only retain personal information for as long as necessary to provide you with a service.",
+		"section-3-title": "3. Log data",
+		"section-3": "We collect information that your browser sends whenever you visit our website. This log data may include information such as your computer's Internet Protocol ('IP') address, browser type, browser version, the pages of our site that you visit, the time and date of your visit, the time spent on those pages, and other statistics.",
+		"section-4-title": "4. Cookies",
+		"section-4": "We use \"cookies\" to collect information and improve our services. You have the option to either accept or refuse these cookies and know when a cookie is being sent to your computer. If you choose to refuse our cookies, you may not be able to use some portions of our service.",
+		"section-5-title": "5. Service providers",
+		"section-5-intro": "We employ third-party companies and individuals due to the following reasons:",
+		"section-5-item-1": "To facilitate our service",
+		"section-5-item-2": "To provide the service on our behalf",
+		"section-5-item-3": "To perform service-related services",
+		"section-5-item-4": "To assist us in analyzing how our service is used",
+		"section-5-outro": "We want to inform our service users that these third parties have access to your personal information. The reason is to perform the tasks assigned to them on our behalf. However, they are obligated not to disclose or use the information for any other purpose.",
+		"section-6-title": "6. Security",
+		"section-6": "The security of your personal information is important to us, but remember no method of transmission over the internet, or method of electronic storage is 100% secure. While we strive to use commercially acceptable means to protect your personal information, we cannot guarantee its absolute security.",
+		"section-7-title": "7. Links to other sites"
+	},
+	"not-found": {
+		"not-found": "Page not found",
+		"not-found-description": "The page you are looking for does not exist.",
+		"go-back-to-home": "Go back to home"
+	},
+	"error": {
+		"error": "An error occurred",
+		"error-description": "An error occurred while fetching the page.",
+		"try-again": "Try again",
+		"go-back-to-home": "Go back to home"
+	},
+	"sign-up": {
+		"create-account": "Create account",
+		"enter-your-email-below-to-create-your-account": "Enter your email below to create your account",
+		"or-continue-with": "Or continue with",
+		"sign-in": "Sign in",
+		"already-have-an-account": "Already have an account?",
+		"email": "Email",
+		"password": "Password",
+		"confirm-password": "Confirm password",
+		"passwords-do-not-match": "Passwords do not match",
+		"user-already-exists": "User already exists",
+		"invalid-email": "Invalid email address",
+		"password-too-short": "Password must be at least 8 characters",
+		"confirm-password-too-short": "Password confirmation must be at least 8 characters"
+	},
+	"sign-in": {
+		"sign-in": "Sign in",
+		"enter-your-email-below-to-sign-in": "Enter your email below to sign in to your account",
+		"or-continue-with": "Or continue with",
+		"dont-have-an-account": "Don't have an account?",
+		"sign-up": "Sign up",
+		"email": "Email",
+		"password": "Password",
+		"invalid-email": "Invalid email address",
+		"password-too-short": "Password must be at least 8 characters",
+		"invalid-credentials": "Invalid credentials",
+		"an-error-occurred": "An error occurred",
+		"forgot-your-password": "Forgot your password?",
+		"login": "Login"
+	},
+	"reset-password": {
+		"reset-your-password": "Reset your password",
+		"enter-your-new-password-below": "Enter your new password below",
+		"new-password": "New Password",
+		"confirm-password": "Confirm Password",
+		"reset-password": "Reset Password",
+		"password-too-short": "Password must be at least 8 characters",
+		"passwords-do-not-match": "Passwords do not match",
+		"invalid-or-missing-reset-token": "Invalid or missing reset token",
+		"password-reset-success": "Password reset successfully",
+		"password-reset-success-redirect": "Your password has been reset successfully. Redirecting to login...",
+		"error-resetting-password": "An error occurred while resetting your password",
+		"token-required": "Token is required",
+		"invalid-or-expired-reset-token": "Invalid or expired reset token"
+	},
+	"forgot-password": {
+		"forgot-password": "Forgot Password",
+		"enter-your-email-for-reset-instructions": "Enter your email address and we'll send you instructions to reset your password",
+		"remember-your-password": "Remember your password?",
+		"sign-in": "Sign in",
+		"email": "Email",
+		"invalid-email": "Invalid email address",
+		"send-reset-instructions": "Send Reset Instructions",
+		"reset-instructions-sent": "If your email is registered, you will receive reset instructions",
+		"error-processing-request": "An error occurred while processing your request"
+	},
+	"admin": {
+		"users": {
+			"title": "Users",
+			"description": "Welcome to the users admin dashboard",
+			"users": "Users",
+			"name": "Name",
+			"email": "Email",
+			"loading": "Loading...",
+			"error-loading": "Error loading users",
+			"previous": "Previous",
+			"next": "Next",
+			"page": "Page"
+		},
+		"signals": "Reported Posts",
+		"moderation": {
+			"title": "Reported Posts",
+			"description": "Posts flagged by users for review",
+			"pending": "Pending",
+			"reviewed": "Reviewed",
+			"dismissed": "Dismissed",
+			"reason": "Reason",
+			"reporter": "Reported by",
+			"reported-at": "Reported at",
+			"post": "Post",
+			"keep-post": "Keep Post",
+			"reject-post": "Reject Post",
+			"dismiss": "Dismiss",
+			"post-kept": "Post kept, signal marked reviewed",
+			"post-rejected": "Post rejected",
+			"signal-dismissed": "Signal dismissed",
+			"no-signals": "No reports in this category",
+			"reason-inappropriate": "Inappropriate",
+			"reason-spam": "Spam",
+			"reason-offensive": "Offensive",
+			"reason-misleading": "Misleading",
+			"reason-other": "Other",
+			"unauthorized": "Unauthorized",
+			"review-failed": "Failed to review signal",
+			"dismiss-failed": "Failed to dismiss signal",
+			"reject-failed": "Failed to reject post"
+		}
+	},
+	"onboarding": {
+		"complete-your-profile": "Complete Your Profile",
+		"tell-us-more-about-yourself": "Tell us more about yourself to get started",
+		"i-am-a": "I am a...",
+		"select-your-role": "Select your role",
+		"fan": "Fan",
+		"player": "Player",
+		"coach": "Coach",
+		"recruiter": "Recruiter",
+		"club": "Club",
+		"continue": "Continue",
+		"date-of-birth": "Date of birth",
+		"pick-a-date": "Pick a date",
+		"select-a-date": "Select a date",
+		"city": "City",
+		"enter-your-city": "Enter your city",
+		"position": "Position",
+		"select-your-position": "Select your position",
+		"goalkeeper": "Goalkeeper",
+		"defender": "Defender",
+		"midfielder": "Midfielder",
+		"forward": "Forward",
+		"preferred-foot": "Preferred Foot",
+		"select-your-preferred-foot": "Select your preferred foot",
+		"left": "Left",
+		"right": "Right",
+		"both": "Both",
+		"license-number-optional": "License Number (Optional)",
+		"enter-your-license-number": "Enter your license number",
+		"club-name": "Club Name",
+		"enter-your-club-name": "Enter your club name",
+		"number-of-members": "Number of Members",
+		"enter-club-size": "Enter club size",
+		"league-position": "League Position",
+		"enter-your-league-position": "Enter your league position",
+		"complete-profile": "Complete Profile",
+		"something-went-wrong": "Something went wrong"
+	},
+	"profile": {
+		"my-last-posts": "My Last Posts",
+		"last-liked-posts": "Last Liked Posts",
+		"change-password": {
+			"change-password": "Change Password",
+			"enter-current-and-new-password": "Enter your current password and new password below",
+			"current-password": "Current password",
+			"new-password": "New password",
+			"confirm-new-password": "Confirm new password",
+			"current-password-required": "Current password is required",
+			"password-too-short": "Password must be at least 8 characters",
+			"confirm-password-too-short": "Confirm password must be at least 8 characters",
+			"passwords-do-not-match": "Passwords do not match",
+			"error-on-change-password": "Error on change password",
+			"back-to-profile": "Back to profile",
+			"no-password-google-account": "Your account is connected via Google. You cannot change your password."
+		},
+		"favorites": {
+			"title": "Saved posts",
+			"empty": "No saved posts yet"
+		},
+		"edit-user": {
+			"edit-profile": "Edit Profile",
+			"enter-email-to-edit-profile": "Enter your email below to edit your profile",
+			"user-not-found": "User not found",
+			"user-updated-successfully": "User updated successfully",
+			"unauthorized": "Sign in to edit your profile.",
+			"invalid-profile": "Check your profile information.",
+			"update-error": "Unable to update your profile. Please try again.",
+			"email": "Email",
+			"full-name": "Full name",
+			"birthday": "Birthday",
+			"biography": "Biography",
+			"localisation": "City",
+			"position": "Position",
+			"foot": "Preferred foot",
+			"localisation-placeholder": "Enter your city",
+			"position-placeholder": "Select your positions",
+			"foot-placeholder": "Select your preferred foot",
+			"invalid-email": "Invalid email address",
+			"full-name-required": "Full name is required",
+			"save": "Save",
+			"back-to-profile": "Back to profile",
+			"change-password": "Change Password",
+			"foot-left": "Left",
+			"foot-right": "Right",
+			"foot-both": "Both",
+			"GOALKEEPER": "Goalkeeper",
+			"CENTRE_BACK": "Centre Back",
+			"RIGHT_BACK": "Right Back",
+			"LEFT_BACK": "Left Back",
+			"DEFENSIVE_MIDFIELDER": "Defensive Midfielder",
+			"CENTRE_MIDFIELDER": "Centre Midfielder",
+			"ATTACKING_MIDFIELDER": "Attacking Midfielder",
+			"RIGHT_WINGER": "Right Winger",
+			"LEFT_WINGER": "Left Winger",
+			"CENTRE_FORWARD": "Centre Forward",
+			"STRIKER": "Striker"
+		}
+	},
+	"auth": {
+		"sign-out": "Sign Out"
+	},
+	"feature": {
+		"loading": {
+			"loading": "Loading..."
+		},
+		"page-header": {
+			"go-back": "Go back",
+			"more-options": "More options"
+		},
+		"user": {
+			"stats": {
+				"posts": "posts",
+				"followers": "followers",
+				"following": "following",
+				"followers-list": "Followers",
+				"following-list": "Following"
+			},
+			"profile": {
+				"loading": "Loading...",
+				"cover-image": "Cover image",
+				"edit-profile": "Edit profile",
+				"saved-posts": "Saved posts",
+				"confirm-delete-account": "Are you sure you want to delete your account? This action cannot be undone.",
+				"account-deleted-successfully": "Account deleted successfully",
+				"failed-to-delete-account": "Failed to delete account",
+				"delete-account": "Delete Account",
+				"biography": "Biography",
+				"localisation": "City",
+				"position": "Position",
+				"foot": "Preferred foot",
+				"age": "years old",
+				"send-message": "Send a message"
+			},
+			"search": {
+				"view-profile": "View profile",
+				"followers": "followers",
+				"posts": "posts",
+				"user-types": {
+					"USER": "User",
+					"PLAYER": "Player",
+					"COACH": "Coach",
+					"RECRUITER": "Recruiter",
+					"CLUB": "Club"
+				}
+			},
+			"suggestions": {
+				"suggestions": "Suggestions",
+				"more-options": "More options",
+				"close": "Close",
+				"connect": "Connect"
+			}
+		},
+		"search": {
+			"user-types": {
+				"PLAYER": "Player",
+				"COACH": "Coach",
+				"RECRUITER": "Recruiter",
+				"CLUB": "Club"
+			},
+			"followers": "followers",
+			"posts": "posts",
+			"view-profile": "View profile"
+		}
+	},
+	"actions": {
+		"comment": {
+			"error-saving-comment": "An error occurred while saving the comment",
+			"unauthorized": "Unauthorized",
+			"delete-comment-error": "Failed to delete comment"
+		},
+		"favorite": {
+			"user-not-found": "User not found"
+		},
+		"like": {
+			"user-not-found": "User not found"
+		},
+		"post": {
+			"unauthorized": "Unauthorized",
+			"unauthorized-to-delete-post": "Unauthorized to delete this post",
+			"failed-to-delete-post": "Failed to delete post",
+			"must-be-logged-in-to-report": "You must be logged in to report a post",
+			"user-not-found": "User not found",
+			"post-not-found": "Post not found",
+			"already-reported-this-post": "You have already reported this post",
+			"post-reported-successfully": "Post reported successfully",
+			"failed-to-report-post": "Failed to report post",
+			"publish-post": "Publish",
+			"draft": "Draft",
+			"update-post-error": "Failed to update post",
+			"post-updated-successfully": "Post updated successfully"
+		},
+		"user": {
+			"user-not-found": "User not found"
+		}
+	},
+	"hooks": {
+		"messages": {
+			"user-not-authenticated": "User not authenticated"
+		}
+	},
+	"contact": {
+		"title": "Contact Us",
+		"email-label": "Email",
+		"description": "Have a question or feedback? Reach out to us at the address below.",
+		"social-title": "Follow us"
+	},
+	"messages-page": {
+		"title": "Messages",
+		"search-placeholder": "Search here",
+		"new-conversation": "New",
+		"tab-messages": "Messages",
+		"tab-favorites": "Favorites",
+		"search-dialog": {
+			"title": "Search users",
+			"placeholder": "Search a user...",
+			"searching": "Searching...",
+			"no-results": "No users found"
+		}
+	},
+	"pwa": {
+		"install": {
+			"title": "Install the app",
+			"description": "Quick access from your home screen",
+			"action": "Install",
+			"dismiss": "Dismiss"
+		},
+		"offline": {
+			"title": "You're offline",
+			"description": "Check your internet connection and try again.",
+			"reconnected": "Connection restored — redirecting...",
+			"retry": "Retry"
+		}
+	}
+}

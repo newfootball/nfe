@@ -1,0 +1,341 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SpamScore {
+  NONE
+  SUSPECT
+  SPAM
+}
+
+enum UserType {
+  USER
+  PLAYER
+  COACH
+  RECRUITER
+  CLUB
+}
+
+enum Position {
+  GOALKEEPER
+  CENTRE_BACK
+  RIGHT_BACK
+  LEFT_BACK
+  DEFENSIVE_MIDFIELDER
+  CENTRE_MIDFIELDER
+  ATTACKING_MIDFIELDER
+  RIGHT_WINGER
+  LEFT_WINGER
+  CENTRE_FORWARD
+  STRIKER
+}
+
+enum Foot {
+  LEFT
+  RIGHT
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Gender {
+  male
+  female
+}
+
+enum MediaType {
+  landingImage
+  mainVideo
+  shortVideo
+}
+
+enum PostType {
+  video
+  shortVideo
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  REJECTED
+  PENDING
+  ARCHIVED
+}
+
+enum SignalReason {
+  INAPPROPRIATE
+  SPAM
+  OFFENSIVE
+  MISLEADING
+  OTHER
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  accountId             String
+  providerId            String
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  idToken               String?   @db.Text
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId, providerId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model User {
+  id               String     @id @default(cuid())
+  name             String?    @unique
+  email            String?    @unique
+  emailVerified    Boolean    @default(false)
+  image            String?
+  password         String?
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  birthday         DateTime?
+  fullName         String?
+  biography        String?
+  position         Position[]
+  foot             Foot[]
+  license          String?
+  contract         String?
+  size             Int?
+  weight           Int?
+  localisation     String?
+  gender           Gender?
+  role             Role       @default(USER)
+  userType         UserType   @default(USER)
+  isOnboarded      Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime?  @updatedAt
+
+  followers Follow[] @relation("follower")
+  followeds Follow[] @relation("followed")
+
+  accounts      Account[]
+  sessions      Session[]
+  posts         Post[]
+  likes         Like[]
+  comments      Comment[]
+  favorites     Favorite[]
+  notifications Notification[]
+  messages      Message[]      @relation("fromUser")
+  messagesTo    Message[]      @relation("toUser")
+  signals       PostSignal[]
+
+  @@index([isOnboarded, createdAt])
+  @@index([userType, isOnboarded])
+  @@index([updatedAt])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  follower User @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followed User @relation("followed", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId, createdAt])
+  @@index([followingId, createdAt])
+}
+
+model Post {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  userId      String
+  title       String
+  type        PostType?   @default(video)
+  status      PostStatus? @default(DRAFT)
+  description String
+  spamScore   SpamScore?  @default(NONE)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  expiresAt   DateTime?
+  validatedAt DateTime?
+  publishedAt DateTime?
+
+  medias    Media[]
+  likes     Like[]
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments  Comment[]
+  favorites Favorite[]
+  signals   PostSignal[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([status, publishedAt])
+}
+
+model Media {
+  id        String    @id @default(cuid())
+  type      MediaType @default(mainVideo)
+  postId    String
+  mimetype  String
+  url       String
+  filename  String?
+  label     String?
+  metadata  Json?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+  post Post @relation(fields: [postId], references: [id])
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+  post Post @relation(fields: [postId], references: [id])
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+  post Post @relation(fields: [postId], references: [id])
+
+  @@index([postId, createdAt])
+}
+
+enum NotificationType {
+  COMMENT
+  LIKE
+  FOLLOW
+  MESSAGE
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType @default(COMMENT)
+  content   String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+}
+
+model Message {
+  id         String    @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  content    String
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  fromUser User @relation("fromUser", fields: [fromUserId], references: [id])
+  toUser   User @relation("toUser", fields: [toUserId], references: [id])
+
+  @@index([fromUserId, toUserId, createdAt])
+  @@index([fromUserId, createdAt])
+  @@index([toUserId, createdAt])
+}
+
+enum SignalStatus {
+  PENDING
+  REVIEWED
+  DISMISSED
+}
+
+model PostSignal {
+  id        String       @id @default(cuid())
+  userId    String
+  postId    String
+  reason    SignalReason
+  details   String?
+  status    SignalStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+  post Post @relation(fields: [postId], references: [id])
+
+  @@unique([postId, userId])
+  @@index([status, createdAt])
+}
