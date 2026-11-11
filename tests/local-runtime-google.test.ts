@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { chmod, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import { AppwriteException } from "node-appwrite";
 import { runtimeConfig } from "../scripts/local-runtime";
 import {
 	type Credentials,
@@ -21,9 +22,12 @@ import {
 	upgradeComposeRedis,
 } from "../scripts/local-runtime-state";
 import {
+	accountLookup,
 	type IdentityStore,
 	importRegistry,
+	orphanAccounts,
 	readRegistry,
+	unknownAccounts,
 } from "../scripts/oauth-identity-migrate";
 import { mappedUser } from "../src/lib/oauth-broker-policy";
 import type { LinkedIdentity } from "../src/lib/oauth-identity-policy";
@@ -143,8 +147,9 @@ test("persisted runtime config still rejects Google and OAuth settings", async (
 	}
 });
 
-function memoryStore(rows: LinkedIdentity[] = []) {
+function memoryStore(rows: LinkedIdentity[] = [], gone: string[] = []) {
 	const store: IdentityStore = {
+		accountExists: async (userId) => !gone.includes(userId),
 		bySubject: async (subject) =>
 			rows.find((row) => row.subject === subject) ?? null,
 		byUser: async (userId) => rows.find((row) => row.userId === userId) ?? null,
@@ -222,6 +227,12 @@ test("registry import reads only a private, well-formed registry file", async ()
 		legacy([...wanted, { subject: "sub-a", userId: "user-c" }]),
 	);
 	await expect(readRegistry(duplicate)).rejects.toThrow("expected format");
+	// A subject the app would refuse later is refused before the first write.
+	for (const subject of ["bad subject", "", "é", "x".repeat(256)]) {
+		const malformed = `${directory}/malformed-${subject.length}.json`;
+		await createPrivate(malformed, legacy([{ subject, userId: "user-a" }]));
+		await expect(readRegistry(malformed)).rejects.toThrow("expected format");
+	}
 	const broken = `${directory}/broken.json`;
 	await Bun.write(broken, "{");
 	await chmod(broken, 0o600);
@@ -235,6 +246,7 @@ test("registry import is a dry run by default, idempotent and stops on any confl
 		present: 0,
 		missing: 2,
 		conflicts: 0,
+		unknownUsers: 0,
 		created: 0,
 	});
 	expect(fresh.rows).toEqual([]);
@@ -243,6 +255,7 @@ test("registry import is a dry run by default, idempotent and stops on any confl
 		present: 2,
 		missing: 0,
 		conflicts: 0,
+		unknownUsers: 0,
 		created: 2,
 	});
 	expect(fresh.rows).toEqual(wanted);
@@ -326,4 +339,77 @@ test("existing credentials gain the broker and provisioner keys once and refuse 
 	await expect(upgradeCredentials(path, upgraded, keyFor)).rejects.toThrow(
 		"broker key differs",
 	);
+});
+
+test("registry import writes nothing while an entry points to a deleted account", async () => {
+	const { rows, store } = memoryStore([], ["user-b"]);
+	expect(await unknownAccounts(store, wanted)).toEqual(["user-b"]);
+	for (const apply of [false, true])
+		expect(await importRegistry(store, wanted, apply)).toEqual({
+			total: 2,
+			present: 0,
+			missing: 2,
+			conflicts: 0,
+			unknownUsers: 1,
+			created: 0,
+		});
+	expect(rows).toEqual([]);
+	// An unreadable account is an error, never "missing" and never "present".
+	const outage: IdentityStore = {
+		...store,
+		accountExists: async () => {
+			throw new Error("Appwrite unavailable");
+		},
+	};
+	await expect(importRegistry(outage, wanted, true)).rejects.toThrow(
+		"Appwrite unavailable",
+	);
+	expect(rows).toEqual([]);
+});
+
+test("an account is unknown only when Appwrite says it does not exist", async () => {
+	const lookup = (answer: () => Promise<unknown>) =>
+		accountLookup({ get: answer } as never);
+	expect(await lookup(async () => ({ $id: "user-a" }))("user-a")).toBe(true);
+	expect(
+		await lookup(async () => {
+			throw new AppwriteException("missing", 404, "user_not_found");
+		})("user-a"),
+	).toBe(false);
+	for (const error of [
+		new AppwriteException("scope", 401, "general_unauthorized_scope"),
+		new AppwriteException("route", 404, "general_route_not_found"),
+		new Error("network"),
+	])
+		await expect(
+			lookup(async () => {
+				throw error;
+			})("user-a"),
+		).rejects.toBe(error);
+});
+
+test("orphan listing pages through every account and keeps only unreachable ones", async () => {
+	const pages = [
+		[
+			{ $id: "with-password", passwordUpdate: "2026-01-01T00:00:00.000Z" },
+			{ $id: "with-google", passwordUpdate: "" },
+		],
+		[{ $id: "orphan", passwordUpdate: "" }, { $id: "orphan-2" }],
+	];
+	const cursors: (string | undefined)[] = [];
+	const read: string[] = [];
+	const found = await orphanAccounts(
+		async (after) => {
+			cursors.push(after);
+			return pages.shift() ?? [];
+		},
+		async (userId) => {
+			read.push(userId);
+			return userId === "with-google" ? { userId, subject: "sub-a" } : null;
+		},
+	);
+	expect(found).toEqual({ scanned: 4, userIds: ["orphan", "orphan-2"] });
+	expect(cursors).toEqual([undefined, "with-google", "orphan-2"]);
+	// An account with a password is never looked up in the identity table.
+	expect(read).toEqual(["with-google", "orphan", "orphan-2"]);
 });

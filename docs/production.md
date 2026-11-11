@@ -149,6 +149,7 @@ Operator steps, in this order, **before** deploying an image that contains this 
    ```sh
    export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
    export START_OAUTH_PROVISIONER_KEY=<provisioner key>
+   export START_OAUTH_BROKER_KEY=<broker key>                    # read-only account check
    bun run oauth:identity import ./oauth-registry.json           # dry run
    bun run oauth:identity import ./oauth-registry.json --apply
    bun run oauth:identity verify ./oauth-registry.json           # exit 0 = all present
@@ -157,6 +158,14 @@ Operator steps, in this order, **before** deploying an image that contains this 
    A conflict (a subject or an account already stored with another mapping) stops the
    import before the first write; resolve it by hand, never by overwriting. Re-running
    is safe. Delete the local copy of the registry once `verify` passes.
+
+   The dry run also counts `unknownUsers`: registry entries whose account no longer
+   exists. The provisioner key cannot read accounts, so this check reads them with the
+   broker key (`users.read`); no key gains a scope. Any unknown account stops the import
+   before the first write (exit 1). Manual cleanup: `bun run oauth:identity unknown
+   ./oauth-registry.json` prints those account ids (ids only, never a subject); remove
+   the matching entries from the local copy of the registry, then run the dry run again.
+   A subject that is not 1 to 255 visible ASCII characters makes the whole file invalid.
 4. Coolify → environment variables: add `START_OAUTH_PROVISIONER_KEY`, remove
    `START_OAUTH_REGISTRY_PATH` (and the mounted registry file), then deploy.
 5. Check: an imported account signs in with Google; `/sign-up` → Google creates an
@@ -167,8 +176,21 @@ Behaviour to know:
 - Sign-in never creates or links anything. Sign-up refuses an email that already has an
   account (no session, notice on the sign-in page); linking is always done by the
   signed-in owner from the security settings.
+- Linking asks for the account password again before Google opens (5 attempts per
+  account per 15 minutes, one generic error, nothing logged). The check opens a password
+  session and deletes it at once; if the project sends session alert emails, the user
+  receives one. An account without a password cannot link: it already signs in with
+  Google.
 - Unlink is refused while the account has no password. A Google-only account first sets
   one through the reset email.
+- A sign-up whose identity write fails removes the account it created (three attempts).
+  If that is impossible too, the server logs `{"oauth":"signup-orphan"}` with no
+  identifier: the account exists with neither password nor Google identity. Its owner
+  recovers it through the reset email (set a password, sign in, link Google). To list
+  such accounts: `bun run oauth:identity orphans` (counts) or `orphans --ids` (account
+  ids), with the same two keys as the import. Check each one before deleting it by hand.
+- Google start is capped at 40 per minute site-wide, inside the shared 100 per minute
+  ceiling. Per-client throttling, if needed, is configured on the proxy.
 - Deleting an account erases its identity row and its audit rows.
 - OAuth flows started on the previous image fail once at deploy; the user starts again.
 - Rollback to an image that reads the file registry needs `START_OAUTH_REGISTRY_PATH`

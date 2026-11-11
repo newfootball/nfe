@@ -55,9 +55,15 @@ hidden.
   Google-verified email, creates the Appwrite user without a password and continues to
   the profile onboarding. If the email already belongs to an account, nothing is created
   or linked: the user signs in, then links Google from the security settings.
-- Link and unlink live in `/{locale}/profile/account-security`. Unlink is refused while
+- Link and unlink live in `/{locale}/profile/account-security`. Linking asks for the
+  account password again, just before Google opens: it is checked against the signed-in
+  account only (5 attempts per account per 15 minutes), the session opened to check it
+  is deleted at once, and every refusal shows the same message. Unlink is refused while
   the account has no password, so an account always keeps one way to sign in; a
   Google-only account sets a password through the reset email first.
+- The public Google start has its own site-wide ceiling (40 per minute), counted before
+  the ceiling shared with the other flows (100 per minute). Both fail closed. Per-client
+  throttling belongs to the edge proxy: the app does not trust a cookie for it.
 - Every sign-up, link, unlink and import is recorded in `oauth_identity_events` (actor,
   account, time, subject digest; no raw subject, email or token).
 

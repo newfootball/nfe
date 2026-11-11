@@ -3,7 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { removeGoogleLink } from "../lib/oauth-link";
 import { recoveryMessages } from "../lib/recovery-messages";
 import { cn } from "../lib/utils";
-import { GoogleMark, Notice } from "./auth-shell";
+import { Field, GoogleMark, Notice } from "./auth-shell";
 import { Button, buttonVariants } from "./ui/button";
 
 export type GoogleLinkOutcome = "linked" | "failed" | "taken" | "occupied";
@@ -60,10 +60,21 @@ export function GoogleLink({
 						{t.googleUnlink}
 					</Button>
 				</>
+			) : !hasPassword ? (
+				<p>{t.googleLinkNeedsPassword}</p>
 			) : (
-				<form method="post" action="/oauth/google">
+				<form method="post" action="/oauth/google" className="space-y-3">
 					<input type="hidden" name="locale" value={locale} />
 					<input type="hidden" name="intent" value="link" />
+					<p>{t.googleLinkPasswordHint}</p>
+					<Field
+						label={t.googleLinkPassword}
+						name="password"
+						type="password"
+						autoComplete="current-password"
+						required
+						maxLength={256}
+					/>
 					<button
 						className={cn(buttonVariants({ variant: "outline" }))}
 						type="submit"

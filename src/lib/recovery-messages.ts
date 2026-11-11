@@ -36,7 +36,13 @@ export const recoveryMessages = {
 		googleTaken: "Ce compte Google est déjà associé à un autre compte.",
 		googleOccupied:
 			"Un autre compte Google est déjà associé. Dissociez-le avant d’en associer un nouveau.",
-		googleLinkFailed: "Impossible d’associer Google. Réessayez.",
+		googleLinkFailed:
+			"Impossible d’associer Google. Vérifiez votre mot de passe et réessayez.",
+		googleLinkPassword: "Mot de passe actuel",
+		googleLinkPasswordHint:
+			"Confirmez votre mot de passe pour associer un compte Google.",
+		googleLinkNeedsPassword:
+			"Définissez d’abord un mot de passe avec le lien « Mot de passe oublié » pour pouvoir associer Google.",
 		googleUnlinkFailed: "Impossible de dissocier Google. Réessayez.",
 		googleNeedsPassword:
 			"Google est votre seul moyen de connexion. Définissez d’abord un mot de passe avec le lien « Mot de passe oublié » pour pouvoir le dissocier.",
@@ -77,7 +83,12 @@ export const recoveryMessages = {
 		googleTaken: "This Google account is already linked to another account.",
 		googleOccupied:
 			"Another Google account is already linked. Unlink it before linking a new one.",
-		googleLinkFailed: "Unable to link Google. Try again.",
+		googleLinkFailed:
+			"Unable to link Google. Check your password and try again.",
+		googleLinkPassword: "Current password",
+		googleLinkPasswordHint: "Confirm your password to link a Google account.",
+		googleLinkNeedsPassword:
+			"Set a password first with the “Forgot password” link to be able to link Google.",
 		googleUnlinkFailed: "Unable to unlink Google. Try again.",
 		googleNeedsPassword:
 			"Google is your only way to sign in. Set a password first with the “Forgot password” link to be able to unlink it.",

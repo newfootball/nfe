@@ -1,9 +1,16 @@
 // Operator tool for the Google identity tables: applies the oauth-identity-v1
 // schema and imports the legacy file registry once. It prints counts only:
-// never a subject, a user id or a key.
+// never a subject or a key. Account ids are printed only by the two explicit
+// actions `unknown` and `orphans --ids`, which exist for manual cleanup.
 import { lstat } from "node:fs/promises";
 import { resolve } from "node:path";
-import { AppwriteException, Client, TablesDB } from "node-appwrite";
+import {
+	AppwriteException,
+	Client,
+	Query,
+	TablesDB,
+	Users,
+} from "node-appwrite";
 import {
 	attachIdentity,
 	identityByUser,
@@ -24,14 +31,39 @@ export type IdentityStore = {
 	bySubject(subject: string): Promise<LinkedIdentity | null>;
 	byUser(userId: string): Promise<LinkedIdentity | null>;
 	attach(item: LinkedIdentity): Promise<unknown>;
+	/** False only when Appwrite answers that the account does not exist. */
+	accountExists(userId: string): Promise<boolean>;
 };
+
+/**
+ * The provisioner key cannot read accounts (users.write only), so existence is
+ * read with a users.read authority. Any other failure is not "missing".
+ */
+export function accountLookup(users: Users) {
+	return async (userId: string) => {
+		try {
+			await users.get({ userId });
+			return true;
+		} catch (error) {
+			if (
+				error instanceof AppwriteException &&
+				error.code === 404 &&
+				error.type === "user_not_found"
+			)
+				return false;
+			throw error;
+		}
+	};
+}
 
 export function appwriteStore(
 	db: TablesDB,
 	databaseId: string,
 	event: "import" | "link",
+	accountExists: IdentityStore["accountExists"],
 ): IdentityStore {
 	return {
+		accountExists,
 		bySubject: async (subject) =>
 			singleIdentity(await identityRows(db, databaseId, subject), { subject }),
 		byUser: (userId) => identityByUser(db, databaseId, userId),
@@ -80,9 +112,21 @@ async function related(store: IdentityStore, wanted: LinkedIdentity[]) {
 	return [...found.values()];
 }
 
+/** Registry entries whose account no longer exists: ids only, never subjects. */
+export async function unknownAccounts(
+	store: IdentityStore,
+	wanted: LinkedIdentity[],
+) {
+	const unknown: string[] = [];
+	for (const item of wanted)
+		if (!(await store.accountExists(item.userId))) unknown.push(item.userId);
+	return unknown;
+}
+
 /**
- * Dry run unless `apply`. Any conflict stops the import before the first
- * write; a second run only reports what is already present.
+ * Dry run unless `apply`. Any conflict, or any entry whose account no longer
+ * exists, stops the import before the first write; a second run only reports
+ * what is already present.
  */
 export async function importRegistry(
 	store: IdentityStore,
@@ -90,14 +134,16 @@ export async function importRegistry(
 	apply: boolean,
 ) {
 	const plan = importPlan(wanted, await related(store, wanted));
+	const unknownUsers = (await unknownAccounts(store, wanted)).length;
 	const report = {
 		total: wanted.length,
 		present: plan.present,
 		missing: plan.create.length,
 		conflicts: plan.conflicts,
+		unknownUsers,
 		created: 0,
 	};
-	if (plan.conflicts || !apply) return report;
+	if (plan.conflicts || unknownUsers || !apply) return report;
 	for (const item of plan.create) {
 		await store.attach(item);
 		report.created++;
@@ -106,6 +152,33 @@ export async function importRegistry(
 	if (after.present !== wanted.length)
 		throw new MigrationError("Import verification failed");
 	return { ...report, present: after.present, missing: 0 };
+}
+
+/**
+ * Accounts nobody can sign in to: no password and no Google identity. It is
+ * what an interrupted Google sign-up leaves behind. Listing only: the operator
+ * checks each one before deleting it.
+ */
+export async function orphanAccounts(
+	page: (
+		after: string | undefined,
+	) => Promise<{ $id: string; passwordUpdate?: string }[]>,
+	byUser: (userId: string) => Promise<LinkedIdentity | null>,
+) {
+	const userIds: string[] = [];
+	let scanned = 0;
+	let after: string | undefined;
+	for (;;) {
+		const users = await page(after);
+		const last = users.at(-1);
+		if (!last) return { scanned, userIds };
+		for (const user of users) {
+			scanned++;
+			if (!user.passwordUpdate && !(await byUser(user.$id)))
+				userIds.push(user.$id);
+		}
+		after = last.$id;
+	}
 }
 
 function need(name: string) {
@@ -123,18 +196,67 @@ function database(keyName: string) {
 		);
 	return {
 		databaseId: need("START_APPWRITE_DATABASE"),
-		db: new TablesDB(
-			new Client()
-				.setEndpoint(need("START_APPWRITE_ENDPOINT"))
-				.setProject(need("START_APPWRITE_PROJECT"))
-				.setKey(need(keyName)),
-		),
+		db: new TablesDB(connection(keyName)),
 	};
 }
+const connection = (keyName: string) =>
+	new Client()
+		.setEndpoint(need("START_APPWRITE_ENDPOINT"))
+		.setProject(need("START_APPWRITE_PROJECT"))
+		.setKey(need(keyName));
+// Read-only use of the broker key (users.read). No key gains a scope for this.
+const accounts = () => new Users(connection("START_OAUTH_BROKER_KEY"));
 
 const usage =
-	"Usage: bun run oauth:identity provision | import <registry.json> [--apply] | verify <registry.json>";
+	"Usage: bun run oauth:identity provision | import <registry.json> [--apply] | verify <registry.json> | unknown <registry.json> | orphans [--ids]";
 
+async function listOrphans(ids: boolean) {
+	const { db, databaseId } = database("START_OAUTH_PROVISIONER_KEY");
+	const users = accounts();
+	const found = await orphanAccounts(
+		async (after) =>
+			(
+				await users.list({
+					queries: [
+						Query.limit(100),
+						...(after ? [Query.cursorAfter(after)] : []),
+					],
+				})
+			).users,
+		(userId) => identityByUser(db, databaseId, userId),
+	);
+	return {
+		mode: "orphans",
+		scanned: found.scanned,
+		orphans: found.userIds.length,
+		...(ids ? { userIds: found.userIds } : {}),
+	};
+}
+async function registryAction(
+	action: "import" | "verify" | "unknown",
+	path: string,
+	apply: boolean,
+) {
+	const wanted = await readRegistry(path);
+	const { db, databaseId } = database("START_OAUTH_PROVISIONER_KEY");
+	const store = appwriteStore(
+		db,
+		databaseId,
+		"import",
+		accountLookup(accounts()),
+	);
+	if (action === "unknown")
+		return { mode: "unknown", userIds: await unknownAccounts(store, wanted) };
+	const report = await importRegistry(store, wanted, apply);
+	const mode = action === "verify" ? "verify" : apply ? "apply" : "dry-run";
+	if (
+		report.conflicts ||
+		report.unknownUsers ||
+		(action === "verify" && report.missing)
+	)
+		process.exitCode = 1;
+	return { mode, ...report };
+}
 async function main([action, path, flag]: string[]) {
 	if (action === "provision" && !path) {
 		const { db, databaseId } = database("NFE_OAUTH_SCHEMA_KEY");
@@ -145,23 +267,18 @@ async function main([action, path, flag]: string[]) {
 		return provisionOauthIdentityV1(db, databaseId);
 	}
 	if (
-		(action !== "import" && action !== "verify") ||
+		action === "orphans" &&
+		(path === undefined || path === "--ids") &&
+		flag === undefined
+	)
+		return listOrphans(path === "--ids");
+	if (
+		(action !== "import" && action !== "verify" && action !== "unknown") ||
 		!path ||
 		(flag !== undefined && (action !== "import" || flag !== "--apply"))
 	)
 		throw new MigrationError(usage);
-	const wanted = await readRegistry(path);
-	const { db, databaseId } = database("START_OAUTH_PROVISIONER_KEY");
-	const report = await importRegistry(
-		appwriteStore(db, databaseId, "import"),
-		wanted,
-		flag === "--apply",
-	);
-	const mode =
-		action === "verify" ? "verify" : flag === "--apply" ? "apply" : "dry-run";
-	if (report.conflicts || (action === "verify" && report.missing))
-		process.exitCode = 1;
-	return { mode, ...report };
+	return registryAction(action, path, flag === "--apply");
 }
 
 if (import.meta.main) {

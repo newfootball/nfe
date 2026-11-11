@@ -1,9 +1,14 @@
 // The route supplies the request-context origin guard and server-only broker.
 type StartIntent = "signin" | "signup" | "link";
+const fields = ["locale", "intent", "password"];
 export async function googleStartResponse(
 	request: Request,
 	authorize: () => unknown,
-	begin: (locale: "fr" | "en", intent: StartIntent) => Promise<string>,
+	begin: (
+		locale: "fr" | "en",
+		intent: StartIntent,
+		password?: string,
+	) => Promise<string>,
 ) {
 	let locale: "fr" | "en" = "fr";
 	let intent: StartIntent = "signin";
@@ -11,9 +16,10 @@ export async function googleStartResponse(
 		authorize();
 		const form = await request.formData();
 		if (
-			[...form.keys()].some((key) => key !== "locale" && key !== "intent") ||
+			[...form.keys()].some((key) => !fields.includes(key)) ||
 			form.getAll("locale").length !== 1 ||
-			form.getAll("intent").length > 1
+			form.getAll("intent").length > 1 ||
+			form.getAll("password").length > 1
 		)
 			throw new Error("Invalid input");
 		const candidate = form.get("locale");
@@ -25,6 +31,19 @@ export async function googleStartResponse(
 		if (wanted !== null && wanted !== "signup" && wanted !== "link")
 			throw new Error("Invalid intent");
 		intent = wanted ?? "signin";
+		// A link is confirmed with the account password, entered just now. It is
+		// passed on once, never echoed, stored or logged; no other intent takes one.
+		const password = form.get("password");
+		if (intent === "link") {
+			if (
+				typeof password !== "string" ||
+				password.length < 1 ||
+				password.length > 256
+			)
+				throw new Error("Invalid input");
+			return redirect(await begin(locale, intent, password));
+		}
+		if (password !== null) throw new Error("Invalid input");
 		return redirect(await begin(locale, intent));
 	} catch {
 		return redirect(

@@ -1,5 +1,5 @@
 // Pure decisions for Google identities. No Appwrite, no secrets, no I/O.
-import { GOOGLE_ISSUER } from "./oauth-registry";
+import { GOOGLE_ISSUER, subjectPattern } from "./oauth-registry";
 
 export const GOOGLE_PROVIDER = "google";
 export const googleIntents = ["signin", "signup", "link"] as const;
@@ -53,7 +53,6 @@ export function resolveCallback(input: {
 	return { action: "signup" };
 }
 
-const subjectPattern = /^[\x21-\x7e]{1,255}$/;
 /** One Google identity per account: a second subject needs an unlink first. */
 export function linkDecision(existing: LinkedIdentity | null, subject: string) {
 	if (!subjectPattern.test(subject)) throw new IdentityRefusal("unknown");

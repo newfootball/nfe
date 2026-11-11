@@ -257,16 +257,21 @@ test("the start form carries sign-up and link only as explicit intents", async (
 			[
 				["locale", "en"],
 				["intent", "link"],
+				["password", "synthetic-password"],
 			],
-			"link",
+			"link:synthetic-password",
 		],
 	] as [[string, string][], string][]) {
 		const seen: string[] = [];
 		const response = await googleStartResponse(
 			startRequest(values),
 			() => {},
-			async (locale, intent) => {
-				seen.push(`${locale}:${intent}`);
+			async (locale, intent, password) => {
+				seen.push(
+					[locale, intent, ...(password === undefined ? [] : [password])].join(
+						":",
+					),
+				);
 				return "https://accounts.google.com/synthetic";
 			},
 		);
@@ -299,6 +304,51 @@ test("an unknown or repeated intent never starts a flow", async () => {
 		);
 	}
 });
+test("a link never starts without exactly one password, and nothing else takes one", async () => {
+	const link: [string, string][] = [
+		["locale", "en"],
+		["intent", "link"],
+	];
+	const security = "/en/profile/account-security?google=failed";
+	for (const [values, expected] of [
+		[link, security],
+		[[...link, ["password", ""]], security],
+		[[...link, ["password", "x".repeat(257)]], security],
+		// A malformed form is rejected before its locale or intent is trusted.
+		[
+			[...link, ["password", "one"], ["password", "two"]],
+			"/fr/sign-in?oauth=failed",
+		],
+		[
+			[
+				["locale", "en"],
+				["password", "synthetic-password"],
+			],
+			"/en/sign-in?oauth=failed",
+		],
+		[
+			[
+				["locale", "en"],
+				["intent", "signup"],
+				["password", "synthetic-password"],
+			],
+			"/en/sign-in?oauth=failed",
+		],
+	] as [[string, string][], string][]) {
+		let started = false;
+		const response = await googleStartResponse(
+			startRequest(values),
+			() => {},
+			async () => {
+				started = true;
+				return "https://accounts.google.com/synthetic";
+			},
+		);
+		expect(started).toBe(false);
+		expect(response.headers.get("location")).toBe(expected);
+		expect(await response.text()).toBe("");
+	}
+});
 test("a refused start returns to the page that asked for it", async () => {
 	const refuse = async () => {
 		throw new Error("Unavailable broker");
@@ -311,6 +361,7 @@ test("a refused start returns to the page that asked for it", async () => {
 		await location([
 			["locale", "fr"],
 			["intent", "link"],
+			["password", "synthetic-password"],
 		]),
 	).toBe("/fr/profile/account-security?google=failed");
 	expect(

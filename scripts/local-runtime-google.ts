@@ -1,5 +1,6 @@
 import { lstat } from "node:fs/promises";
-import { Client, TablesDB } from "node-appwrite";
+import { Client, TablesDB, Users } from "node-appwrite";
+import { subjectPattern } from "../src/lib/oauth-registry";
 import {
 	appRoot,
 	databaseId,
@@ -11,6 +12,7 @@ import {
 	state,
 } from "./local-runtime-state";
 import {
+	accountLookup,
 	appwriteStore,
 	type IdentityStore,
 	importRegistry,
@@ -80,11 +82,19 @@ async function localStore(directory: string): Promise<IdentityStore> {
 	const credentials = await readPrivate<LocalCredentials>(
 		`${directory}/credentials.json`,
 	);
-	const client = new Client()
-		.setEndpoint(endpoint)
-		.setProject(projectId)
-		.setKey(provisionerKey(credentials));
-	return appwriteStore(new TablesDB(client), databaseId, "link");
+	const client = (key: string) =>
+		new Client().setEndpoint(endpoint).setProject(projectId).setKey(key);
+	const provisioner = provisionerKey(credentials);
+	if (!credentials.broker)
+		throw new LocalSetupError(
+			"Local broker key missing; run `bun run local provision` once to add it",
+		);
+	return appwriteStore(
+		new TablesDB(client(provisioner)),
+		databaseId,
+		"link",
+		accountLookup(new Users(client(credentials.broker))),
+	);
 }
 
 /**
@@ -96,7 +106,7 @@ export async function linkLocalPlayer(
 	directory = state,
 	store?: IdentityStore,
 ) {
-	if (!/^[\x21-\x7e]{1,255}$/.test(subject))
+	if (!subjectPattern.test(subject))
 		throw new LocalSetupError(
 			"Google subject must be 1-255 visible ASCII characters",
 		);
@@ -112,6 +122,10 @@ export async function linkLocalPlayer(
 		[{ subject, userId: fixture.id }],
 		true,
 	);
+	if (report.unknownUsers)
+		throw new LocalSetupError(
+			"Local fixture account missing; run `bun run local provision` first",
+		);
 	if (report.conflicts)
 		throw new LocalSetupError(
 			"This Google subject or the local player is already linked elsewhere",
