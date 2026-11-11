@@ -197,7 +197,32 @@ const cleanup = [
 	["notifications_v1", "recipientId"],
 	["notification_outbox_v1", "actorId"],
 	["notification_outbox_v1", "recipientId"],
+	// Appended last: operations already past this index stay valid.
+	["oauth_identities", "userId"],
+	["oauth_identity_events", "userId"],
 ] as const;
+// The Google identity schema is provisioned on its own. Where it was never
+// applied there is nothing to erase, and deletion must still complete.
+async function stageRows(
+	db: TablesDB,
+	databaseId: string,
+	table: (typeof cleanup)[number][0],
+	field: string,
+	ownerId: string,
+) {
+	try {
+		return await rows(db, databaseId, table, field, ownerId);
+	} catch (e) {
+		if (
+			(table === "oauth_identities" || table === "oauth_identity_events") &&
+			e instanceof AppwriteException &&
+			e.code === 404 &&
+			(e.type === "table_not_found" || e.type === "collection_not_found")
+		)
+			return [];
+		throw e;
+	}
+}
 async function eraseBatch(
 	db: TablesDB,
 	databaseId: string,
@@ -209,7 +234,7 @@ async function eraseBatch(
 	if (!stage)
 		return checkpoint(db, databaseId, op, token, { phase: "POSTS", step: 0 });
 	const [table, field] = stage,
-		all = await rows(db, databaseId, table, field, ownerId),
+		all = await stageRows(db, databaseId, table, field, ownerId),
 		found = table === "notification_outbox_v1" ? all.slice(0, 1) : all;
 	if (table === "notification_outbox_v1" && found[0]) {
 		const children = await rows(

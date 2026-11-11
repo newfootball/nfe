@@ -18,19 +18,16 @@ const sdk = () => new Client().setEndpoint(endpoint).setProject(c.project);
 const broker = new Users(sdk().setKey(c.brokerKey));
 const fixtures = new Users(sdk().setKey(c.proofKey));
 const userId = `broker-${crypto.randomUUID().slice(0, 8)}`;
-const registry = {
-	version: 1,
-	sourceDigest: "0".repeat(64),
-	coverageComplete: false,
-	identities: [
-		{
-			issuer: "https://accounts.google.com",
-			provider: "google",
-			subject: "controlled-fixture",
-			userId,
-		},
-	],
-};
+// One stored identity row, as the oauth_identities table returns it.
+const registry = [
+	{
+		$id: userId,
+		issuer: "https://accounts.google.com",
+		provider: "google",
+		subject: "controlled-fixture",
+		userId,
+	},
+];
 await fixtures.create({ userId, email: `${userId}@example.test` });
 try {
 	const issued = await mappedSession(registry, "controlled-fixture", null, {

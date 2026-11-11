@@ -2,6 +2,10 @@
 import assert from "node:assert/strict";
 import { homeV1Columns, homeV1Tables } from "./home-v1-contract.mts";
 import { mapping, publicProfile } from "./mapping.mts";
+import {
+	oauthIdentityEvents,
+	oauthIdentityTables,
+} from "./oauth-identity-v1-contract.mts";
 import { enums, tables } from "./schema.mts";
 
 const prisma = await Bun.file(
@@ -81,6 +85,49 @@ for (const [name, table] of Object.entries(homeV1Tables)) {
 	for (const index of table.indexes)
 		for (const column of index.columns) assert.ok(table.columns[column]);
 }
+for (const [name, table] of Object.entries(oauthIdentityTables)) {
+	assert.ok(
+		!tables[name] && !homeV1Tables[name],
+		`oauth-identity-v1 table ${name} collides`,
+	);
+	for (const index of table.indexes)
+		for (const column of index.columns) assert.ok(table.columns[column]);
+	// Identity tables never hold credentials, raw tokens or contact data.
+	for (const sensitive of [
+		"email",
+		"password",
+		"token",
+		"secret",
+		"name",
+		"idToken",
+		"refreshToken",
+	])
+		assert.ok(
+			!(sensitive in table.columns),
+			`oauth-identity-v1 ${name} must not store ${sensitive}`,
+		);
+}
+const identityIndexes = oauthIdentityTables.oauth_identities?.indexes ?? [];
+for (const column of ["subject", "userId"])
+	assert.ok(
+		identityIndexes.some(
+			(index) =>
+				index.type === "unique" &&
+				index.columns.length === 1 &&
+				index.columns[0] === column,
+		),
+		`oauth-identity-v1 needs a unique index on ${column}`,
+	);
+assert.ok(
+	!("subject" in (oauthIdentityTables.oauth_identity_events?.columns ?? {})),
+	"oauth-identity-v1 audit rows keep a subject digest only",
+);
+assert.deepEqual([...oauthIdentityEvents].sort(), [
+	"import",
+	"link",
+	"signup",
+	"unlink",
+]);
 process.stdout.write(
 	`contract: ${Object.keys(mapping).length} models, ${Object.keys(enums).length} enums, privacy allowlist and index references passed\n`,
 );

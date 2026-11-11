@@ -32,6 +32,7 @@
 		"recovery:down": "bun scripts/recovery-local.ts down",
 		"recovery:proof": "bun scripts/recovery-proof.ts",
 		"oauth:broker-proof": "bun scripts/oauth-broker-proof.ts",
+		"oauth:identity": "bun scripts/oauth-identity-migrate.ts",
 		"feed:prepare": "bun scripts/feed-local.ts prepare",
 		"feed:up": "bun scripts/feed-local.ts up",
 		"feed:down": "bun scripts/feed-local.ts down",

@@ -1,4 +1,5 @@
 import { z } from "zod";
+// Legacy registry file format, kept only for the one-time import into Appwrite.
 export const GOOGLE_ISSUER = "https://accounts.google.com";
 export const registrySchema = z
 	.strictObject({
@@ -24,14 +25,3 @@ export const registrySchema = z
 			users.add(item.userId);
 		}
 	});
-export function resolveSubject(
-	raw: unknown,
-	subject: string,
-	currentId: string | null,
-) {
-	const registry = registrySchema.parse(raw);
-	const match = registry.identities.find((entry) => entry.subject === subject);
-	if (!match || (currentId && currentId !== match.userId))
-		throw new Error("Identity unavailable");
-	return match.userId;
-}

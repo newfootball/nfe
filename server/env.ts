@@ -35,8 +35,8 @@ export const googleRuntimeEnv = [
 	"START_GOOGLE_CLIENT_ID",
 	"START_GOOGLE_CLIENT_SECRET",
 	"START_OAUTH_BROKER_KEY",
+	"START_OAUTH_PROVISIONER_KEY",
 	"START_OAUTH_REDIS_URL",
-	"START_OAUTH_REGISTRY_PATH",
 ] as const;
 
 /** Optional tuning read by the server or the Start modules. */
@@ -129,7 +129,7 @@ function collectForbidden(env: Env) {
 function collectSharedKeys(env: Env) {
 	const seen = new Map<string, string>();
 	const shared: string[] = [];
-	for (const name of requiredRuntimeEnv) {
+	for (const name of [...requiredRuntimeEnv, ...googleRuntimeEnv]) {
 		const value = env[name];
 		if (!name.endsWith("_KEY") || !present(value)) continue;
 		const first = seen.get(value);

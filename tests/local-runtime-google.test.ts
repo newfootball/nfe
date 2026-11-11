@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { lstat, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { chmod, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { runtimeConfig } from "../scripts/local-runtime";
@@ -8,11 +8,9 @@ import {
 	upgradeCredentials,
 } from "../scripts/local-runtime-bootstrap";
 import {
-	linkIdentity,
 	linkLocalPlayer,
 	localGoogleEnv,
 	parseGoogleClient,
-	registryPath,
 } from "../scripts/local-runtime-google";
 import {
 	createPrivate,
@@ -22,7 +20,13 @@ import {
 	redisPort,
 	upgradeComposeRedis,
 } from "../scripts/local-runtime-state";
-import { resolveSubject } from "../src/lib/oauth-registry";
+import {
+	type IdentityStore,
+	importRegistry,
+	readRegistry,
+} from "../scripts/oauth-identity-migrate";
+import { mappedUser } from "../src/lib/oauth-broker-policy";
+import type { LinkedIdentity } from "../src/lib/oauth-identity-policy";
 
 const directories: string[] = [];
 afterEach(async () => {
@@ -41,11 +45,16 @@ const client = {
 	secret: "synthetic-client-secret",
 };
 const envText = `# unrelated\nOTHER=1\nSTART_GOOGLE_CLIENT_ID=${client.id}\nexport START_GOOGLE_CLIENT_SECRET="${client.secret}"\n`;
-async function provisioned(broker = "synthetic-broker", published = true) {
+async function provisioned(
+	broker = "synthetic-broker",
+	published = true,
+	provisioner = "synthetic-provisioner",
+) {
 	const { root, directory } = await stateDirectory();
 	await createPrivate(`${directory}/credentials.json`, {
 		session: "synthetic-session",
 		...(broker ? { broker } : {}),
+		...(provisioner ? { provisioner } : {}),
 	});
 	const compose = makeCompose();
 	if (!published) Reflect.deleteProperty(compose.services.redis ?? {}, "ports");
@@ -76,10 +85,9 @@ test("Google stays off without a .env.local Google client", async () => {
 	expect(await localGoogleEnv({ envFile, directory })).toEqual({});
 	await Bun.write(envFile, "OTHER=1\n");
 	expect(await localGoogleEnv({ envFile, directory })).toEqual({});
-	expect(await Bun.file(registryPath(directory)).exists()).toBe(false);
 });
 
-test(".env.local Google client enables the explicit launch env and a private registry", async () => {
+test(".env.local Google client enables the explicit launch env without a registry file", async () => {
 	const { directory, envFile } = await provisioned();
 	await Bun.write(envFile, envText);
 	const env = await localGoogleEnv({ envFile, directory });
@@ -88,20 +96,23 @@ test(".env.local Google client enables the explicit launch env and a private reg
 		START_GOOGLE_CLIENT_ID: client.id,
 		START_GOOGLE_CLIENT_SECRET: client.secret,
 		START_OAUTH_BROKER_KEY: "synthetic-broker",
+		START_OAUTH_PROVISIONER_KEY: "synthetic-provisioner",
 		START_OAUTH_REDIS_URL: "redis://127.0.0.1:18465/1",
-		START_OAUTH_REGISTRY_PATH: registryPath(directory),
 	});
-	expect((await lstat(registryPath(directory))).mode & 0o777).toBe(0o600);
-	expect(await readPrivate(registryPath(directory))).toMatchObject({
-		version: 1,
-		identities: [],
-	});
+	expect(await Bun.file(`${directory}/oauth-registry.json`).exists()).toBe(
+		false,
+	);
 });
 
-test("enabled Google refuses missing broker key, unpublished Redis and symlinked env", async () => {
+test("enabled Google refuses missing or shared keys, unpublished Redis and symlinked env", async () => {
 	const missingBroker = await provisioned("");
 	await Bun.write(missingBroker.envFile, envText);
 	await expect(localGoogleEnv(missingBroker)).rejects.toThrow("broker");
+	for (const provisioner of ["", "synthetic-broker", "synthetic-session"]) {
+		const shared = await provisioned("synthetic-broker", true, provisioner);
+		await Bun.write(shared.envFile, envText);
+		await expect(localGoogleEnv(shared)).rejects.toThrow("provisioner");
+	}
 	const unpublished = await provisioned("synthetic-broker", false);
 	await Bun.write(unpublished.envFile, envText);
 	await expect(localGoogleEnv(unpublished)).rejects.toThrow("Redis");
@@ -132,32 +143,130 @@ test("persisted runtime config still rejects Google and OAuth settings", async (
 	}
 });
 
-test("registry link is idempotent, refuses ambiguity and resolves in the app", async () => {
+function memoryStore(rows: LinkedIdentity[] = []) {
+	const store: IdentityStore = {
+		bySubject: async (subject) =>
+			rows.find((row) => row.subject === subject) ?? null,
+		byUser: async (userId) => rows.find((row) => row.userId === userId) ?? null,
+		attach: async (item) => {
+			rows.push(item);
+		},
+	};
+	return { rows, store };
+}
+const stored = (rows: LinkedIdentity[]) =>
+	rows.map((row) => ({
+		...row,
+		$id: row.userId,
+		issuer: "https://accounts.google.com",
+		provider: "google",
+	}));
+
+test("local link is idempotent, refuses ambiguity and resolves in the app", async () => {
 	const { directory } = await provisioned();
-	expect(await linkLocalPlayer("1234567890", directory)).toEqual({
+	const { rows, store } = memoryStore();
+	expect(await linkLocalPlayer("1234567890", directory, store)).toEqual({
 		userId: "local-player",
 		changed: true,
 	});
-	const bytes = await readFile(registryPath(directory));
-	expect(await linkLocalPlayer("1234567890", directory)).toEqual({
+	expect(await linkLocalPlayer("1234567890", directory, store)).toEqual({
 		userId: "local-player",
 		changed: false,
 	});
-	expect(await readFile(registryPath(directory))).toEqual(bytes);
-	await expect(linkLocalPlayer("999", directory)).rejects.toThrow(
+	expect(rows).toEqual([{ subject: "1234567890", userId: "local-player" }]);
+	await expect(linkLocalPlayer("999", directory, store)).rejects.toThrow(
 		"already linked",
 	);
-	await expect(linkLocalPlayer("bad subject", directory)).rejects.toThrow();
-	const registry = await readPrivate(registryPath(directory));
-	expect(resolveSubject(registry, "1234567890", null)).toBe("local-player");
-	expect(() => resolveSubject(registry, "999", null)).toThrow();
-	expect(() =>
-		linkIdentity(
-			registry as Parameters<typeof linkIdentity>[0],
-			"1234567890",
-			"other-user",
-		),
-	).toThrow("another user");
+	await expect(
+		linkLocalPlayer("bad subject", directory, store),
+	).rejects.toThrow("visible ASCII");
+	const taken = memoryStore([{ subject: "777", userId: "other-user" }]);
+	await expect(linkLocalPlayer("777", directory, taken.store)).rejects.toThrow(
+		"already linked",
+	);
+	expect(taken.rows).toHaveLength(1);
+	expect(mappedUser(stored(rows), "1234567890", null)).toBe("local-player");
+	expect(() => mappedUser([], "999", null)).toThrow();
+});
+
+const legacy = (identities: LinkedIdentity[]) => ({
+	version: 1,
+	sourceDigest: "0".repeat(64),
+	coverageComplete: false,
+	identities: identities.map((item) => ({
+		issuer: "https://accounts.google.com",
+		provider: "google",
+		...item,
+	})),
+});
+const wanted = [
+	{ subject: "sub-a", userId: "user-a" },
+	{ subject: "sub-b", userId: "user-b" },
+];
+
+test("registry import reads only a private, well-formed registry file", async () => {
+	const { directory } = await stateDirectory();
+	const path = `${directory}/registry.json`;
+	await expect(readRegistry(path)).rejects.toThrow("not found");
+	await createPrivate(path, legacy(wanted));
+	expect(await readRegistry(path)).toEqual(wanted);
+	await chmod(path, 0o644);
+	await expect(readRegistry(path)).rejects.toThrow("mode 0600");
+	await symlink(path, `${directory}/link.json`);
+	await expect(readRegistry(`${directory}/link.json`)).rejects.toThrow(
+		"regular file",
+	);
+	const duplicate = `${directory}/duplicate.json`;
+	await createPrivate(
+		duplicate,
+		legacy([...wanted, { subject: "sub-a", userId: "user-c" }]),
+	);
+	await expect(readRegistry(duplicate)).rejects.toThrow("expected format");
+	const broken = `${directory}/broken.json`;
+	await Bun.write(broken, "{");
+	await chmod(broken, 0o600);
+	await expect(readRegistry(broken)).rejects.toThrow("valid JSON");
+});
+
+test("registry import is a dry run by default, idempotent and stops on any conflict", async () => {
+	const fresh = memoryStore();
+	expect(await importRegistry(fresh.store, wanted, false)).toEqual({
+		total: 2,
+		present: 0,
+		missing: 2,
+		conflicts: 0,
+		created: 0,
+	});
+	expect(fresh.rows).toEqual([]);
+	expect(await importRegistry(fresh.store, wanted, true)).toEqual({
+		total: 2,
+		present: 2,
+		missing: 0,
+		conflicts: 0,
+		created: 2,
+	});
+	expect(fresh.rows).toEqual(wanted);
+	expect(await importRegistry(fresh.store, wanted, true)).toMatchObject({
+		present: 2,
+		created: 0,
+	});
+	expect(fresh.rows).toHaveLength(2);
+	for (const other of [
+		{ subject: "sub-a", userId: "someone-else" },
+		{ subject: "another-subject", userId: "user-b" },
+	]) {
+		const conflicted = memoryStore([other]);
+		expect(await importRegistry(conflicted.store, wanted, true)).toMatchObject({
+			conflicts: 1,
+			created: 0,
+		});
+		expect(conflicted.rows).toEqual([other]);
+	}
+	const lost = memoryStore();
+	lost.store.attach = async () => {};
+	await expect(importRegistry(lost.store, wanted, true)).rejects.toThrow(
+		"verification failed",
+	);
 });
 
 test("saved compose gains only the loopback Redis port; drift is refused", () => {
@@ -180,7 +289,7 @@ test("saved compose gains only the loopback Redis port; drift is refused", () =>
 	expect(() => upgradeComposeRedis(exposed)).toThrow("differ");
 });
 
-test("existing credentials gain the broker key once and refuse key drift", async () => {
+test("existing credentials gain the broker and provisioner keys once and refuse key drift", async () => {
 	const { directory } = await stateDirectory();
 	const path = `${directory}/credentials.json`;
 	const saved = {
@@ -195,20 +304,24 @@ test("existing credentials gain the broker key once and refuse key drift", async
 		lifecycle: "synthetic-lifecycle",
 		account: "synthetic-account",
 		broker: "synthetic-broker",
+		provisioner: "synthetic-provisioner",
 	};
+	const added = ["broker", "provisioner"];
 	const keyFor = async (name: string, createMissing = true) => {
-		if (createMissing && name === "broker") created.push(name);
+		if (createMissing && added.includes(name)) created.push(name);
 		return keys[name] as string;
 	};
 	const upgraded = await upgradeCredentials(path, saved, keyFor);
 	expect(upgraded.broker).toBe("synthetic-broker");
-	expect(created).toEqual(["broker"]);
+	expect(upgraded.provisioner).toBe("synthetic-provisioner");
+	expect(created).toEqual(added);
 	expect(await readPrivate<Credentials>(path)).toEqual({
 		...saved,
 		broker: "synthetic-broker",
+		provisioner: "synthetic-provisioner",
 	});
 	await upgradeCredentials(path, upgraded, keyFor);
-	expect(created).toEqual(["broker"]);
+	expect(created).toEqual(added);
 	keys.broker = "replaced";
 	await expect(upgradeCredentials(path, upgraded, keyFor)).rejects.toThrow(
 		"broker key differs",
