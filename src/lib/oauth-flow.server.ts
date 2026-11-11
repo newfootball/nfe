@@ -16,13 +16,36 @@ import {
 } from "./oauth-identity-policy";
 
 type Viewer = { id: string; email: string; hasPassword: boolean };
+export type VerificationSession = {
+	$id: string;
+	userId: string;
+	secret: string;
+};
+
+/**
+ * Deletes a verification session with its own secret, then by its id when the
+ * secret is missing or refused. Only a failure of both reaches the caller.
+ */
+export async function revokeSession(
+	session: VerificationSession,
+	deps: {
+		bySecret: (secret: string) => Promise<unknown>;
+		byId: (userId: string, sessionId: string) => Promise<unknown>;
+	},
+) {
+	if (session.secret) {
+		try {
+			await deps.bySecret(session.secret);
+			return;
+		} catch {}
+	}
+	await deps.byId(session.userId, session.$id);
+}
+
 export type PasswordChecks = {
 	limit: (userId: string) => Promise<unknown>;
-	verify: (
-		email: string,
-		password: string,
-	) => Promise<{ userId: string; secret: string }>;
-	revoke: (secret: string) => Promise<unknown>;
+	verify: (email: string, password: string) => Promise<VerificationSession>;
+	revoke: (session: VerificationSession) => Promise<unknown>;
 };
 
 /**
@@ -44,16 +67,16 @@ export async function confirmPassword(
 	)
 		throw new IdentityRefusal("password");
 	await checks.limit(viewer.id);
-	let opened: { userId: string; secret: string };
+	let opened: VerificationSession;
 	try {
 		opened = await checks.verify(viewer.email, password);
 	} catch {
 		throw new IdentityRefusal("password");
 	}
-	if (!opened.secret) throw new IdentityRefusal("password");
-	// A failed deletion stops the link: no verification session may outlive it.
-	await checks.revoke(opened.secret);
-	if (opened.userId !== viewer.id) throw new IdentityRefusal("password");
+	// Deleted before any refusal: no verification session may outlive the check.
+	await checks.revoke(opened);
+	if (!opened.secret || opened.userId !== viewer.id)
+		throw new IdentityRefusal("password");
 }
 
 /**

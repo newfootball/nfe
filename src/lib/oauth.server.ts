@@ -15,6 +15,7 @@ import { client, configuration, identity } from "./auth-context.server";
 import {
 	completeCallback,
 	linkIdentity,
+	revokeSession,
 	signupIdentity,
 	startViewer,
 } from "./oauth-flow.server";
@@ -114,9 +115,15 @@ export async function beginGoogle(
 					new Account(
 						client(config).setKey(config.key),
 					).createEmailPasswordSession({ email, password: secret }),
-				revoke: (secret) =>
-					new Account(client(config).setSession(secret)).deleteSession({
-						sessionId: "current",
+				// Fallback by id: the provisioner's users.write, no new scope.
+				revoke: (session) =>
+					revokeSession(session, {
+						bySecret: (secret) =>
+							new Account(client(config).setSession(secret)).deleteSession({
+								sessionId: "current",
+							}),
+						byId: (userId, sessionId) =>
+							identityAuthority().users.deleteSession({ userId, sessionId }),
 					}),
 			},
 		},

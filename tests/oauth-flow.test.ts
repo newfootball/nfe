@@ -6,6 +6,7 @@ import {
 	confirmPassword,
 	linkIdentity,
 	type PasswordChecks,
+	revokeSession,
 	type SignupDeps,
 	signupIdentity,
 	startViewer,
@@ -38,10 +39,14 @@ function passwordChecks(overrides: Partial<PasswordChecks> = {}) {
 		},
 		verify: async (email) => {
 			log.push(`verify:${email}`);
-			return { userId: viewer.id, secret: "verification-secret" };
+			return {
+				$id: "session-1",
+				userId: viewer.id,
+				secret: "verification-secret",
+			};
 		},
-		revoke: async (secret) => {
-			log.push(`revoke:${secret}`);
+		revoke: async (session) => {
+			log.push(`revoke:${session.$id}:${session.secret}`);
 		},
 		...overrides,
 	};
@@ -55,7 +60,7 @@ test("a link is confirmed with the viewer's own password and leaves no session",
 	expect(log).toEqual([
 		"limit:user-a",
 		"verify:a@example.test",
-		"revoke:verification-secret",
+		"revoke:session-1:verification-secret",
 	]);
 });
 
@@ -97,7 +102,7 @@ test("a wrong password, a spent allowance or another account all refuse the same
 		},
 		verify: async () => {
 			verified = true;
-			return { userId: viewer.id, secret: "s" };
+			return { $id: "s", userId: viewer.id, secret: "s" };
 		},
 	});
 	expect(
@@ -107,19 +112,25 @@ test("a wrong password, a spent allowance or another account all refuse the same
 
 	// The session opened for the check is revoked even when it is not the viewer's.
 	const other = passwordChecks({
-		verify: async () => ({ userId: "someone-else", secret: "other-secret" }),
+		verify: async () => ({
+			$id: "other",
+			userId: "someone-else",
+			secret: "other-secret",
+		}),
 	});
 	expect(
 		await reason(() => confirmPassword(viewer, password, other.checks)),
 	).toBe("password");
-	expect(other.log).toEqual(["limit:user-a", "revoke:other-secret"]);
+	expect(other.log).toEqual(["limit:user-a", "revoke:other:other-secret"]);
 
+	// A session returned without its secret is still deleted, by its id.
 	const empty = passwordChecks({
-		verify: async () => ({ userId: viewer.id, secret: "" }),
+		verify: async () => ({ $id: "bare", userId: viewer.id, secret: "" }),
 	});
 	expect(
 		await reason(() => confirmPassword(viewer, password, empty.checks)),
 	).toBe("password");
+	expect(empty.log).toEqual(["limit:user-a", "revoke:bare:"]);
 });
 
 test("a verification session that cannot be revoked stops the link", async () => {
@@ -657,4 +668,46 @@ test("link attaches to the bound account and never issues a session", async () =
 	const anonymous = callback({ intent: "link" });
 	expect(await anonymous.run()).toBe(security("failed"));
 	expect(anonymous.log).toEqual(["claims"]);
+});
+
+test("a verification session is deleted by id when its secret is missing or refused", async () => {
+	const run = async (
+		secret: string,
+		bySecretFails: boolean,
+		byIdFails = false,
+	) => {
+		const log: string[] = [];
+		const outcome = await reason(() =>
+			revokeSession(
+				{ $id: "session-1", userId: "user-a", secret },
+				{
+					bySecret: async (value) => {
+						log.push(`secret:${value}`);
+						if (bySecretFails) throw new Error("Appwrite unavailable");
+					},
+					byId: async (userId, sessionId) => {
+						log.push(`id:${userId}:${sessionId}`);
+						if (byIdFails) throw new Error("Appwrite unavailable");
+					},
+				},
+			),
+		);
+		return { outcome, log };
+	};
+	expect(await run("s", false)).toEqual({
+		outcome: "accepted",
+		log: ["secret:s"],
+	});
+	expect(await run("s", true)).toEqual({
+		outcome: "accepted",
+		log: ["secret:s", "id:user-a:session-1"],
+	});
+	expect(await run("", false)).toEqual({
+		outcome: "accepted",
+		log: ["id:user-a:session-1"],
+	});
+	expect(await run("s", true, true)).toEqual({
+		outcome: "error",
+		log: ["secret:s", "id:user-a:session-1"],
+	});
 });
