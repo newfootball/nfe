@@ -17,6 +17,9 @@ export const composeArgs = [
 
 export const endpoint = "http://127.0.0.1:18464/v1";
 export const origin = "http://127.0.0.1:3564";
+// Appwrite's Redis, published on loopback only so the app can keep OAuth state there.
+export const redisPort = ["127.0.0.1:18465:6379"];
+export const oauthRedisUrl = "redis://127.0.0.1:18465/1";
 export const databaseId = "nfe-local";
 export const projectId = "nfe-local";
 export const hash = (value: string | Uint8Array) =>
@@ -57,15 +60,23 @@ export async function extendPrivate(
 	for (const key of Object.keys(additions))
 		if (Object.hasOwn(before, key))
 			throw new Error("Private upgrade cannot replace an existing field");
+	await replacePrivate(path, before, { ...before, ...additions });
+}
+// Atomically swaps a private file only while it still holds exactly `before`.
+export async function replacePrivate(
+	path: string,
+	before: unknown,
+	after: unknown,
+) {
 	const unchanged = async () => {
-		const current = await readPrivate<Record<string, string>>(path);
+		const current = await readPrivate<unknown>(path);
 		if (hash(JSON.stringify(current)) !== hash(JSON.stringify(before)))
 			throw new Error("Private state changed during approved upgrade");
 	};
 	await unchanged();
 	const temporary = `${path}.upgrade-${crypto.randomUUID()}`;
 	try {
-		await createPrivate(temporary, { ...before, ...additions });
+		await createPrivate(temporary, after);
 		await unchanged();
 		await rename(temporary, path);
 	} finally {
@@ -150,6 +161,7 @@ export function makeCompose(subnet?: string) {
 				POSTGRES_PASSWORD: env._APP_DB_PASS,
 			};
 		if (name === "appwrite") service.ports = ["127.0.0.1:18464:80"];
+		if (name === "redis") service.ports = [...redisPort];
 		collectVolumes(service, volumes);
 	}
 	return {
@@ -157,6 +169,33 @@ export function makeCompose(subnet?: string) {
 		services,
 		networks: { local: runtimeNetwork(subnet) },
 		volumes: Object.fromEntries([...volumes].map((v) => [v, {}])),
+	};
+}
+type Compose = ReturnType<typeof makeCompose>;
+/**
+ * Approved upgrade of a compose.json saved before Redis was published: adds only
+ * the loopback Redis port and refuses any other difference with the template.
+ */
+export function upgradeComposeRedis(saved: Compose): Compose | undefined {
+	const redis = saved.services.redis;
+	if (!redis) throw new Error("Saved compose has no Redis service");
+	if (redis.ports !== undefined) {
+		if (JSON.stringify(redis.ports) !== JSON.stringify(redisPort))
+			throw new Error("Saved Redis ports differ; refusing overwrite");
+		return undefined;
+	}
+	const { ports: _added, ...expected } = makeCompose().services.redis as Record<
+		string,
+		unknown
+	>;
+	if (JSON.stringify(redis) !== JSON.stringify(expected))
+		throw new Error("Saved Redis service differs; refusing upgrade");
+	return {
+		...saved,
+		services: {
+			...saved.services,
+			redis: { ...redis, ports: [...redisPort] },
+		},
 	};
 }
 export async function fileManifest(

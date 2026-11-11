@@ -9,6 +9,7 @@ import {
 	provisionLocal,
 } from "./local-runtime-bootstrap";
 import { ownedCommand } from "./local-runtime-command";
+import { LocalSetupError, localGoogleEnv } from "./local-runtime-google";
 import {
 	appRoot,
 	composeArgs,
@@ -22,8 +23,10 @@ import {
 	privateDirectory,
 	project,
 	readPrivate,
+	replacePrivate,
 	runtimeNetwork,
 	state,
+	upgradeComposeRedis,
 } from "./local-runtime-state";
 
 export async function command(
@@ -67,6 +70,11 @@ async function prepare() {
 				"Saved subnet differs; refusing configuration overwrite",
 			);
 		assert.deepEqual(saved.services.appwrite?.ports, ["127.0.0.1:18464:80"]);
+		const upgraded = upgradeComposeRedis(saved);
+		if (upgraded) {
+			await assertFreePort(18465);
+			await replacePrivate(file, saved, upgraded);
+		}
 		return;
 	}
 	for (const args of [
@@ -87,6 +95,7 @@ async function prepare() {
 		);
 	}
 	await assertFreePort(18464);
+	await assertFreePort(18465);
 	await assertFreePort(3564);
 	const info = JSON.parse(
 		await command(["docker", "info", "--format", "{{json .}}"]),
@@ -182,10 +191,8 @@ export async function verifyRelease(digest: string) {
 	assert.deepEqual(actual, manifest.files, "Artifact contents differ");
 	return directory;
 }
-export async function runtimeConfig() {
-	const env = await readPrivate<Record<string, string>>(
-		`${state}/runtime.json`,
-	);
+export async function runtimeConfig(path = `${state}/runtime.json`) {
+	const env = await readPrivate<Record<string, string>>(path);
 	assert.equal(env.START_APPWRITE_ENDPOINT, endpoint);
 	assert.equal(env.START_APP_ORIGIN, origin);
 	assert.equal(env.PORT, "3564");
@@ -195,7 +202,8 @@ export async function runtimeConfig() {
 			(key) =>
 				key.startsWith("VITE_") ||
 				key.startsWith("B2_") ||
-				key.startsWith("START_GOOGLE"),
+				key.startsWith("START_GOOGLE") ||
+				key.startsWith("START_OAUTH"),
 		),
 		"Local config contains unsupported integrations",
 	);
@@ -245,12 +253,12 @@ export async function main(
 		assert.ok(digest, "Pass an immutable release digest");
 		const directory = await verifyRelease(digest);
 		await assertFreePort(3564);
-		const env = await runtimeConfig();
+		const env = { ...(await runtimeConfig()), ...(await localGoogleEnv()) };
 		const { launchRuntime } = await import("./local-runtime-process");
 		const runtime = await launchRuntime(directory, env, undefined, { signal });
 		try {
 			process.stdout.write(
-				`Local runtime at ${origin}; Ctrl-C gracefully stops app and consumer.\n`,
+				`Local runtime at ${origin}${env.START_GOOGLE_ENABLED === "true" ? " (Google sign-in enabled from .env.local)" : ""}; Ctrl-C gracefully stops app and consumer.\n`,
 			);
 			const code = await runtime.wait();
 			if (code) throw new Error(`Local app exited (${code})`);
@@ -283,9 +291,11 @@ if (import.meta.main) {
 	const foreground = foregroundCancellation();
 	try {
 		await main(Bun.argv[2], Bun.argv[3], foreground.signal);
-	} catch {
+	} catch (error) {
 		process.stderr.write(
-			"Local runtime command failed; see runbook diagnostics (no secrets printed).\n",
+			error instanceof LocalSetupError
+				? `${error.message}\n`
+				: "Local runtime command failed; see runbook diagnostics (no secrets printed).\n",
 		);
 		process.exitCode = 1;
 	} finally {
