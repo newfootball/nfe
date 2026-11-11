@@ -38,6 +38,8 @@ const scopes = {
 	writer: ["rows.write"],
 	// Google sign-in broker: distinct from the session key, as the app requires.
 	broker: ["users.read", "sessions.write"],
+	// Google identity authority: creates accounts and owns the identity tables.
+	provisioner: ["users.write", "rows.read", "rows.write"],
 };
 export type Credentials = {
 	project: string;
@@ -50,9 +52,15 @@ export type Credentials = {
 	reader: string;
 	writer: string;
 	broker: string;
+	provisioner: string;
 };
 const configPath = `${state}/runtime.json`;
-export const addedKeys = ["lifecycle", "account", "broker"] as const;
+export const addedKeys = [
+	"lifecycle",
+	"account",
+	"broker",
+	"provisioner",
+] as const;
 /** Keys added after the first bootstrap are created once, never replaced. */
 export async function upgradeCredentials(
 	path: string,
@@ -197,6 +205,7 @@ export async function bootstrap() {
 				reader: "",
 				writer: "",
 				broker: "",
+				provisioner: "",
 			};
 			for (const name of [
 				"provision",
@@ -208,6 +217,7 @@ export async function bootstrap() {
 				"lifecycle",
 				"account",
 				"broker",
+				"provisioner",
 			] as const)
 				credentials[name] = await keyFor(name);
 			await createPrivate(saved, credentials);
@@ -258,6 +268,10 @@ export async function provisionLocal(credentials: Credentials) {
 		`${directory}/account-lifecycle-v1.mts`
 	);
 	await provisionAccountLifecycleV1(db, databaseId);
+	const { provisionOauthIdentityV1 } = await import(
+		`${directory}/oauth-identity-v1.mts`
+	);
+	await provisionOauthIdentityV1(db, databaseId);
 	const { provisionHomeV1 } = await import(`${directory}/home-v1.mts`);
 	await provisionHomeV1(db, databaseId);
 	const fixture = await loadOrCreate(`${state}/fixture.json`, () => ({

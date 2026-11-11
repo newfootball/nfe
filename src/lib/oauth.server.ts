@@ -1,25 +1,43 @@
-import { requireActiveAccount } from "./account-lifecycle-anchor.server";
+import {
+	fenceAccounts,
+	requireActiveAccount,
+} from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
 import {
 	deleteCookie,
 	getCookie,
 	setCookie,
 } from "@tanstack/react-start/server";
-import { Account, Users } from "node-appwrite";
+import { Account, AppwriteException, ID, Users } from "node-appwrite";
 import * as oidc from "openid-client";
 import { z } from "zod";
 import { client, configuration, identity } from "./auth-context.server";
-import { mappedSession } from "./oauth-broker-policy";
-import { confirmBrokerSession } from "./oauth-confirm";
-import { acceptedSubject, googleConfiguration } from "./oauth-protocol";
-import { resolveSubject } from "./oauth-registry";
-import { privateRegistry } from "./oauth-registry.server";
+import {
+	completeCallback,
+	linkIdentity,
+	revokeSession,
+	signupIdentity,
+	startViewer,
+} from "./oauth-flow.server";
+import {
+	attachIdentity,
+	identityAuthority,
+	identityByUser,
+	identityRows,
+} from "./oauth-identity.server";
+import {
+	type GoogleIntent,
+	googleIntents,
+	provisionerIsolated,
+} from "./oauth-identity-policy";
+import { acceptedIdentity, googleConfiguration } from "./oauth-protocol";
 import {
 	consumeState,
 	digest,
+	limit,
 	randomSecret,
-	requestLimit,
 	saveState,
+	startLimit,
 } from "./oauth-state.server";
 
 const transactionSchema = z.strictObject({
@@ -30,6 +48,7 @@ const transactionSchema = z.strictObject({
 	session: z.string(),
 	currentId: z.string().nullable(),
 	locale: z.enum(["fr", "en"]),
+	intent: z.enum(googleIntents),
 });
 function googleCredentials(appKey: string) {
 	const id = process.env.START_GOOGLE_CLIENT_ID;
@@ -40,7 +59,9 @@ function googleCredentials(appKey: string) {
 		!id ||
 		!secret ||
 		!brokerKey ||
-		brokerKey === appKey
+		brokerKey === appKey ||
+		!process.env.START_APPWRITE_DATABASE ||
+		!provisionerIsolated(process.env)
 	)
 		return null;
 	return { id, secret, brokerKey };
@@ -66,12 +87,47 @@ function settings() {
 }
 const cookieName = (secure: boolean) =>
 	secure ? "__Host-nfe-oidc" : "nfe-oidc-dev";
-export async function beginGoogle(locale: "fr" | "en") {
+export async function beginGoogle(
+	locale: "fr" | "en",
+	intent: GoogleIntent,
+	password?: string,
+) {
 	const config = settings();
-	await privateRegistry();
-	await requestLimit("oauth-start", "all");
+	identityAuthority();
+	await startLimit();
 	const current = getCookie(config.cookie.name);
-	const currentId = current ? (await identity()).viewer.id : null;
+	const currentId = await startViewer(
+		{ intent, password },
+		{
+			viewer: async () => {
+				if (!current) return null;
+				const { user } = await identity();
+				return {
+					id: user.$id,
+					email: user.email,
+					hasPassword: Boolean(user.passwordUpdate),
+				};
+			},
+			password: {
+				limit: (userId) => limit("oauth-link-auth", userId),
+				// Same check as a password sign-in, with the sessions.write key.
+				verify: (email, secret) =>
+					new Account(
+						client(config).setKey(config.key),
+					).createEmailPasswordSession({ email, password: secret }),
+				// Fallback by id: the provisioner's users.write, no new scope.
+				revoke: (session) =>
+					revokeSession(session, {
+						bySecret: (secret) =>
+							new Account(client(config).setSession(secret)).deleteSession({
+								sessionId: "current",
+							}),
+						byId: (userId, sessionId) =>
+							identityAuthority().users.deleteSession({ userId, sessionId }),
+					}),
+			},
+		},
+	);
 	const state = oidc.randomState();
 	const nonce = oidc.randomNonce();
 	const verifier = oidc.randomPKCECodeVerifier();
@@ -87,6 +143,7 @@ export async function beginGoogle(locale: "fr" | "en") {
 			session: digest(current ?? ""),
 			currentId,
 			locale,
+			intent,
 		},
 		300,
 	);
@@ -112,55 +169,78 @@ export async function completeGoogle(url: URL) {
 	if (!binding || !state || state.length > 256)
 		throw new Error("OAuth unavailable");
 	const tx = transactionSchema.parse(await consumeState("oidc", state));
-	try {
-		const session = getCookie(config.cookie.name);
-		if (tx.binding !== digest(binding) || tx.session !== digest(session ?? ""))
-			throw new Error("OAuth unavailable");
-		if (session && (await identity()).viewer.id !== tx.currentId)
-			throw new Error("OAuth unavailable");
-		const subject = await acceptedSubject(
-			config.oidc,
-			url,
-			tx,
-			config.callback,
-		);
-		// Isolated broker authority: users.read + sessions.write, never users.write.
-		const users = new Users(client(config).setKey(config.brokerKey));
-		const registry = await privateRegistry();
-		const expectedId = resolveSubject(registry, subject, tx.currentId);
-		const issued = await mappedSession(registry, subject, tx.currentId, {
-			target: (userId) => users.get({ userId }),
-			issue: (userId) => users.createSession({ userId }),
-		});
-		const issuedAccount = new Account(client(config).setSession(issued.secret));
-		await confirmBrokerSession(expectedId, issued, {
-			account: () => issuedAccount.get(),
-			target: () => users.get({ userId: expectedId }),
-			session: () => issuedAccount.getSession({ sessionId: "current" }),
-			revoke: () =>
-				users.deleteSession({ userId: expectedId, sessionId: issued.$id }),
-		});
-		try {
-			await requireActiveAccount(expectedId);
-		} catch (error) {
-			await users.deleteSession({ userId: expectedId, sessionId: issued.$id });
-			throw error;
-		}
-		try {
-			if (session)
-				await new Account(client(config).setSession(session)).deleteSession({
-					sessionId: "current",
-				});
-		} catch {
-			await users.deleteSession({ userId: expectedId, sessionId: issued.$id });
-			throw new Error("Session unavailable");
-		}
-		setCookie(config.cookie.name, issued.secret, {
-			...config.cookie.options,
-			expires: new Date(issued.expire),
-		});
-		return `/${tx.locale}/private`;
-	} catch {
-		return `/${tx.locale}/sign-in?oauth=failed`;
-	}
+	const session = getCookie(config.cookie.name);
+	// Resolved lazily, after the binding checks: a missing provisioner refuses
+	// this callback through its own notice instead of failing the request.
+	const store = () => {
+		const { db, databaseId, users } = identityAuthority();
+		return {
+			users,
+			rows: (subject: string) => identityRows(db, databaseId, subject),
+			byUser: (userId: string) => identityByUser(db, databaseId, userId),
+			attach: attachIdentity.bind(null, db, databaseId),
+		};
+	};
+	// Isolated broker authority: users.read + sessions.write, never users.write.
+	const broker = new Users(client(config).setKey(config.brokerKey));
+	const sessionAccount = (secret: string) =>
+		new Account(client(config).setSession(secret));
+	return completeCallback(tx, {
+		presented: {
+			binding: digest(binding),
+			session: digest(session ?? ""),
+			signedIn: Boolean(session),
+		},
+		viewerId: async () => (await identity()).viewer.id,
+		claims: () => acceptedIdentity(config.oidc, url, tx, config.callback),
+		rows: (subject) => store().rows(subject),
+		link: (item) =>
+			linkIdentity(item, {
+				active: requireActiveAccount,
+				byUser: store().byUser,
+				// The fence refuses an account that entered deletion before this commit.
+				attach: (identity) =>
+					store().attach(
+						{ ...identity, event: "link", actor: identity.userId },
+						(transactionId) => fenceAccounts(transactionId, [identity.userId]),
+					),
+			}),
+		signup: (claims) => {
+			const { users, byUser, attach } = store();
+			return signupIdentity(claims, {
+				create: async (email) =>
+					(await users.create({ userId: ID.unique(), email })).$id,
+				attach: (identity) =>
+					attach({ ...identity, event: "signup", actor: identity.userId }),
+				byUser,
+				remove: async (userId) => {
+					try {
+						await users.delete({ userId });
+					} catch (error) {
+						// Already gone, for instance after a lost answer: nothing left.
+						if (!(error instanceof AppwriteException && error.code === 404))
+							throw error;
+					}
+				},
+				wait: (attempt) =>
+					new Promise((resolve) => setTimeout(resolve, 200 * attempt)),
+				// No account id, email or subject: `oauth:identity orphans` finds it.
+				trace: (event) => console.error(JSON.stringify({ oauth: event })),
+			});
+		},
+		target: (userId) => broker.get({ userId }),
+		issue: (userId) => broker.createSession({ userId }),
+		issuedAccount: (issued) => sessionAccount(issued.secret).get(),
+		issuedSession: (issued) =>
+			sessionAccount(issued.secret).getSession({ sessionId: "current" }),
+		revoke: (userId, sessionId) => broker.deleteSession({ userId, sessionId }),
+		active: requireActiveAccount,
+		endPrevious: () =>
+			sessionAccount(session ?? "").deleteSession({ sessionId: "current" }),
+		publish: (issued) =>
+			setCookie(config.cookie.name, issued.secret, {
+				...config.cookie.options,
+				expires: new Date(issued.expire),
+			}),
+	});
 }

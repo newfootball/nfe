@@ -90,3 +90,14 @@ export async function requestLimit(action: string, target: string) {
 	await limit("global", "all", 100, 60);
 	await limit(action, target);
 }
+/**
+ * The Google start is public: it gets its own site-wide ceiling instead of the
+ * 5 / 15 min per-target window, so a handful of forged starts cannot close
+ * Google for everyone. It is counted first and refused starts never reach the
+ * shared window: two of its windows (2 x 40) stay under the shared 100, which
+ * leaves password recovery reachable during a flood of starts. Fail closed.
+ */
+export async function startLimit(check: typeof limit = limit) {
+	await check("oauth-start", "all", 40, 60);
+	await check("global", "all", 100, 60);
+}

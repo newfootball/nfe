@@ -18,7 +18,7 @@ export function googleConfiguration(clientId: string, secret: string) {
 	oidc.enableNonRepudiationChecks(config); // Signature verification is explicit for code-flow ID tokens.
 	return config;
 }
-export async function acceptedSubject(
+export async function acceptedIdentity(
 	config: oidc.Configuration,
 	url: URL,
 	state: { state: string; nonce: string; verifier: string },
@@ -50,5 +50,15 @@ export async function acceptedSubject(
 		claims.iat > Date.now() / 1000 + 30
 	)
 		throw new Error("Identity unavailable");
-	return claims.sub;
+	// Email claims are returned raw; only an explicit sign-up ever reads them.
+	return {
+		subject: claims.sub,
+		email: claims.email as unknown,
+		emailVerified: claims.email_verified as unknown,
+	};
+}
+export async function acceptedSubject(
+	...input: Parameters<typeof acceptedIdentity>
+) {
+	return (await acceptedIdentity(...input)).subject;
 }

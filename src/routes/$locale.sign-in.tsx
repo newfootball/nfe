@@ -3,13 +3,19 @@ import { AuthForm } from "../components/auth-form";
 import { Notice } from "../components/auth-shell";
 import { accountDeletionMessages } from "../lib/account-deletion-messages";
 import { getGoogleAvailability } from "../lib/oauth-availability";
+import { recoveryMessages } from "../lib/recovery-messages";
 
+const notices = [
+	"account-deletion",
+	"google-account-exists",
+	"google-no-account",
+] as const;
+type SignInNotice = (typeof notices)[number];
 export const Route = createFileRoute("/$locale/sign-in")({
 	validateSearch: (
 		search: Record<string, unknown>,
-	): { oauth?: string; returnTo: string; notice?: "account-deletion" } => ({
-		notice:
-			search.notice === "account-deletion" ? "account-deletion" : undefined,
+	): { oauth?: string; returnTo: string; notice?: SignInNotice } => ({
+		notice: notices.find((notice) => notice === search.notice),
 		oauth: search.oauth === "failed" ? "failed" : "",
 		returnTo: typeof search.returnTo === "string" ? search.returnTo : "",
 	}),
@@ -24,7 +30,13 @@ function AuthPage() {
 		<>
 			{notice && (
 				<div className="max-w-sm mx-auto mb-5">
-					<Notice>{accountDeletionMessages[locale].accepted}</Notice>
+					<Notice>
+						{notice === "account-deletion"
+							? accountDeletionMessages[locale].accepted
+							: notice === "google-account-exists"
+								? recoveryMessages[locale].googleExists
+								: recoveryMessages[locale].googleNoAccount}
+					</Notice>
 				</div>
 			)}
 			<AuthForm

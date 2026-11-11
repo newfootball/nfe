@@ -1,15 +1,22 @@
 import { lstat } from "node:fs/promises";
-import { GOOGLE_ISSUER, registrySchema } from "../src/lib/oauth-registry";
+import { Client, TablesDB, Users } from "node-appwrite";
+import { subjectPattern } from "../src/lib/oauth-registry";
 import {
 	appRoot,
-	hash,
-	loadOrCreate,
+	databaseId,
+	endpoint,
 	oauthRedisUrl,
+	projectId,
 	readPrivate,
 	redisPort,
-	replacePrivate,
 	state,
 } from "./local-runtime-state";
+import {
+	accountLookup,
+	appwriteStore,
+	type IdentityStore,
+	importRegistry,
+} from "./oauth-identity-migrate";
 
 /** Error whose message holds no secret and may be shown to the developer. */
 export class LocalSetupError extends Error {}
@@ -58,55 +65,51 @@ export function parseGoogleClient(text: string) {
 	return { id, secret };
 }
 
-type Registry = ReturnType<typeof registrySchema.parse>;
-type Identity = Registry["identities"][number];
-const registryOf = (identities: Identity[]): Registry => ({
-	version: 1,
-	sourceDigest: hash(JSON.stringify(identities)),
-	coverageComplete: false,
-	identities,
-});
-
-export const registryPath = (directory = state) =>
-	`${directory}/oauth-registry.json`;
-
-export async function ensureRegistry(directory = state) {
-	const value = await loadOrCreate(registryPath(directory), () =>
-		registryOf([]),
+type LocalCredentials = {
+	session?: string;
+	broker?: string;
+	provisioner?: string;
+};
+function provisionerKey(credentials: LocalCredentials) {
+	const key = credentials.provisioner;
+	if (!key || key === credentials.session || key === credentials.broker)
+		throw new LocalSetupError(
+			"Local provisioner key missing; run `bun run local provision` once to add it",
+		);
+	return key;
+}
+async function localStore(directory: string): Promise<IdentityStore> {
+	const credentials = await readPrivate<LocalCredentials>(
+		`${directory}/credentials.json`,
 	);
-	return registrySchema.parse(value);
+	const client = (key: string) =>
+		new Client().setEndpoint(endpoint).setProject(projectId).setKey(key);
+	const provisioner = provisionerKey(credentials);
+	if (!credentials.broker)
+		throw new LocalSetupError(
+			"Local broker key missing; run `bun run local provision` once to add it",
+		);
+	return appwriteStore(
+		new TablesDB(client(provisioner)),
+		databaseId,
+		"link",
+		accountLookup(new Users(client(credentials.broker))),
+	);
 }
 
-/** Adds subject -> userId; idempotent, and refuses any ambiguous mapping. */
-export function linkIdentity(
-	registry: Registry,
+/**
+ * Links subject -> fixture user in the local identity table; idempotent, and
+ * refuses a subject or a user already linked elsewhere.
+ */
+export async function linkLocalPlayer(
 	subject: string,
-	userId: string,
+	directory = state,
+	store?: IdentityStore,
 ) {
-	if (!/^[\x21-\x7e]{1,255}$/.test(subject))
+	if (!subjectPattern.test(subject))
 		throw new LocalSetupError(
 			"Google subject must be 1-255 visible ASCII characters",
 		);
-	const bySubject = registry.identities.find(
-		(item) => item.subject === subject,
-	);
-	const byUser = registry.identities.find((item) => item.userId === userId);
-	if (bySubject && bySubject === byUser) return null;
-	if (bySubject)
-		throw new LocalSetupError("This Google subject is linked to another user");
-	if (byUser)
-		throw new LocalSetupError(
-			`${userId} is already linked to another Google subject`,
-		);
-	return registrySchema.parse(
-		registryOf([
-			...registry.identities,
-			{ issuer: GOOGLE_ISSUER, provider: "google", subject, userId },
-		]),
-	);
-}
-
-export async function linkLocalPlayer(subject: string, directory = state) {
 	const fixture = await readPrivate<{ id: string }>(
 		`${directory}/fixture.json`,
 	).catch(() => {
@@ -114,11 +117,20 @@ export async function linkLocalPlayer(subject: string, directory = state) {
 			"Local fixture missing; run `bun run local provision` first",
 		);
 	});
-	const path = registryPath(directory);
-	const before = await loadOrCreate<unknown>(path, () => registryOf([]));
-	const after = linkIdentity(registrySchema.parse(before), subject, fixture.id);
-	if (after) await replacePrivate(path, before, after);
-	return { userId: fixture.id, changed: after !== null };
+	const report = await importRegistry(
+		store ?? (await localStore(directory)),
+		[{ subject, userId: fixture.id }],
+		true,
+	);
+	if (report.unknownUsers)
+		throw new LocalSetupError(
+			"Local fixture account missing; run `bun run local provision` first",
+		);
+	if (report.conflicts)
+		throw new LocalSetupError(
+			"This Google subject or the local player is already linked elsewhere",
+		);
+	return { userId: fixture.id, changed: report.created === 1 };
 }
 
 /**
@@ -148,7 +160,7 @@ export async function localGoogleEnv(
 		);
 	const client = parseGoogleClient(await Bun.file(envFile).text());
 	if (!client) return {};
-	const credentials = await readPrivate<{ session?: string; broker?: string }>(
+	const credentials = await readPrivate<LocalCredentials>(
 		`${directory}/credentials.json`,
 	);
 	if (!credentials.broker || credentials.broker === credentials.session)
@@ -164,14 +176,13 @@ export async function localGoogleEnv(
 		throw new LocalSetupError(
 			"Local Redis not published; run `bun run local prepare` then `bun run local up`",
 		);
-	await ensureRegistry(directory);
 	return {
 		START_GOOGLE_ENABLED: "true",
 		START_GOOGLE_CLIENT_ID: client.id,
 		START_GOOGLE_CLIENT_SECRET: client.secret,
 		START_OAUTH_BROKER_KEY: credentials.broker,
+		START_OAUTH_PROVISIONER_KEY: provisionerKey(credentials),
 		START_OAUTH_REDIS_URL: oauthRedisUrl,
-		START_OAUTH_REGISTRY_PATH: registryPath(directory),
 	};
 }
 

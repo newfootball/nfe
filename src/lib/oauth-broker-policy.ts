@@ -1,7 +1,21 @@
-import { resolveSubject } from "./oauth-registry";
-// No public endpoint accepts a target ID. Only an accepted, signed subject reaches this seam.
+import { resolveCallback, singleIdentity } from "./oauth-identity-policy";
+
+/** Only one exact stored subject selects an account; a session mismatch never does. */
+export function mappedUser(
+	rows: readonly unknown[],
+	subject: string,
+	currentId: string | null,
+) {
+	const decision = resolveCallback({
+		intent: "signin",
+		currentId,
+		found: singleIdentity(rows, { subject }),
+	});
+	if (decision.action !== "session") throw new Error("Identity unavailable");
+	return decision.userId;
+}
 export async function mappedSession<T>(
-	registry: unknown,
+	rows: readonly unknown[],
 	subject: string,
 	currentId: string | null,
 	dependencies: {
@@ -9,7 +23,7 @@ export async function mappedSession<T>(
 		issue: (id: string) => Promise<T>;
 	},
 ) {
-	const userId = resolveSubject(registry, subject, currentId);
+	const userId = mappedUser(rows, subject, currentId);
 	const target = await dependencies.target(userId);
 	if (!target.status || target.mfa) throw new Error("Identity unavailable");
 	return dependencies.issue(userId);

@@ -44,6 +44,7 @@ export function AuthForm({
 				<>
 					<form method="post" action="/oauth/google">
 						<input type="hidden" name="locale" value={locale} />
+						{signup && <input type="hidden" name="intent" value="signup" />}
 						<button
 							className={cn(
 								buttonVariants({ variant: "outline", size: "lg" }),
@@ -52,7 +53,9 @@ export function AuthForm({
 							type="submit"
 						>
 							<GoogleMark />
-							{recoveryMessages[locale].google}
+							{signup
+								? recoveryMessages[locale].googleSignUp
+								: recoveryMessages[locale].google}
 						</button>
 					</form>
 					<Divider label={t.or} />

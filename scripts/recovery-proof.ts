@@ -22,24 +22,6 @@ try {
 } finally {
 	isolatedRedis.destroy();
 }
-const registryPath = `${state}/registry.json`;
-await Bun.write(
-	registryPath,
-	JSON.stringify({
-		version: 1,
-		sourceDigest: "0".repeat(64),
-		coverageComplete: false,
-		identities: [
-			{
-				issuer: "https://accounts.google.com",
-				provider: "google",
-				subject: "synthetic-subject",
-				userId: "synthetic-imported",
-			},
-		],
-	}),
-);
-await chmod(registryPath, 0o600);
 const env = {
 	...process.env,
 	START_APP_ORIGIN: "http://127.0.0.1:3522",
@@ -48,7 +30,10 @@ const env = {
 	START_APPWRITE_SESSION_KEY: credentials.sessionKey,
 	START_OAUTH_BROKER_KEY: credentials.brokerKey,
 	START_OAUTH_REDIS_URL: "redis://127.0.0.1:19652",
-	START_OAUTH_REGISTRY_PATH: registryPath,
+	// This stack has no database: the proof covers the start and refused
+	// callbacks only, which never reach the identity tables.
+	START_APPWRITE_DATABASE: "recovery-proof-unused",
+	START_OAUTH_PROVISIONER_KEY: credentials.proofKey,
 	START_GOOGLE_ENABLED: "true",
 	START_GOOGLE_CLIENT_ID: "synthetic-never-exchanged",
 	START_GOOGLE_CLIENT_SECRET: "synthetic-never-exchanged-secret",

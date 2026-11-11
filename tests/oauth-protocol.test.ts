@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { generateKeyPairSync, sign } from "node:crypto";
 import * as oidc from "openid-client";
+import { mappedUser } from "../src/lib/oauth-broker-policy";
 import {
+	acceptedIdentity,
 	acceptedSubject,
 	googleConfiguration,
 } from "../src/lib/oauth-protocol";
-import { registrySchema, resolveSubject } from "../src/lib/oauth-registry";
+import { registrySchema } from "../src/lib/oauth-registry";
 import { googleStartResponse } from "../src/lib/oauth-start-handler";
 import {
 	changeSchema,
@@ -137,17 +139,15 @@ const registry = {
 	coverageComplete: false,
 	identities: [entry],
 };
+// Stored identity rows as the table returns them: the row id is the user id.
+const stored = [{ ...entry, $id: entry.userId }];
 describe("protected subject mapping", () => {
-	test("only exact sub selects existing imported ID, coverage incomplete never enrolls", () => {
-		expect(resolveSubject(registry, entry.subject, null)).toBe(
-			"imported-stable-id",
-		);
-		expect(() =>
-			resolveSubject(registry, "same-email-another-sub", null),
-		).toThrow();
-		expect(() =>
-			resolveSubject(registry, entry.subject, "session-A"),
-		).toThrow();
+	test("only exact sub selects the stored ID, an unknown sub never enrolls", () => {
+		expect(mappedUser(stored, entry.subject, null)).toBe("imported-stable-id");
+		expect(() => mappedUser([], "same-email-another-sub", null)).toThrow();
+		// A lookup that returns another subject's row is never trusted.
+		expect(() => mappedUser(stored, "same-email-another-sub", null)).toThrow();
+		expect(() => mappedUser(stored, entry.subject, "session-A")).toThrow();
 	});
 	test("same subject remains stable independent of changed provider email", async () => {
 		const p = provider({
@@ -155,13 +155,39 @@ describe("protected subject mapping", () => {
 			email: "changed@example.test",
 			email_verified: true,
 		});
-		const subject = await acceptedSubject(
+		const accepted = await acceptedIdentity(
 			p.config,
 			new URL(`${redirect}?code=x&state=${tx.state}`),
 			tx,
 			redirect,
 		);
-		expect(resolveSubject(registry, subject, entry.userId)).toBe(entry.userId);
+		expect(accepted).toEqual({
+			subject: entry.subject,
+			email: "changed@example.test",
+			emailVerified: true,
+		});
+		expect(mappedUser(stored, accepted.subject, entry.userId)).toBe(
+			entry.userId,
+		);
+	});
+	test("email claims are passed through unmodified and never invented", async () => {
+		const url = () => new URL(`${redirect}?code=x&state=${tx.state}`);
+		expect(
+			await acceptedIdentity(provider().config, url(), tx, redirect),
+		).toEqual({
+			subject: entry.subject,
+			email: undefined,
+			emailVerified: undefined,
+		});
+		const unverified = provider({
+			...base,
+			email: "unverified@example.test",
+			email_verified: false,
+		});
+		expect(
+			(await acceptedIdentity(unverified.config, url(), tx, redirect))
+				.emailVerified,
+		).toBe(false);
 	});
 	test("duplicate subject or target and untrusted registry fields rejected", () => {
 		expect(
@@ -222,22 +248,29 @@ test("broker never issues for missing/ambiguous/mismatched/disabled/MFA/unavaila
 		return id;
 	};
 	for (const [raw, sub, current, target] of [
-		[registry, "missing", null, { status: true, mfa: false }],
+		[[], "missing", null, { status: true, mfa: false }],
+		[stored, "missing", null, { status: true, mfa: false }],
 		[
-			{ ...registry, identities: [entry, entry] },
+			[stored[0], { ...stored[0], $id: "another-id", userId: "another-id" }],
 			entry.subject,
 			null,
 			{ status: true, mfa: false },
 		],
-		[registry, entry.subject, "session-A", { status: true, mfa: false }],
-		[registry, entry.subject, null, { status: false, mfa: false }],
-		[registry, entry.subject, null, { status: true, mfa: true }],
+		[
+			[{ ...stored[0], $id: "another-id" }],
+			entry.subject,
+			null,
+			{ status: true, mfa: false },
+		],
+		[stored, entry.subject, "session-A", { status: true, mfa: false }],
+		[stored, entry.subject, null, { status: false, mfa: false }],
+		[stored, entry.subject, null, { status: true, mfa: true }],
 	] as const)
 		await expect(
 			mappedSession(raw, sub, current, { target: async () => target, issue }),
 		).rejects.toThrow();
 	await expect(
-		mappedSession(registry, entry.subject, null, {
+		mappedSession(stored, entry.subject, null, {
 			target: async () => {
 				throw new Error("Missing target");
 			},
@@ -246,7 +279,7 @@ test("broker never issues for missing/ambiguous/mismatched/disabled/MFA/unavaila
 	).rejects.toThrow();
 	expect(mutations).toBe(0);
 	expect(
-		await mappedSession(registry, entry.subject, null, {
+		await mappedSession(stored, entry.subject, null, {
 			target: async () => ({ status: true, mfa: false }),
 			issue,
 		}),

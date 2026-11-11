@@ -82,9 +82,9 @@ Example values are placeholders.
 | `START_GOOGLE_ENABLED` | server | no (`false`) | `true` | `oauth.server.ts` |
 | `START_GOOGLE_CLIENT_ID` | server | if Google enabled | `<client id>.apps.googleusercontent.com` | `oauth.server.ts` |
 | `START_GOOGLE_CLIENT_SECRET` | server | if Google enabled | `<client secret>` | `oauth.server.ts` |
-| `START_OAUTH_BROKER_KEY` | server | if Google enabled | `<api key>` | `oauth.server.ts` |
+| `START_OAUTH_BROKER_KEY` | server | if Google enabled | `<api key: users.read, sessions.write>` | `oauth.server.ts` |
+| `START_OAUTH_PROVISIONER_KEY` | server | if Google enabled | `<api key: users.write, rows.read, rows.write>` | `oauth-identity.server.ts` |
 | `START_OAUTH_REDIS_URL` | server | if Google enabled | `redis://redis:6379` | `oauth-state.server.ts` |
-| `START_OAUTH_REGISTRY_PATH` | server | if Google enabled | `/app/oauth-registry.json` | `oauth-registry.server.ts` |
 | `START_RECOVERY_INVALIDATION_CONFIRMED` | server | no | `2.6.2` | `recovery.server.ts` (must equal the deployed Appwrite version to enable recovery invalidation) |
 | `START_TRUST_PROXY` | server | no (`true`) | `true` | `server/production.ts` |
 | `PORT` | server | no (`3000`) | `3000` | `server/production.ts` |
@@ -98,6 +98,9 @@ Refused in production (boot fails if set): `START_LOCAL_RUNTIME`, `START_FEED_TR
 `START_LIFECYCLE_FAILURE_POINT`, `START_ACCOUNT_DELETION_SYNTHETIC_PROJECT`,
 `START_ACCOUNT_DELETION_FAILURE_POINT`, and `START_AUTH_ALLOW_HTTP_LOOPBACK=true`.
 Every `START_APPWRITE_*_KEY` must carry a distinct value (the modules refuse shared keys).
+`START_OAUTH_BROKER_KEY` and `START_OAUTH_PROVISIONER_KEY` must differ from each other and
+from every `START_APPWRITE_*_KEY`; boot fails otherwise and Google stays unavailable.
+`START_OAUTH_REGISTRY_PATH` is no longer read: remove it once the import below is done.
 Start does not read Resend/SMTP variables; notification delivery lives in the separate consumer.
 
 ## Coolify setup (manual, not done by this PR)
@@ -112,6 +115,86 @@ Start does not read Resend/SMTP variables; notification delivery lives in the se
 8. Build variables: none required. `NFE_PRIVATE_BUNDLE_CANARY` may be overridden as a build argument; it must never hold a real secret.
 9. Deploy. Boot fails fast with the list of missing names if a variable is forgotten; read the deployment log and complete the configuration.
 10. After the first deploy, check `https://nfe-foot.com/healthz` (200), `https://nfe-foot.com/readyz` (200 once Appwrite is reachable) and `https://www.nfe-foot.com/fr` (308 → apex).
+
+## Google identities (sign-up, link, unlink)
+
+Google identities live in the Appwrite tables `oauth_identities` (one row per account,
+row id = user id, unique on `subject` and on `userId`) and `oauth_identity_events`
+(audit: `signup`, `link`, `unlink`, `import`; actor, account, time, subject digest).
+The file registry is retired. The app fails closed: without the provisioner key, the
+tables or a readable mapping, Google sign-in, sign-up and linking are refused.
+
+Operator steps, in this order, **before** deploying an image that contains this change
+(otherwise set `START_GOOGLE_ENABLED=false` until they are done):
+
+1. Appwrite console → API keys → create the provisioner key with the scopes
+   `users.write`, `rows.read`, `rows.write` and nothing else. Keep the broker key at
+   `users.read`, `sessions.write`. Appwrite has no per-table scope: this key can
+   technically write any row, so it is given to the Start server only.
+2. Apply the schema with a temporary key (`tables.read`, `tables.write`, `columns.read`,
+   `columns.write`, `indexes.read`, `indexes.write`, `rows.read`, `rows.write`), from a
+   checkout with `bun install` done at the root and in `tools/appwrite-schema`:
+
+   ```sh
+   START_APPWRITE_ENDPOINT=https://appwrite.nfe-foot.com/v1 START_APPWRITE_PROJECT=<project> \
+   START_APPWRITE_DATABASE=<database> NFE_OAUTH_SCHEMA_KEY=<temporary key> \
+     bun run oauth:identity provision
+   ```
+
+   It is additive and idempotent, and requires the `account-lifecycle-v1` schema marker.
+   Delete the temporary key afterwards.
+3. Import the existing registry. Copy the production registry file to the workstation
+   (mode `0600`), then run a dry run, the import and the check. Only counts are printed:
+
+   ```sh
+   export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+   export START_OAUTH_PROVISIONER_KEY=<provisioner key>
+   export START_OAUTH_BROKER_KEY=<broker key>                    # read-only account check
+   bun run oauth:identity import ./oauth-registry.json           # dry run
+   bun run oauth:identity import ./oauth-registry.json --apply
+   bun run oauth:identity verify ./oauth-registry.json           # exit 0 = all present
+   ```
+
+   A conflict (a subject or an account already stored with another mapping) stops the
+   import before the first write; resolve it by hand, never by overwriting. Re-running
+   is safe. Delete the local copy of the registry once `verify` passes.
+
+   The dry run also counts `unknownUsers`: registry entries whose account no longer
+   exists. The provisioner key cannot read accounts, so this check reads them with the
+   broker key (`users.read`); no key gains a scope. Any unknown account stops the import
+   before the first write (exit 1). Manual cleanup: `bun run oauth:identity unknown
+   ./oauth-registry.json` prints those account ids (ids only, never a subject); remove
+   the matching entries from the local copy of the registry, then run the dry run again.
+   A subject that is not 1 to 255 visible ASCII characters makes the whole file invalid.
+4. Coolify → environment variables: add `START_OAUTH_PROVISIONER_KEY`, remove
+   `START_OAUTH_REGISTRY_PATH` (and the mounted registry file), then deploy.
+5. Check: an imported account signs in with Google; `/sign-up` → Google creates an
+   account and lands on the onboarding; link and unlink work from the security settings.
+
+Behaviour to know:
+
+- Sign-in never creates or links anything. Sign-up refuses an email that already has an
+  account (no session, notice on the sign-in page); linking is always done by the
+  signed-in owner from the security settings.
+- Linking asks for the account password again before Google opens (5 attempts per
+  account per 15 minutes, one generic error, nothing logged). The check opens a password
+  session and deletes it at once; if the project sends session alert emails, the user
+  receives one. An account without a password cannot link: it already signs in with
+  Google.
+- Unlink is refused while the account has no password. A Google-only account first sets
+  one through the reset email.
+- A sign-up whose identity write fails removes the account it created (three attempts).
+  If that is impossible too, the server logs `{"oauth":"signup-orphan"}` with no
+  identifier: the account exists with neither password nor Google identity. Its owner
+  recovers it through the reset email (set a password, sign in, link Google). To list
+  such accounts: `bun run oauth:identity orphans` (counts) or `orphans --ids` (account
+  ids), with the same two keys as the import. Check each one before deleting it by hand.
+- Google start is capped at 40 per minute site-wide, inside the shared 100 per minute
+  ceiling. Per-client throttling, if needed, is configured on the proxy.
+- Deleting an account erases its identity row and its audit rows.
+- OAuth flows started on the previous image fail once at deploy; the user starts again.
+- Rollback to an image that reads the file registry needs `START_OAUTH_REGISTRY_PATH`
+  and the file back; accounts created or linked meanwhile are not in that file.
 
 ## Promotion and rollback
 
@@ -130,6 +213,6 @@ metrics, thresholds, owner, Appwrite upgrade and B2 cost follow-up:
 - A rehearsed rollback on the production server and a recorded `prod:smoke:login` run with a
   dedicated smoke account.
 - The Appwrite upgrade procedure is written but not yet rehearsed; it depends on #47 (backups/DR).
-- The notification consumer and the OAuth registry file are not part of this image.
+- The notification consumer is not part of this image.
 - `public/icons` and `public/images` are git-ignored, so the image only ships committed public assets.
 - #47 (backups/DR) and #62 (localization/PWA) remain blockers for the full acceptance.

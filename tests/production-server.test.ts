@@ -108,6 +108,39 @@ test("Google OAuth variables become required only when enabled", () => {
 	expect(result.ok).toBe(false);
 	if (result.ok) throw new Error("expected failure");
 	expect(result.problems.missing).toEqual([...googleRuntimeEnv]);
+	expect(googleRuntimeEnv).toContain("START_OAUTH_PROVISIONER_KEY");
+	expect(googleRuntimeEnv).not.toContain("START_OAUTH_REGISTRY_PATH" as never);
+});
+
+test("the OAuth keys must differ from each other and from every Appwrite key", () => {
+	const google = {
+		START_GOOGLE_ENABLED: "true",
+		START_GOOGLE_CLIENT_ID: "client",
+		START_GOOGLE_CLIENT_SECRET: secret("START_GOOGLE_CLIENT_SECRET"),
+		START_OAUTH_BROKER_KEY: secret("START_OAUTH_BROKER_KEY"),
+		START_OAUTH_PROVISIONER_KEY: secret("START_OAUTH_PROVISIONER_KEY"),
+		START_OAUTH_REDIS_URL: "redis://redis:6379",
+	};
+	expect(validateRuntimeEnv({ ...completeEnv(), ...google }).ok).toBe(true);
+	for (const other of [
+		"START_OAUTH_BROKER_KEY",
+		"START_APPWRITE_SESSION_KEY",
+		"START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY",
+	]) {
+		const result = validateRuntimeEnv({
+			...completeEnv(),
+			...google,
+			START_OAUTH_PROVISIONER_KEY: other.startsWith("START_OAUTH")
+				? google.START_OAUTH_BROKER_KEY
+				: secret(other),
+		});
+		expect(result.ok).toBe(false);
+		if (result.ok) throw new Error("expected failure");
+		expect(result.problems.invalid.join("\n")).toContain(
+			`START_OAUTH_PROVISIONER_KEY (same value as ${other})`,
+		);
+		expect(result.message).not.toContain(secret(other));
+	}
 });
 
 test("client scan covers every server-only runtime variable name", () => {

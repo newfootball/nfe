@@ -1,11 +1,21 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AccountDeletionForm } from "../components/account-deletion-form";
+import { GoogleLink, type GoogleLinkOutcome } from "../components/google-link";
+import { getGoogleLink } from "../lib/oauth-link";
 import { profileMessages } from "../lib/profile-messages";
 import { getVerification } from "../lib/recovery";
 import { recoveryMessages } from "../lib/recovery-messages";
+
+const outcomes = ["linked", "failed", "taken", "occupied"] as const;
 export const Route = createFileRoute("/$locale/profile_/account-security")({
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { google?: GoogleLinkOutcome } => {
+		const google = outcomes.find((outcome) => outcome === search.google);
+		return google ? { google } : {};
+	},
 	loader: async ({ params }) => {
-		const r = await getVerification();
+		const [r, google] = await Promise.all([getVerification(), getGoogleLink()]);
 		if (!r.ok) {
 			if (r.error === "unauthorized")
 				throw redirect({
@@ -15,14 +25,16 @@ export const Route = createFileRoute("/$locale/profile_/account-security")({
 				});
 			throw new Error("Profile unavailable");
 		}
-		return { email: r.value.email };
+		// The Google section is optional: its failure never hides account security.
+		return { email: r.value.email, google: google.ok ? google.value : null };
 	},
 	staleTime: 0,
 	gcTime: 0,
 	component: Page,
 });
 function Page() {
-	const { email } = Route.useLoaderData();
+	const { email, google } = Route.useLoaderData();
+	const { google: outcome } = Route.useSearch();
 	const { locale } = Route.useRouteContext();
 	const t = profileMessages[locale];
 	const access = recoveryMessages[locale];
@@ -62,6 +74,14 @@ function Page() {
 					{access.forgot}
 				</Link>
 			</nav>
+			{google?.available && (
+				<GoogleLink
+					locale={locale}
+					linked={google.linked}
+					hasPassword={google.hasPassword}
+					outcome={outcome}
+				/>
+			)}
 			<AccountDeletionForm locale={locale} />
 		</section>
 	);

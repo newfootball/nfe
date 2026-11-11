@@ -27,21 +27,51 @@ START_GOOGLE_CLIENT_SECRET=...
 
 1. `bun run local prepare`, `up`, `provision`: existing `.local-runtime` states are
    upgraded in place (Redis published on `127.0.0.1:18465`, a `local-broker`
-   Appwrite key with `users.read` + `sessions.write`). Nothing is reset.
-2. Link your Google account to the fixture user `local-player`:
-   `bun run local:google-link <google-sub>`. It writes
-   `.local-runtime/oauth-registry.json` (mode 0600), is idempotent and refuses a
-   subject or user already linked elsewhere. To find your `sub`: in the
+   Appwrite key with `users.read` + `sessions.write`, a `local-provisioner` key
+   with `users.write` + `rows.read` + `rows.write`, and the `oauth-identity-v1`
+   tables). Nothing is reset.
+2. Either sign up with Google from `/sign-up`, or link your Google account to the
+   fixture user `local-player`: `bun run local:google-link <google-sub>`. It writes
+   the `oauth_identities` table through the local provisioner key, is idempotent
+   and refuses a subject or user already linked elsewhere. A link made in an older
+   `.local-runtime/oauth-registry.json` is no longer read: run the command again.
+   To find your `sub`: in the
    [OAuth 2.0 Playground](https://developers.google.com/oauthplayground), authorize
    the `openid` scope, exchange the code, then call
    `https://openidconnect.googleapis.com/v1/userinfo`; the `sub` field is the value.
 3. `bun run build`, `bun run local release`, then `bun run local start <digest>`.
 
 At launch only, the runtime injects the client plus `START_GOOGLE_ENABLED`,
-`START_OAUTH_BROKER_KEY`, `START_OAUTH_REDIS_URL` and `START_OAUTH_REGISTRY_PATH`
+`START_OAUTH_BROKER_KEY`, `START_OAUTH_PROVISIONER_KEY` and `START_OAUTH_REDIS_URL`
 into the app process. The persisted `.local-runtime/runtime.json` never holds them
 and is still rejected if it does. Without both keys in `.env.local`, Google stays
 hidden.
+
+### Google accounts
+
+- Sign-in (`/sign-in`) only opens a session for a Google identity already stored in
+  `oauth_identities`. An unknown identity gets no session and is sent back with a notice.
+- Sign-up (`/sign-up`) is the only path that creates an account from Google. It needs a
+  Google-verified email, creates the Appwrite user without a password and continues to
+  the profile onboarding. If the email already belongs to an account, nothing is created
+  or linked: the user signs in, then links Google from the security settings.
+- Link and unlink live in `/{locale}/profile/account-security`. Linking asks for the
+  account password again, just before Google opens: it is checked against the signed-in
+  account only (5 attempts per account per 15 minutes), the session opened to check it
+  is deleted at once, and every refusal shows the same message. Unlink is refused while
+  the account has no password, so an account always keeps one way to sign in; a
+  Google-only account sets a password through the reset email first.
+- The public Google start has its own site-wide ceiling (40 per minute), counted before
+  the ceiling shared with the other flows (100 per minute). Both fail closed. Per-client
+  throttling belongs to the edge proxy: the app does not trust a cookie for it.
+- Every sign-up, link, unlink and import is recorded in `oauth_identity_events` (actor,
+  account, time, subject digest; no raw subject, email or token).
+
+Three Appwrite keys take part and must all differ: the session key, the broker key
+(`START_OAUTH_BROKER_KEY`: `users.read`, `sessions.write`) and the provisioner key
+(`START_OAUTH_PROVISIONER_KEY`: `users.write`, `rows.read`, `rows.write`). Appwrite
+scopes are project-wide: the provisioner key is only ever used on the two identity
+tables and on account creation. Production steps: [docs/production.md](docs/production.md).
 
 ## Production
 
