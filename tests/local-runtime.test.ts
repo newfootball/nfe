@@ -170,14 +170,16 @@ test("private state refuses symlinks and permissive existing files/directories",
 	await chmod(directory, 0o755);
 	await expect(privateDirectory(directory)).rejects.toThrow();
 });
-test("persistent compose exposes only isolated Appwrite loopback; no host binds or fixed subnet", () => {
+test("persistent compose exposes only isolated Appwrite and Redis loopback; no host binds or fixed subnet", () => {
 	const compose = makeCompose();
 	expect(compose.name).toBe("nfe-local-runtime-64");
 	expect(compose.services.appwrite?.image).toBe("appwrite/appwrite:2.6.2");
 	expect(compose.services.appwrite?.ports).toEqual(["127.0.0.1:18464:80"]);
+	expect(compose.services.redis?.ports).toEqual(["127.0.0.1:18465:6379"]);
 	expect(compose.networks).toEqual({ local: {} });
 	for (const [name, service] of Object.entries(compose.services)) {
-		if (name !== "appwrite") expect(service.ports).toBeUndefined();
+		if (name !== "appwrite" && name !== "redis")
+			expect(service.ports).toBeUndefined();
 		expect(service.container_name).toBeUndefined();
 		for (const volume of (service.volumes ?? []) as string[])
 			expect(volume).toMatch(/^appwrite-[a-z-]+:/);

@@ -36,6 +36,8 @@ const scopes = {
 	session: ["sessions.write"],
 	reader: ["rows.read"],
 	writer: ["rows.write"],
+	// Google sign-in broker: distinct from the session key, as the app requires.
+	broker: ["users.read", "sessions.write"],
 };
 export type Credentials = {
 	project: string;
@@ -47,8 +49,30 @@ export type Credentials = {
 	session: string;
 	reader: string;
 	writer: string;
+	broker: string;
 };
 const configPath = `${state}/runtime.json`;
+export const addedKeys = ["lifecycle", "account", "broker"] as const;
+/** Keys added after the first bootstrap are created once, never replaced. */
+export async function upgradeCredentials(
+	path: string,
+	saved: Credentials,
+	keyFor: (
+		name: (typeof addedKeys)[number],
+		createMissing?: boolean,
+	) => Promise<string>,
+) {
+	let credentials = saved;
+	for (const name of addedKeys) {
+		if (!credentials[name]) {
+			const secret = await keyFor(name);
+			await extendPrivate(path, credentials, { [name]: secret });
+			credentials = { ...credentials, [name]: secret };
+		} else if (credentials[name] !== (await keyFor(name, false)))
+			throw new Error(`Saved ${name} key differs; refusing replacement`);
+	}
+	return credentials;
+}
 export async function ensureConsoleSession(
 	request: (path: string, body?: object) => Promise<unknown>,
 	account: { id: string; email: string; password: string },
@@ -156,21 +180,11 @@ export async function bootstrap() {
 		}
 		let credentials: Credentials;
 		if (await Bun.file(saved).exists()) {
-			credentials = await readPrivate<Credentials>(saved);
-			if (!credentials.lifecycle) {
-				const lifecycle = await keyFor("lifecycle");
-				await extendPrivate(saved, credentials, { lifecycle });
-				credentials = { ...credentials, lifecycle };
-			} else if (credentials.lifecycle !== (await keyFor("lifecycle", false))) {
-				throw new Error("Saved lifecycle key differs; refusing replacement");
-			}
-			if (!credentials.account) {
-				const account = await keyFor("account");
-				await extendPrivate(saved, credentials, { account });
-				credentials = { ...credentials, account };
-			} else if (credentials.account !== (await keyFor("account", false))) {
-				throw new Error("Saved account key differs; refusing replacement");
-			}
+			credentials = await upgradeCredentials(
+				saved,
+				await readPrivate<Credentials>(saved),
+				keyFor,
+			);
 		} else {
 			credentials = {
 				project: projectId,
@@ -182,6 +196,7 @@ export async function bootstrap() {
 				session: "",
 				reader: "",
 				writer: "",
+				broker: "",
 			};
 			for (const name of [
 				"provision",
@@ -192,6 +207,7 @@ export async function bootstrap() {
 				"notification",
 				"lifecycle",
 				"account",
+				"broker",
 			] as const)
 				credentials[name] = await keyFor(name);
 			await createPrivate(saved, credentials);
@@ -209,7 +225,7 @@ export async function provisionLocal(credentials: Credentials) {
 		.setKey(credentials.provision);
 	const db = new TablesDB(client),
 		users = new Users(client);
-	const directory = resolve(appRoot, "../../tools/appwrite-schema");
+	const directory = resolve(appRoot, "tools/appwrite-schema");
 	const { provision } = await import(`${directory}/provision.mts`);
 	const { schemaDigest } = await import(`${directory}/schema.mts`);
 	const { provisionProfileV2 } = await import(`${directory}/profile-v2.mts`);

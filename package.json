@@ -44,6 +44,7 @@
 		"local": "bun scripts/local-runtime.ts",
 		"local:proof": "bun scripts/local-runtime-proof.ts",
 		"local:repro": "bun scripts/local-runtime-repro.ts",
+		"local:google-link": "bun scripts/local-runtime-google.ts link",
 		"tw": "tailwind-canonical",
 		"tw:check": "tailwind-canonical --check",
 		"prod:smoke:media": "playwright test --config playwright.production-pwa.config.ts production-media",
