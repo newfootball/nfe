@@ -711,3 +711,22 @@ test("a verification session is deleted by id when its secret is missing or refu
 		log: ["secret:s", "id:user-a:session-1"],
 	});
 });
+
+test("a verification session already gone counts as deleted", async () => {
+	const gone = (code: number) =>
+		reason(() =>
+			revokeSession(
+				{ $id: "session-1", userId: "user-a", secret: "s" },
+				{
+					bySecret: async () => {
+						throw new Error("lost answer");
+					},
+					byId: async () => {
+						throw new AppwriteException("Session not found", code);
+					},
+				},
+			),
+		);
+	expect(await gone(404)).toBe("accepted");
+	expect(await gone(500)).toBe("error");
+});
