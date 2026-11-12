@@ -24,7 +24,8 @@ export type VerificationSession = {
 
 /**
  * Deletes a verification session with its own secret, then by its id when the
- * secret is missing or refused. Only a failure of both reaches the caller.
+ * secret is missing or refused. A session already gone counts as deleted; only a
+ * failure of both reaches the caller.
  */
 export async function revokeSession(
 	session: VerificationSession,
@@ -39,7 +40,13 @@ export async function revokeSession(
 			return;
 		} catch {}
 	}
-	await deps.byId(session.userId, session.$id);
+	try {
+		await deps.byId(session.userId, session.$id);
+	} catch (error) {
+		// Already gone, for instance after a lost answer to the first deletion.
+		if (!(error instanceof AppwriteException && error.code === 404))
+			throw error;
+	}
 }
 
 export type PasswordChecks = {
