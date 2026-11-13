@@ -24,6 +24,8 @@ export const profileMessages = {
 		fullName: "Nom complet privé / club",
 		email: "Adresse e-mail",
 		security: "Sécurité du compte",
+		space: "Mon espace",
+		password: "Mot de passe",
 		emailReadonly:
 			"Votre adresse e-mail est en lecture seule. Le changement sécurisé sera disponible avec le parcours de vérification du compte.",
 		privateNotice:
@@ -74,6 +76,8 @@ export const profileMessages = {
 		fullName: "Private full name / club",
 		email: "Email address",
 		security: "Account security",
+		space: "My space",
+		password: "Password",
 		emailReadonly:
 			"Your email address is read-only. Secure email changes will be available with the account verification flow.",
 		privateNotice:

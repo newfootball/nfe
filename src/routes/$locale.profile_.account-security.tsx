@@ -1,6 +1,12 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AccountDeletionForm } from "../components/account-deletion-form";
 import { GoogleLink, type GoogleLinkOutcome } from "../components/google-link";
+import {
+	Chevron,
+	SettingsHeader,
+	SettingsLinks,
+	SettingsSection,
+} from "../components/settings";
 import { getGoogleLink } from "../lib/oauth-link";
 import { profileMessages } from "../lib/profile-messages";
 import { getVerification } from "../lib/recovery";
@@ -39,41 +45,40 @@ function Page() {
 	const t = profileMessages[locale];
 	const access = recoveryMessages[locale];
 	return (
-		<section className="space-y-6">
-			<h1 className="text-3xl font-bold">{t.security}</h1>
-			<label>
-				{t.email}
+		<section className="max-w-2xl mx-auto">
+			<SettingsHeader eyebrow={t.space} title={t.security} />
+			<SettingsSection title={t.email}>
 				<input
-					className="block rounded border p-2"
+					aria-label={t.email}
+					className="w-full max-w-md h-11 rounded-md border border-hair bg-transparent px-3 text-[15px] text-foreground/80 outline-none"
 					value={email}
 					readOnly
 					type="email"
 				/>
-			</label>
-			<p>{t.emailReadonly}</p>
-			<nav className="flex flex-col gap-3">
-				<Link
-					to="/$locale/recovery"
-					params={{ locale }}
-					search={{ flow: "change" }}
-				>
-					{access.change}
-				</Link>
-				<Link
-					to="/$locale/recovery"
-					params={{ locale }}
-					search={{ flow: "settings" }}
-				>
-					{access.verify}
-				</Link>
-				<Link
-					to="/$locale/recovery"
-					params={{ locale }}
-					search={{ flow: "forgot" }}
-				>
-					{access.forgot}
-				</Link>
-			</nav>
+				<p className="text-[13px] leading-relaxed text-muted-foreground">
+					{t.emailReadonly}
+				</p>
+			</SettingsSection>
+			<SettingsSection title={t.password}>
+				<SettingsLinks>
+					{(["change", "settings", "forgot"] as const).map((flow) => (
+						<li key={flow}>
+							<Link
+								to="/$locale/recovery"
+								params={{ locale }}
+								search={{ flow }}
+							>
+								{flow === "change"
+									? access.change
+									: flow === "settings"
+										? access.verify
+										: access.forgot}
+								<Chevron />
+							</Link>
+						</li>
+					))}
+				</SettingsLinks>
+			</SettingsSection>
 			{google?.available && (
 				<GoogleLink
 					locale={locale}
