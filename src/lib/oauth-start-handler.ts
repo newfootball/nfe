@@ -12,8 +12,10 @@ export async function googleStartResponse(
 ) {
 	let locale: "fr" | "en" = "fr";
 	let intent: StartIntent = "signin";
+	let stage: "origin" | "input" | "begin" = "origin";
 	try {
 		authorize();
+		stage = "input";
 		const form = await request.formData();
 		if (
 			[...form.keys()].some((key) => !fields.includes(key)) ||
@@ -41,17 +43,37 @@ export async function googleStartResponse(
 				password.length > 256
 			)
 				throw new Error("Invalid input");
+			stage = "begin";
 			return redirect(await begin(locale, intent, password));
 		}
 		if (password !== null) throw new Error("Invalid input");
+		stage = "begin";
 		return redirect(await begin(locale, intent));
-	} catch {
+	} catch (error) {
+		console.error(
+			JSON.stringify({
+				oauth: { event: "start_failed", intent, stage, ...cause(error) },
+			}),
+		);
 		return redirect(
 			intent === "link"
 				? `/${locale}/profile/account-security?google=failed`
 				: `/${locale}/sign-in?oauth=failed`,
 		);
 	}
+}
+// Only fixed labels leave the process: never a message that could carry input.
+function cause(error: unknown) {
+	if (!(error instanceof Error)) return { reason: "unknown" };
+	const { reason, type, code } = error as Error & Record<string, unknown>;
+	const label = (value: unknown) =>
+		typeof value === "string" && /^[A-Za-z_ ]{1,64}$/.test(value)
+			? value
+			: undefined;
+	return {
+		reason: label(reason) ?? label(type) ?? label(error.message) ?? error.name,
+		...(typeof code === "number" ? { code } : {}),
+	};
 }
 function redirect(location: string) {
 	return new Response(null, {

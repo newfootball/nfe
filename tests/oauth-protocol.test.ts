@@ -391,6 +391,65 @@ describe("Google start HTTP handler", () => {
 		expect(response.headers.get("location")).toBe("/fr/sign-in?oauth=failed");
 		expect(started).toBe(false);
 	});
+	test("link failure logs stage and fixed reason, never the password", async () => {
+		const logged: string[] = [];
+		const original = console.error;
+		console.error = (line: string) => logged.push(line);
+		try {
+			const response = await googleStartResponse(
+				request([
+					["locale", "en"],
+					["intent", "link"],
+					["password", "Secret pass word"],
+				]),
+				() => {},
+				async () => {
+					throw Object.assign(new Error("Secret pass word"), {
+						type: "user_invalid_credentials",
+						code: 401,
+					});
+				},
+			);
+			expect(response.headers.get("location")).toBe(
+				"/en/profile/account-security?google=failed",
+			);
+		} finally {
+			console.error = original;
+		}
+		expect(logged).toHaveLength(1);
+		expect(JSON.parse(logged[0] ?? "{}")).toEqual({
+			oauth: {
+				event: "start_failed",
+				intent: "link",
+				stage: "begin",
+				reason: "user_invalid_credentials",
+				code: 401,
+			},
+		});
+		expect(logged[0] ?? "").not.toContain("Secret");
+	});
+	test("origin rejection is logged as origin stage", async () => {
+		const logged: string[] = [];
+		const original = console.error;
+		console.error = (line: string) => logged.push(line);
+		try {
+			await googleStartResponse(
+				request([["locale", "en"]]),
+				() => {
+					throw Object.assign(new Error("Authentication request failed"), {
+						reason: "origin",
+					});
+				},
+				async () => "https://accounts.google.com",
+			);
+		} finally {
+			console.error = original;
+		}
+		expect(JSON.parse(logged[0] ?? "{}").oauth).toMatchObject({
+			stage: "origin",
+			reason: "origin",
+		});
+	});
 	test("successful authorization uses validated locale and private redirect", async () => {
 		const response = await googleStartResponse(
 			request([["locale", "en"]]),
