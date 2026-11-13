@@ -1,6 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { PostLifecyclePanel } from "../components/posts/post-lifecycle-panel";
 import { PostTextForm } from "../components/posts/post-text-form";
+import { SettingsHeader } from "../components/settings";
 import { getOwnPost } from "../lib/post-text";
 import { postTextMessages } from "../lib/post-text-messages";
 import { privatePostTextResponse } from "../lib/post-text-response";
@@ -28,41 +29,44 @@ function Page() {
 		{ locale } = Route.useRouteContext(),
 		t = postTextMessages[locale];
 	return (
-		<section className="space-y-6">
-			<h1 className="text-3xl font-bold">{t.edit}</h1>
-			<nav className="flex gap-6 underline">
-				<Link
-					to="/$locale/post/my"
-					params={{ locale }}
-					search={{ cursor: null }}
-				>
-					{t.mine}
-				</Link>
-				<Link
-					to="/$locale/post/$id/edit"
-					params={{
-						locale: locale === "fr" ? "en" : "fr",
-						id: Route.useParams().id,
-					}}
-				>
-					{t.language}
-				</Link>
-			</nav>
+		<section className="max-w-2xl mx-auto">
+			<SettingsHeader eyebrow={t.mine} title={t.edit}>
+				<nav className="mt-3 flex gap-5 text-[13px] text-muted-foreground [&_a]:transition-colors [&_a:hover]:text-primary">
+					<Link
+						to="/$locale/post/my"
+						params={{ locale }}
+						search={{ cursor: null }}
+					>
+						{t.mine}
+					</Link>
+					<Link
+						to="/$locale/post/$id/edit"
+						params={{
+							locale: locale === "fr" ? "en" : "fr",
+							id: Route.useParams().id,
+						}}
+					>
+						{t.language}
+					</Link>
+				</nav>
+			</SettingsHeader>
 			{result.ok ? (
 				<>
-					<PostLifecyclePanel
-						key={`lifecycle:${result.value.userId}:${result.value.id}`}
-						post={result.value}
-						locale={locale}
-					/>
 					<PostTextForm
 						key={`${result.value.userId}:${result.value.id}`}
 						post={result.value}
 						locale={locale}
 					/>
+					<PostLifecyclePanel
+						key={`lifecycle:${result.value.userId}:${result.value.id}`}
+						post={result.value}
+						locale={locale}
+					/>
 				</>
 			) : (
-				<p role="alert">{t.errors[result.error]}</p>
+				<p role="alert" className="py-6 text-red-500">
+					{t.errors[result.error]}
+				</p>
 			)}
 		</section>
 	);

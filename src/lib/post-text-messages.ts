@@ -1,6 +1,8 @@
 export const postTextMessages = {
 	fr: {
 		mine: "Mes publications",
+		text: "Texte",
+		manage: "Publication",
 		edit: "Modifier le texte",
 		title: "Titre",
 		description: "Description",
@@ -34,6 +36,8 @@ export const postTextMessages = {
 	},
 	en: {
 		mine: "My posts",
+		text: "Text",
+		manage: "Post",
 		edit: "Edit text",
 		title: "Title",
 		description: "Description",

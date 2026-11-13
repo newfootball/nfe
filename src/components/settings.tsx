@@ -26,14 +26,19 @@ export function SettingsHeader({
 export function SettingsSection({
 	title,
 	tone,
+	label,
 	children,
 }: {
 	title: string;
 	tone?: "danger";
+	label?: string;
 	children: ReactNode;
 }) {
 	return (
-		<section className="grid gap-4 py-6 border-b border-hair sm:grid-cols-[180px_1fr] sm:gap-8">
+		<section
+			aria-label={label}
+			className="grid gap-4 py-6 border-b border-hair sm:grid-cols-[180px_1fr] sm:gap-8"
+		>
 			<h2
 				className={cn(
 					"font-display font-medium tracking-[0.14em] uppercase text-[13px]",
@@ -79,6 +84,33 @@ export function Status({ on, children }: { on: boolean; children: ReactNode }) {
 			)}
 		>
 			{children}
+		</p>
+	);
+}
+
+export const fieldClass =
+	"block w-full rounded-md border border-hair bg-transparent px-3 text-[14.5px] transition-colors focus-visible:outline-none focus-visible:border-primary disabled:opacity-60";
+
+export const labelClass =
+	"block font-label font-medium tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground";
+
+export function PostStatusLabel({
+	published,
+	children,
+}: {
+	published: boolean;
+	children: ReactNode;
+}) {
+	return (
+		<p className="flex items-center gap-2 font-label font-medium tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground">
+			<span
+				aria-hidden="true"
+				className={cn(
+					"size-1.5 rounded-full",
+					published ? "bg-primary" : "border border-muted-foreground",
+				)}
+			/>
+			<span>{children}</span>
 		</p>
 	);
 }

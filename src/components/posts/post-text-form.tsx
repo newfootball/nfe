@@ -7,6 +7,12 @@ import { invalidatePostText } from "../../lib/post-text-cache";
 import type { OwnPost, PostTextError } from "../../lib/post-text-contract";
 import { EditPostTextSchema } from "../../lib/post-text-input";
 import { postTextMessages } from "../../lib/post-text-messages";
+import {
+	fieldClass,
+	labelClass,
+	PostStatusLabel,
+	SettingsSection,
+} from "../settings";
 import { Button } from "../ui/button";
 export function PostTextForm({
 	post,
@@ -34,61 +40,83 @@ export function PostTextForm({
 		onError: () => setError("unavailable"),
 	});
 	return (
-		<form
-			key={post.revision}
-			className="flex flex-col gap-4 max-w-xl"
-			onSubmit={(event) => {
-				event.preventDefault();
-				setError(null);
-				setSaved(false);
-				const form = new FormData(event.currentTarget);
-				const parsed = EditPostTextSchema.safeParse({
-					id: post.id,
-					expectedRevision: post.revision,
-					title: form.get("title"),
-					description: form.get("description"),
-				});
-				if (!parsed.success) {
-					setError("invalid");
-					return;
-				}
-				mutation.mutate({ data: parsed.data });
-			}}
-		>
-			<p>{t.statuses[post.status ?? "legacy"]}</p>
-			<label htmlFor="post-text-title">{t.title}</label>
-			<input
-				id="post-text-title"
-				className="block w-full rounded border p-2"
-				name="title"
-				required
-				maxLength={200}
-				defaultValue={post.title}
-				disabled={mutation.isPending}
-			/>
-			<label htmlFor="post-text-description">{t.description}</label>
-			<textarea
-				id="post-text-description"
-				className="block min-h-40 w-full rounded border p-2"
-				name="description"
-				maxLength={10000}
-				defaultValue={post.description}
-				disabled={mutation.isPending}
-			/>
-			{error && <p role="alert">{t.errors[error]}</p>}
-			{saved && <p role="status">{t.saved}</p>}
-			<Button type="submit" disabled={mutation.isPending}>
-				{mutation.isPending ? t.saving : t.save}
-			</Button>
-			{error === "conflict" && (
-				<Button
-					type="button"
-					variant="outline"
-					onClick={() => router.invalidate({ sync: true })}
-				>
-					{t.reload}
-				</Button>
-			)}
-		</form>
+		<SettingsSection title={t.text}>
+			<form
+				key={post.revision}
+				className="space-y-4"
+				onSubmit={(event) => {
+					event.preventDefault();
+					setError(null);
+					setSaved(false);
+					const form = new FormData(event.currentTarget);
+					const parsed = EditPostTextSchema.safeParse({
+						id: post.id,
+						expectedRevision: post.revision,
+						title: form.get("title"),
+						description: form.get("description"),
+					});
+					if (!parsed.success) {
+						setError("invalid");
+						return;
+					}
+					mutation.mutate({ data: parsed.data });
+				}}
+			>
+				<PostStatusLabel published={post.status === "PUBLISHED"}>
+					{t.statuses[post.status ?? "legacy"]}
+				</PostStatusLabel>
+				<div className="space-y-1.5">
+					<label htmlFor="post-text-title" className={labelClass}>
+						{t.title}
+					</label>
+					<input
+						id="post-text-title"
+						className={`${fieldClass} h-11`}
+						name="title"
+						required
+						maxLength={200}
+						defaultValue={post.title}
+						disabled={mutation.isPending}
+					/>
+				</div>
+				<div className="space-y-1.5">
+					<label htmlFor="post-text-description" className={labelClass}>
+						{t.description}
+					</label>
+					<textarea
+						id="post-text-description"
+						className={`${fieldClass} min-h-40 py-2.5 leading-relaxed`}
+						name="description"
+						maxLength={10000}
+						defaultValue={post.description}
+						disabled={mutation.isPending}
+					/>
+				</div>
+				{error && (
+					<p role="alert" className="text-red-500">
+						{t.errors[error]}
+					</p>
+				)}
+				{saved && (
+					<p role="status" className="text-muted-foreground">
+						{t.saved}
+					</p>
+				)}
+				<div className="flex flex-wrap gap-3">
+					<Button type="submit" disabled={mutation.isPending}>
+						{mutation.isPending ? t.saving : t.save}
+					</Button>
+					{error === "conflict" && (
+						<Button
+							type="button"
+							variant="outline"
+							onClick={() => router.invalidate({ sync: true })}
+						>
+							{t.reload}
+						</Button>
+					)}
+				</div>
+			</form>
+		</SettingsSection>
 	);
 }
