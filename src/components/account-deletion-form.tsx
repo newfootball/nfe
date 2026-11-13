@@ -6,6 +6,7 @@ import {
 } from "../lib/account-deletion";
 import { accountDeletionMessages } from "../lib/account-deletion-messages";
 import { clearIdentityCache } from "../lib/auth-cache";
+import { SettingsSection } from "./settings";
 import { Button } from "./ui/button";
 
 export function AccountDeletionForm({ locale }: { locale: "fr" | "en" }) {
@@ -30,7 +31,6 @@ export function AccountDeletionForm({ locale }: { locale: "fr" | "en" }) {
 	});
 	return (
 		<form
-			className="space-y-4 rounded-lg border border-destructive p-4"
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (!confirmed || mutation.isPending) return;
@@ -39,26 +39,32 @@ export function AccountDeletionForm({ locale }: { locale: "fr" | "en" }) {
 				mutation.mutate(id);
 			}}
 		>
-			<h2 className="text-xl font-semibold">{t.title}</h2>
-			<p>{t.description}</p>
-			<label className="flex items-start gap-3">
-				<input
-					type="checkbox"
-					required
-					checked={confirmed}
-					disabled={mutation.isPending}
-					onChange={(event) => setConfirmed(event.target.checked)}
-				/>
-				{t.confirmation}
-			</label>
-			{mutation.isError && <p role="alert">{t.error}</p>}
-			<Button
-				type="submit"
-				variant="destructive"
-				disabled={!confirmed || mutation.isPending}
-			>
-				{mutation.isPending ? t.pending : t.submit}
-			</Button>
+			<SettingsSection title={t.title} tone="danger">
+				<p className="leading-relaxed text-muted-foreground">{t.description}</p>
+				<label className="flex items-start gap-3 text-[14px]">
+					<input
+						type="checkbox"
+						required
+						className="mt-1 accent-red-600"
+						checked={confirmed}
+						disabled={mutation.isPending}
+						onChange={(event) => setConfirmed(event.target.checked)}
+					/>
+					{t.confirmation}
+				</label>
+				{mutation.isError && (
+					<p role="alert" className="text-red-500">
+						{t.error}
+					</p>
+				)}
+				<Button
+					type="submit"
+					variant="destructive"
+					disabled={!confirmed || mutation.isPending}
+				>
+					{mutation.isPending ? t.pending : t.submit}
+				</Button>
+			</SettingsSection>
 		</form>
 	);
 }

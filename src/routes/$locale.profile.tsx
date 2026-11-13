@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ProfileView } from "../components/profile/profile-view";
+import { Chevron, SettingsLinks } from "../components/settings";
 import { getOwnProfile } from "../lib/profile";
 import { profileMessages } from "../lib/profile-messages";
 export const Route = createFileRoute("/$locale/profile")({
@@ -30,25 +31,42 @@ function Page() {
 	const { locale } = Route.useRouteContext();
 	const t = profileMessages[locale];
 	return (
-		<section className="space-y-6">
+		<section className="max-w-2xl mx-auto space-y-8">
 			{own.profile && <ProfileView profile={own.profile} locale={locale} />}
-			<nav className="flex flex-wrap gap-6">
-				<Link
-					to="/$locale/post/my"
-					params={{ locale }}
-					search={{ cursor: null }}
-				>
-					{locale === "fr" ? "Mes publications" : "My posts"}
-				</Link>
-				<Link to="/$locale/profile/edit-user" params={{ locale }}>
-					{t.edit}
-				</Link>
-				<Link to="/$locale/user/$id" params={{ locale, id: own.id }}>
-					{t.publicProfile}
-				</Link>
-				<Link to="/$locale/profile/account-security" params={{ locale }}>
-					{t.security}
-				</Link>
+			<nav aria-label={t.space}>
+				<p className="mb-2 font-label font-medium tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground">
+					{t.space}
+				</p>
+				<SettingsLinks>
+					<li>
+						<Link
+							to="/$locale/post/my"
+							params={{ locale }}
+							search={{ cursor: null }}
+						>
+							{locale === "fr" ? "Mes publications" : "My posts"}
+							<Chevron />
+						</Link>
+					</li>
+					<li>
+						<Link to="/$locale/profile/edit-user" params={{ locale }}>
+							{t.edit}
+							<Chevron />
+						</Link>
+					</li>
+					<li>
+						<Link to="/$locale/user/$id" params={{ locale, id: own.id }}>
+							{t.publicProfile}
+							<Chevron />
+						</Link>
+					</li>
+					<li>
+						<Link to="/$locale/profile/account-security" params={{ locale }}>
+							{t.security}
+							<Chevron />
+						</Link>
+					</li>
+				</SettingsLinks>
 			</nav>
 		</section>
 	);

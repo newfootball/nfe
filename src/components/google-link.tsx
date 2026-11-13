@@ -4,6 +4,7 @@ import { removeGoogleLink } from "../lib/oauth-link";
 import { recoveryMessages } from "../lib/recovery-messages";
 import { cn } from "../lib/utils";
 import { Field, GoogleMark, Notice } from "./auth-shell";
+import { SettingsSection, Status } from "./settings";
 import { Button, buttonVariants } from "./ui/button";
 
 export type GoogleLinkOutcome = "linked" | "failed" | "taken" | "occupied";
@@ -35,9 +36,11 @@ export function GoogleLink({
 		occupied: t.googleOccupied,
 	};
 	return (
-		<section className="space-y-3 rounded-lg border border-hair p-4">
-			<h2 className="text-xl font-semibold">{t.googleTitle}</h2>
-			<p>{linked ? t.googleLinked : t.googleNotLinked}</p>
+		<SettingsSection title={t.googleTitle}>
+			<Status on={linked}>
+				<GoogleMark />
+				{linked ? t.googleLinked : t.googleNotLinked}
+			</Status>
 			{unlink.isSuccess ? (
 				<Notice>{t.googleUnlinkDone}</Notice>
 			) : (
@@ -50,7 +53,11 @@ export function GoogleLink({
 			{unlink.isError && <Notice tone="alert">{t.googleUnlinkFailed}</Notice>}
 			{linked ? (
 				<>
-					{!hasPassword && <p>{t.googleNeedsPassword}</p>}
+					{!hasPassword && (
+						<p className="text-[13px] text-muted-foreground">
+							{t.googleNeedsPassword}
+						</p>
+					)}
 					<Button
 						type="button"
 						variant="outline"
@@ -61,12 +68,20 @@ export function GoogleLink({
 					</Button>
 				</>
 			) : !hasPassword ? (
-				<p>{t.googleLinkNeedsPassword}</p>
+				<p className="text-[13px] text-muted-foreground">
+					{t.googleLinkNeedsPassword}
+				</p>
 			) : (
-				<form method="post" action="/oauth/google" className="space-y-3">
+				<form
+					method="post"
+					action="/oauth/google"
+					className="max-w-sm space-y-4"
+				>
 					<input type="hidden" name="locale" value={locale} />
 					<input type="hidden" name="intent" value="link" />
-					<p>{t.googleLinkPasswordHint}</p>
+					<p className="text-[13px] leading-relaxed text-muted-foreground">
+						{t.googleLinkPasswordHint}
+					</p>
 					<Field
 						label={t.googleLinkPassword}
 						name="password"
@@ -84,6 +99,6 @@ export function GoogleLink({
 					</button>
 				</form>
 			)}
-		</section>
+		</SettingsSection>
 	);
 }
