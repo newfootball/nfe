@@ -16,6 +16,7 @@ import type { OwnPost } from "../../lib/post-text-contract";
 import { postTextMessages } from "../../lib/post-text-messages";
 import { TransferStatus } from "../media/transfer-status";
 import { useIdentityGuard, useTransfer } from "../media/use-transfer";
+import { labelClass, SettingsSection } from "../settings";
 import { Button } from "../ui/button";
 
 export function PostLifecyclePanel({
@@ -92,17 +93,30 @@ export function PostLifecyclePanel({
 		},
 		onError: (e) => setError(e.message),
 	});
-	if (!identity.active) return <p role="alert">{t.unavailable}</p>;
+	if (!identity.active)
+		return (
+			<p role="alert" className="py-6 text-red-500">
+				{t.unavailable}
+			</p>
+		);
 	const busy = mutation.isPending;
 	return (
-		<section className="space-y-4 rounded border p-4" aria-label={t.remove}>
-			<p className="text-sm text-muted-foreground">{t.privateArchive}</p>
-			{error && <p role="alert">{error}</p>}
-			{notice && <p role="status">{notice}</p>}
+		<SettingsSection title={postTextMessages[locale].manage} label={t.remove}>
+			<p className="text-[13px] text-muted-foreground">{t.privateArchive}</p>
+			{error && (
+				<p role="alert" className="text-red-500">
+					{error}
+				</p>
+			)}
+			{notice && (
+				<p role="status" className="text-muted-foreground">
+					{notice}
+				</p>
+			)}
 			{pending.isError || (pending.data && !pending.data.ok) ? (
 				<p role="alert">{t.unavailable}</p>
 			) : op ? (
-				<div>
+				<div className="space-y-3">
 					<p>{t.pending}</p>
 					<Button disabled={busy} onClick={() => mutation.mutate("RESUME")}>
 						{busy ? t.busy : t.resume}
@@ -110,7 +124,7 @@ export function PostLifecyclePanel({
 				</div>
 			) : (
 				<>
-					<div className="flex flex-wrap gap-4">
+					<div className="flex flex-wrap gap-3">
 						{post.status === "DRAFT" && (
 							<Button
 								disabled={busy || pending.isPending}
@@ -121,6 +135,7 @@ export function PostLifecyclePanel({
 						)}
 						{post.status === "PUBLISHED" && (
 							<Button
+								variant="outline"
 								disabled={busy || pending.isPending}
 								onClick={() => mutation.mutate("ARCHIVED")}
 							>
@@ -128,7 +143,8 @@ export function PostLifecyclePanel({
 							</Button>
 						)}
 						<Button
-							variant="destructive"
+							variant="outline"
+							className="border-red-500/40 text-red-500 hover:bg-red-500/10 hover:text-red-500"
 							disabled={busy || pending.isPending}
 							onClick={() => setConfirm(true)}
 						>
@@ -136,22 +152,27 @@ export function PostLifecyclePanel({
 						</Button>
 					</div>
 					{confirm && (
-						<fieldset aria-label={t.confirm} className="space-y-3">
-							<p>{t.warning}</p>
-							<Button
-								variant="destructive"
-								disabled={busy}
-								onClick={() => mutation.mutate("DELETE")}
-							>
-								{t.confirm}
-							</Button>
-							<Button
-								variant="outline"
-								disabled={busy}
-								onClick={() => setConfirm(false)}
-							>
-								{t.cancel}
-							</Button>
+						<fieldset
+							aria-label={t.confirm}
+							className="space-y-3 border-l-2 border-red-500/60 pl-4"
+						>
+							<p className="text-[13px] text-muted-foreground">{t.warning}</p>
+							<div className="flex flex-wrap gap-3">
+								<Button
+									variant="destructive"
+									disabled={busy}
+									onClick={() => mutation.mutate("DELETE")}
+								>
+									{t.confirm}
+								</Button>
+								<Button
+									variant="outline"
+									disabled={busy}
+									onClick={() => setConfirm(false)}
+								>
+									{t.cancel}
+								</Button>
+							</div>
 						</fieldset>
 					)}
 					{!busy && !pending.isPending && (
@@ -164,7 +185,7 @@ export function PostLifecyclePanel({
 					)}
 				</>
 			)}
-		</section>
+		</SettingsSection>
 	);
 }
 function Replacement({
@@ -214,8 +235,13 @@ function Replacement({
 		onError: (e) => setError(e.message),
 	});
 	return (
-		<fieldset className="space-y-3" disabled={mutation.isPending}>
-			<legend>{t.replace}</legend>
+		<fieldset
+			className="space-y-4 border-t border-hair pt-5"
+			disabled={mutation.isPending}
+		>
+			<legend className="float-left w-full font-display font-medium tracking-[0.14em] uppercase text-[13px] text-muted-foreground">
+				{t.replace}
+			</legend>
 			{[
 				{
 					label: t.video,
@@ -233,10 +259,11 @@ function Replacement({
 				},
 			].map((item, index) => (
 				<div key={item.accept} className="space-y-2">
-					<label className="block">
-						{item.label}
+					<label className="block space-y-1.5">
+						<span className={labelClass}>{item.label}</span>
 						<input
 							type="file"
+							className="block w-full text-[13px] text-muted-foreground file:mr-3 file:h-9 file:rounded-md file:border file:border-hair file:bg-transparent file:px-3 file:text-foreground file:transition-colors hover:file:border-primary"
 							accept={item.accept}
 							disabled={Boolean(item.file)}
 							onChange={(e) => {
@@ -271,8 +298,13 @@ function Replacement({
 					<span className="sr-only">{index + 1}</span>
 				</div>
 			))}
-			{error && <p role="alert">{error}</p>}
+			{error && (
+				<p role="alert" className="text-red-500">
+					{error}
+				</p>
+			)}
 			<Button
+				variant="outline"
 				disabled={
 					videoTransfer.snapshot.phase !== "ready" ||
 					coverTransfer.snapshot.phase !== "ready" ||
