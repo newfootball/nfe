@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { publishPost } from "../../lib/media";
 import { PublishPostSchema } from "../../lib/media-contract";
 import { mediaError, mediaMessages } from "../../lib/media-messages";
@@ -11,12 +11,11 @@ import {
 } from "../../lib/media-thumbnails";
 import { unwrapMedia } from "../../lib/media-upload";
 import type { Locale } from "../../lib/messages";
+import { Chevron, fieldClass, labelClass, SettingsHeader } from "../settings";
 import { Button } from "../ui/button";
 import { TransferStatus } from "./transfer-status";
 import { useIdentityGuard, useObjectUrl, useTransfer } from "./use-transfer";
 
-const inputClass =
-	"w-full rounded-lg border bg-background px-3 py-3 text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 export function PublishForm({
 	viewerId,
 	locale,
@@ -53,7 +52,7 @@ function FrameChoice({
 		t = mediaMessages[locale];
 	return (
 		<label
-			className={`overflow-hidden relative rounded-lg border-2 p-1 cursor-pointer focus-within:ring-2 focus-within:ring-ring ${checked ? "border-primary" : "border-transparent"}`}
+			className={`block relative overflow-hidden rounded-sm border p-0.5 cursor-pointer transition-colors focus-within:border-primary ${checked ? "border-primary" : "border-hair hover:border-foreground/40"}`}
 		>
 			<input
 				type="radio"
@@ -65,9 +64,11 @@ function FrameChoice({
 			<img
 				src={url || undefined}
 				alt={`${t.frame} ${(FRAME_FRACTIONS[index] ?? 0) * 100}%`}
-				className="object-contain aspect-video w-full rounded bg-muted"
+				className="object-contain aspect-video w-full rounded-[2px] bg-muted"
 			/>
-			<span className="block py-1 text-center text-xs">
+			<span
+				className={`block py-1 text-center font-label tracking-[0.12em] uppercase text-[11px] tabular-nums ${checked ? "text-foreground" : "text-muted-foreground"}`}
+			>
 				{(FRAME_FRACTIONS[index] ?? 0) * 100}%
 				{checked ? ` · ${t.selected}` : ""}
 			</span>
@@ -203,214 +204,204 @@ function Publication({
 			setChanging(false);
 		}
 	}
+	const fileClass =
+		"block w-full text-[13px] text-muted-foreground file:mr-3 file:h-9 file:rounded-md file:border file:border-hair file:bg-transparent file:px-3 file:text-foreground file:transition-colors hover:file:border-primary disabled:opacity-60";
 	return (
-		<section className="flex flex-col gap-8">
-			<header className="border-l-4 border-primary pl-5">
-				<p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-					{t.eyebrow}
-				</p>
-				<h1 className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">
-					{t.publish}
-				</h1>
-				<p className="mt-3 text-muted-foreground">{t.intro}</p>
-			</header>
+		<section className="max-w-3xl mx-auto">
+			<SettingsHeader eyebrow={t.eyebrow} title={t.publish}>
+				<p className="mt-3 text-[14.5px] text-muted-foreground">{t.intro}</p>
+			</SettingsHeader>
 			<form
-				className="grid gap-8 md:grid-cols-[1.35fr_1fr]"
 				onSubmit={(event) => {
 					event.preventDefault();
 					setError("");
 					publication.mutate();
 				}}
 			>
-				<div className="flex flex-col gap-6 min-w-0">
-					<fieldset
-						disabled={busy}
-						className="flex flex-col gap-4 min-w-0 rounded-2xl border p-5 bg-card"
+				<Step index="01" title={t.video} disabled={busy}>
+					<label className="block space-y-2">
+						<span className={labelClass}>{t.choose}</span>
+						<input
+							aria-describedby="media-format"
+							type="file"
+							accept="video/mp4,.mp4"
+							disabled={Boolean(video)}
+							className={fileClass}
+							onChange={(event) => {
+								const file = event.target.files?.[0];
+								if (file) {
+									setError("");
+									setVideo(file);
+									event.currentTarget.value = "";
+								}
+							}}
+						/>
+					</label>
+					<p
+						id="media-format"
+						className="text-[13px] leading-relaxed text-muted-foreground"
 					>
-						<legend className="px-2 text-lg font-bold">01 · {t.video}</legend>
-						<label className="flex flex-col gap-2 text-sm">
-							{t.choose}
-							<input
-								aria-describedby="media-format"
-								type="file"
-								accept="video/mp4,.mp4"
-								disabled={Boolean(video)}
-								className={inputClass}
-								onChange={(event) => {
-									const file = event.target.files?.[0];
-									if (file) {
-										setError("");
-										setVideo(file);
-										event.currentTarget.value = "";
-									}
-								}}
-							/>
-						</label>
-						<p
-							id="media-format"
-							className="text-xs leading-relaxed text-muted-foreground"
+						{t.format}
+					</p>
+					{videoUrl && (
+						<video
+							controls
+							playsInline
+							preload="metadata"
+							src={videoUrl}
+							className="aspect-video w-full rounded-sm bg-muted"
+							aria-label={t.video}
 						>
-							{t.format}
-						</p>
-						{videoUrl && (
-							<video
-								controls
-								playsInline
-								preload="metadata"
-								src={videoUrl}
-								className="aspect-video w-full rounded-lg bg-muted"
-								aria-label={t.video}
-							>
-								<track kind="captions" />
-							</video>
-						)}
-						{video && (
-							<>
-								<p className="truncate text-sm">{video.name}</p>
-								<TransferStatus
-									locale={locale}
-									snapshot={videoUpload.snapshot}
-									onPause={videoUpload.pause}
-									onResume={() => {
-										void verify().then((ok) => {
-											if (ok) void videoUpload.start();
-										});
-									}}
-									onCancel={() => {
-										void cancel("video");
-									}}
-								/>
-							</>
-						)}
-					</fieldset>
-					<fieldset
-						disabled={busy || preparing}
-						className="flex flex-col gap-4 min-w-0 rounded-2xl border p-5 bg-card"
-					>
-						<legend className="px-2 text-lg font-bold">
-							02 · {t.thumbnail}
-						</legend>
-						{preparing && <p role="status">{t.preparing}</p>}
-						{frames.length > 0 && (
-							<fieldset className="min-w-0">
-								<legend className="mb-3 text-sm text-muted-foreground">
-									{t.frames}
-								</legend>
-								<div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-									{frames.map((file, index) => (
-										<FrameChoice
-											key={file.name}
-											file={file}
-											index={index}
-											checked={thumbnail === file}
-											locale={locale}
-											onChange={() => {
-												void changeCover(file);
-											}}
-										/>
-									))}
-								</div>
-							</fieldset>
-						)}
-						<label className="flex flex-col gap-2 text-sm">
-							{t.manual}
-							<input
-								type="file"
-								accept="image/*"
-								className={inputClass}
-								onChange={async (event) => {
-									const file = event.target.files?.[0];
-									if (!file) return;
-									const version = ++generation.current;
-									setChanging(true);
-									try {
-										const converted = await imageToWebp(file);
-										if (mounted.current && generation.current === version)
-											await changeCover(converted);
-									} catch {
-										if (mounted.current) setError(t.errors.invalid);
-									} finally {
-										if (mounted.current) setChanging(false);
-									}
-									event.target.value = "";
-								}}
-							/>
-						</label>
-						{coverUrl && (
-							<img
-								src={coverUrl}
-								alt={t.thumbnail}
-								className="object-contain max-h-56 w-full rounded-lg bg-muted"
-							/>
-						)}
-						{thumbnail && (
+							<track kind="captions" />
+						</video>
+					)}
+					{video && (
+						<>
+							<p className="truncate text-[13px] text-muted-foreground">
+								{video.name}
+							</p>
 							<TransferStatus
 								locale={locale}
-								snapshot={coverUpload.snapshot}
-								onPause={coverUpload.pause}
+								snapshot={videoUpload.snapshot}
+								onPause={videoUpload.pause}
 								onResume={() => {
 									void verify().then((ok) => {
-										if (ok) void coverUpload.start();
+										if (ok) void videoUpload.start();
 									});
 								}}
 								onCancel={() => {
-									void cancel("thumbnail");
+									void cancel("video");
 								}}
 							/>
-						)}
-					</fieldset>
-				</div>
-				<fieldset
-					disabled={busy}
-					className="flex flex-col gap-5 self-start min-w-0 rounded-2xl border p-5 bg-card"
-				>
-					<legend className="px-2 text-lg font-bold">
-						03 · {t.description}
-					</legend>
-					<label className="flex flex-col gap-2 text-sm font-medium">
-						{t.type}
-						<input className={inputClass} value={t.videoType} readOnly />
+						</>
+					)}
+				</Step>
+				<Step index="02" title={t.thumbnail} disabled={busy || preparing}>
+					{preparing && (
+						<p role="status" className="text-muted-foreground">
+							{t.preparing}
+						</p>
+					)}
+					{frames.length > 0 && (
+						<fieldset className="min-w-0">
+							<legend className={`${labelClass} mb-3`}>{t.frames}</legend>
+							<div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+								{frames.map((file, index) => (
+									<FrameChoice
+										key={file.name}
+										file={file}
+										index={index}
+										checked={thumbnail === file}
+										locale={locale}
+										onChange={() => {
+											void changeCover(file);
+										}}
+									/>
+								))}
+							</div>
+						</fieldset>
+					)}
+					<label className="block space-y-2">
+						<span className={labelClass}>{t.manual}</span>
+						<input
+							type="file"
+							accept="image/*"
+							className={fileClass}
+							onChange={async (event) => {
+								const file = event.target.files?.[0];
+								if (!file) return;
+								const version = ++generation.current;
+								setChanging(true);
+								try {
+									const converted = await imageToWebp(file);
+									if (mounted.current && generation.current === version)
+										await changeCover(converted);
+								} catch {
+									if (mounted.current) setError(t.errors.invalid);
+								} finally {
+									if (mounted.current) setChanging(false);
+								}
+								event.target.value = "";
+							}}
+						/>
 					</label>
-					<label className="flex flex-col gap-2 text-sm font-medium">
-						{t.title}
+					{coverUrl && (
+						<img
+							src={coverUrl}
+							alt={t.thumbnail}
+							className="object-contain max-h-56 w-full rounded-sm bg-muted"
+						/>
+					)}
+					{thumbnail && (
+						<TransferStatus
+							locale={locale}
+							snapshot={coverUpload.snapshot}
+							onPause={coverUpload.pause}
+							onResume={() => {
+								void verify().then((ok) => {
+									if (ok) void coverUpload.start();
+								});
+							}}
+							onCancel={() => {
+								void cancel("thumbnail");
+							}}
+						/>
+					)}
+				</Step>
+				<Step index="03" title={t.description} disabled={busy}>
+					<label className="block space-y-2">
+						<span className={labelClass}>{t.type}</span>
+						<input
+							className={`${fieldClass} h-11 text-muted-foreground`}
+							value={t.videoType}
+							readOnly
+						/>
+					</label>
+					<label className="block space-y-2">
+						<span className={labelClass}>{t.title}</span>
 						<input
 							ref={title}
-							className={inputClass}
+							className={`${fieldClass} h-11`}
 							name="title"
 							required
 							maxLength={200}
 						/>
 					</label>
-					<label className="flex flex-col gap-2 text-sm font-medium">
-						{t.description}
+					<label className="block space-y-2">
+						<span className={labelClass}>{t.description}</span>
 						<textarea
 							ref={description}
-							className={inputClass}
+							className={`${fieldClass} min-h-40 py-2.5 leading-relaxed`}
 							name="description"
 							rows={6}
 							maxLength={10_000}
 						/>
 					</label>
-					<details className="border-t pt-4 group">
-						<summary className="list-none text-sm font-medium cursor-pointer">
-							{t.match}
-							<span className="ml-2 font-normal text-muted-foreground">
+					<details className="group border-t border-hair pt-4">
+						<summary className="flex items-center gap-2 list-none cursor-pointer [&::-webkit-details-marker]:hidden">
+							<span className="font-label font-medium tracking-[0.16em] uppercase text-[11.5px]">
+								{t.match}
+							</span>
+							<span className="text-[13px] text-muted-foreground">
 								{t.optional}
+							</span>
+							<span className="ml-auto transition-transform group-open:rotate-90">
+								<Chevron />
 							</span>
 						</summary>
 						<fieldset ref={match} className="grid grid-cols-4 gap-3 mt-4">
-							<label className="flex col-span-4 flex-col gap-2 text-sm">
-								{t.opponent}
+							<label className="block col-span-4 space-y-2">
+								<span className={labelClass}>{t.opponent}</span>
 								<input
-									className={inputClass}
+									className={`${fieldClass} h-11`}
 									name="matchOpponent"
 									maxLength={64}
 								/>
 							</label>
-							<label className="flex flex-col gap-2 text-sm">
-								{t.scoreFor}
+							<label className="block space-y-2">
+								<span className={labelClass}>{t.scoreFor}</span>
 								<input
-									className={`${inputClass} tabular-nums`}
+									className={`${fieldClass} h-11 tabular-nums`}
 									name="matchScoreFor"
 									type="number"
 									min={0}
@@ -418,10 +409,10 @@ function Publication({
 									inputMode="numeric"
 								/>
 							</label>
-							<label className="flex flex-col gap-2 text-sm">
-								{t.scoreAgainst}
+							<label className="block space-y-2">
+								<span className={labelClass}>{t.scoreAgainst}</span>
 								<input
-									className={`${inputClass} tabular-nums`}
+									className={`${fieldClass} h-11 tabular-nums`}
 									name="matchScoreAgainst"
 									type="number"
 									min={0}
@@ -429,10 +420,10 @@ function Publication({
 									inputMode="numeric"
 								/>
 							</label>
-							<label className="flex col-span-2 flex-col gap-2 text-sm">
-								{t.minute}
+							<label className="block col-span-2 space-y-2">
+								<span className={labelClass}>{t.minute}</span>
 								<input
-									className={`${inputClass} tabular-nums`}
+									className={`${fieldClass} h-11 tabular-nums`}
 									name="matchMinute"
 									type="number"
 									min={0}
@@ -443,13 +434,14 @@ function Publication({
 						</fieldset>
 					</details>
 					{error && (
-						<p role="alert" className="text-sm text-destructive">
+						<p role="alert" className="text-red-500">
 							{error}
 						</p>
 					)}
 					<Button
 						size="lg"
 						type="submit"
+						className="w-full sm:w-auto"
 						disabled={
 							busy ||
 							videoUpload.snapshot.phase !== "ready" ||
@@ -458,9 +450,37 @@ function Publication({
 					>
 						{publication.isPending ? t.publishing : t.submit}
 					</Button>
-				</fieldset>
+				</Step>
 			</form>
 		</section>
+	);
+}
+function Step({
+	index,
+	title,
+	disabled,
+	children,
+}: {
+	index: string;
+	title: string;
+	disabled: boolean;
+	children: ReactNode;
+}) {
+	return (
+		<fieldset
+			disabled={disabled}
+			className="grid gap-4 py-6 min-w-0 border-b border-hair sm:grid-cols-[180px_1fr] sm:gap-8"
+		>
+			<legend className="sr-only">{`${index} · ${title}`}</legend>
+			<p
+				aria-hidden="true"
+				className="flex gap-2 font-display font-medium tracking-[0.14em] uppercase text-[13px] text-muted-foreground"
+			>
+				<span className="tabular-nums text-foreground">{index}</span>
+				{title}
+			</p>
+			<div className="min-w-0 space-y-4 text-[14.5px]">{children}</div>
+		</fieldset>
 	);
 }
 // Incomplete match details are dropped: the broadcast bug needs opponent and score.

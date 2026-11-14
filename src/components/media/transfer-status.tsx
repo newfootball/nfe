@@ -20,19 +20,23 @@ export function TransferStatus({
 	const t = mediaMessages[locale],
 		phase = snapshot.phase;
 	return (
-		<div className="flex flex-col gap-3 rounded-xl border p-4 bg-muted/30">
-			<p role="status" aria-live="polite" className="text-sm font-medium">
+		<div className="space-y-3 border-l-2 border-hair pl-4">
+			<p
+				role="status"
+				aria-live="polite"
+				className="font-label font-medium tracking-[0.12em] uppercase text-[12px] tabular-nums"
+			>
 				{t.phases[phase]}
 				{phase === "uploading" ? ` · ${snapshot.progress}%` : ""}
 			</p>
 			<progress
-				className="h-2 w-full accent-primary"
+				className="block h-1 w-full accent-primary"
 				value={snapshot.progress}
 				max={100}
 				aria-label={t.phases[phase]}
 			/>
 			{phase === "error" && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className="text-[13px] text-red-500">
 					{mediaError(locale, snapshot.error ?? "unavailable")}
 				</p>
 			)}
@@ -51,7 +55,7 @@ export function TransferStatus({
 					<Button
 						disabled={disabled}
 						type="button"
-						variant="secondary"
+						variant="outline"
 						onClick={onResume}
 					>
 						{phase === "idle"
