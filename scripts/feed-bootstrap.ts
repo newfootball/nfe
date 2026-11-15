@@ -18,6 +18,7 @@ export async function bootstrap() {
 			sessionKey: string;
 			writerKey: string;
 			readerKey: string;
+			accountKey: string;
 		};
 	let cookie = "";
 	async function consoleRequest(
@@ -100,12 +101,18 @@ export async function bootstrap() {
 		name: "Profile row mutations only",
 		scopes: ["rows.write"],
 	});
+	const accountKey = await consoleRequest("/projects/nfe-feed/keys", {
+		keyId: "account-lifecycle",
+		name: "Account lifecycle anchor reads and fences",
+		scopes: ["rows.read", "rows.write"],
+	});
 	const config = {
 		project: "nfe-feed",
 		proofKey: proofKey.secret,
 		sessionKey: sessionKey.secret,
 		writerKey: writerKey.secret,
 		readerKey: readerKey.secret,
+		accountKey: accountKey.secret,
 	};
 	await Bun.write(`${state}/credentials.json`, JSON.stringify(config));
 	await chmod(`${state}/credentials.json`, 0o600);

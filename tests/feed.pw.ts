@@ -554,8 +554,9 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 	const errors: string[] = [],
 		rpc: string[] = [];
 	page.on("pageerror", (e) => errors.push(e.message));
+	const feedRpc = new URL(await endpointFor("getFeed")).pathname;
 	page.on("request", (r) => {
-		if (r.url().includes("/_serverFn/")) rpc.push(r.url());
+		if (new URL(r.url()).pathname === feedRpc) rpc.push(r.url());
 	});
 	const document = await page.goto("/fr/feed");
 	expect(document!.status()).toBe(200);
@@ -569,7 +570,8 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 	await expect(page.locator("[data-post-id]")).toHaveCount(20);
 	expect(rpc).toHaveLength(1);
 	// Slow page continuation keeps current cards and shows a disabled loading state.
-	await page.route("**/_serverFn/**", async (route) => {
+	const feedRoute = (url: URL) => url.pathname === feedRpc;
+	await page.route(feedRoute, async (route) => {
 		await new Promise((resolve) => setTimeout(resolve, 600));
 		await route.continue();
 	});
@@ -579,7 +581,7 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 	).toBeDisabled();
 	expect(await page.locator("[data-post-id]").count()).toBe(20);
 	await expect(page.locator("[data-post-id]")).toHaveCount(30);
-	await page.unroute("**/_serverFn/**");
+	await page.unroute(feedRoute);
 	await context.setOffline(true);
 	await page.getByRole("button", { name: "Voir plus", exact: true }).click();
 	await expect(page.getByRole("alert")).toContainText("indisponibles");
@@ -675,8 +677,8 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 		.getByRole("link", { name: "Next Football Experience", exact: true })
 		.click();
 	await page
-		.getByLabel("Posts and search")
-		.getByRole("link", { name: "Explore", exact: true })
+		.getByRole("banner")
+		.getByRole("link", { name: "Search", exact: true })
 		.click();
 	const people = page.locator("main article:not([data-post-id])");
 	await expect(people).toHaveCount(10);
@@ -695,8 +697,8 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 		.getByRole("link", { name: "Next Football Experience", exact: true })
 		.click();
 	await page
-		.getByLabel("Posts and search")
-		.getByRole("link", { name: "Explore", exact: true })
+		.getByRole("banner")
+		.getByRole("link", { name: "Search", exact: true })
 		.click();
 	await expect(people).toHaveCount(10);
 	expect(await people.locator("a").allTextContents()).not.toEqual(namesA);

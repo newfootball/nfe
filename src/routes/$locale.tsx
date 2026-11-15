@@ -184,8 +184,12 @@ function Layout() {
 						{authMessages[locale].private}
 					</Link>
 					<Link
-						to="/$locale"
-						params={{ locale: locale === "fr" ? "en" : "fr" }}
+						to="."
+						params={(prev: Record<string, string>) => ({
+							...prev,
+							locale: locale === "fr" ? "en" : "fr",
+						})}
+						search={(prev: Record<string, unknown>) => prev}
 						className={navLink}
 					>
 						{locale === "fr" ? "English" : "Français"}

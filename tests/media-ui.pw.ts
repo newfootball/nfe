@@ -185,14 +185,8 @@ test.describe("mounted synthetic media workflows", () => {
 				/\/post-media\/.+\/thumbnail/,
 			);
 			await page
-				.getByRole("navigation", {
-					name:
-						locale === "fr" ? "Publications et recherche" : "Posts and search",
-				})
-				.getByRole("link", {
-					name: locale === "fr" ? "Publications" : "Posts",
-					exact: true,
-				})
+				.getByRole("banner")
+				.getByRole("link", { name: "Next Football Experience", exact: true })
 				.click();
 			const published = page.getByRole("link", { name: title, exact: true });
 			await expect(published).toBeVisible(); // revisits primed cache after mutation

@@ -9,6 +9,7 @@ export default defineConfig({
 		baseURL: "http://127.0.0.1:3554",
 		headless: true,
 		actionTimeout: 10000,
+		serviceWorkers: "block",
 		channel: process.env.PLAYWRIGHT_CHANNEL,
 	},
 });

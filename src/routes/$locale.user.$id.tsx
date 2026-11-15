@@ -1,5 +1,4 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { FeedNav } from "../components/feed/nav";
 import { Posts } from "../components/feed/posts";
 import { ProfileView } from "../components/profile/profile-view";
 import { feedOptions } from "../lib/feed";
@@ -37,7 +36,6 @@ function Page() {
 	const { locale } = Route.useRouteContext();
 	return (
 		<>
-			<FeedNav locale={locale} page="user" id={profile.id} />
 			<ProfileView profile={profile} locale={locale} />
 			<Posts locale={locale} authorId={profile.id} />
 		</>
