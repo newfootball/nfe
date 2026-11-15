@@ -136,7 +136,7 @@ function Page() {
 		void navigate({ search: { ...search, page: undefined, ...patch } });
 	return (
 		<div className="rise -mx-4 sm:mx-auto sm:max-w-xl">
-			<header className="px-4 space-y-3 sm:px-0">
+			<header className="relative z-10 px-4 space-y-3 sm:px-0">
 				<h1 className="font-oswald text-2xl font-bold tracking-wide uppercase">
 					{t.title}
 				</h1>
