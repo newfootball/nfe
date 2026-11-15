@@ -1,41 +1,49 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { useState } from "react";
 import { feedOptions } from "../../lib/feed";
 import type { PublicPost } from "../../lib/feed-contract";
 import { feedMessages } from "../../lib/feed-messages";
 import { mediaMessages } from "../../lib/media-messages";
 import type { Locale } from "../../lib/messages";
+import { BroadcastBug, PostByline } from "../home/stream-post";
 import { SocialInteractions } from "../interactions/social-interactions";
 import { MediaPlayer } from "../media/media-player";
 import { Button } from "../ui/button";
 export function PostCard({
 	post,
 	locale,
+	detail = false,
 }: {
 	post: PublicPost;
 	locale: Locale;
+	detail?: boolean;
 }) {
-	const t = feedMessages[locale];
+	const [now] = useState(() => Date.now());
 	return (
-		<article className="rounded-xl border p-6" data-post-id={post.id}>
-			<Link
-				to="/$locale/user/$id"
-				params={{ locale, id: post.author.id }}
-				className="text-sm underline"
-			>
-				{post.author.name ?? t.profile}
-			</Link>
-			<h2 className="mt-3 text-xl font-bold">
-				<Link to="/$locale/post/$id" params={{ locale, id: post.id }}>
-					{post.title}
-				</Link>
-			</h2>
-			<p className="my-4 whitespace-pre-wrap break-words">{post.description}</p>
-			<MediaPlayer postId={post.id} locale={locale} title={post.title} />
-			<p className="mt-3 text-sm">
-				{t.likes}: {post._count.likes} · {t.comments}: {post._count.comments}
-			</p>
-			<SocialInteractions id={post.id} locale={locale} />
+		<article data-post-id={post.id} className="border-t pt-3.5 pb-5">
+			<PostByline post={post} locale={locale} now={now} />
+			<div className="sm:overflow-hidden sm:rounded-md">
+				<MediaPlayer postId={post.id} locale={locale} title={post.title} bleed>
+					<BroadcastBug post={post} locale={locale} />
+				</MediaPlayer>
+			</div>
+			<div className="px-4 pt-3 sm:px-0">
+				<SocialInteractions id={post.id} locale={locale} detail={detail}>
+					<h2 className="font-oswald text-[17px] font-semibold leading-tight tracking-wide uppercase">
+						<Link to="/$locale/post/$id" params={{ locale, id: post.id }}>
+							{post.title}
+						</Link>
+					</h2>
+					{post.description && (
+						<p
+							className={`mt-1.5 text-sm leading-[1.5] text-muted-foreground whitespace-pre-wrap break-words${detail ? "" : " line-clamp-4"}`}
+						>
+							{post.description}
+						</p>
+					)}
+				</SocialInteractions>
+			</div>
 		</article>
 	);
 }
@@ -57,7 +65,7 @@ export function Posts({
 		query = useInfiniteQuery(feedOptions(locale, { authorId }));
 	const posts = query.data?.pages.flatMap((p) => p.posts) ?? [];
 	return (
-		<section aria-label={t.posts} className="space-y-5 mt-8">
+		<section aria-label={t.posts} className="mt-8 space-y-5">
 			<Button asChild variant="outline">
 				<Link to="/$locale/publish" params={{ locale }}>
 					{mediaMessages[locale].publish}
