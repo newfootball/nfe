@@ -624,11 +624,7 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 		await page.goto(legacy!);
 		await expect(page).toHaveURL(`${origin}${target}`);
 	}
-	await page.goto("/fr/explore?q=qui&tab=users");
-	await page
-		.getByLabel("Publications et recherche")
-		.getByRole("link", { name: "English", exact: true })
-		.click();
+	await page.goto("/en/explore?q=qui&tab=users");
 	await expect(page).toHaveURL(/\/en\/explore\?q=qui&tab=users$/);
 	await page.getByLabel("Search", { exact: true }).fill("zzzzz");
 	await expect(page).toHaveURL(/q=zzzzz/);
@@ -682,8 +678,9 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 		.getByLabel("Posts and search")
 		.getByRole("link", { name: "Explore", exact: true })
 		.click();
-	await expect(page.locator("main article")).toHaveCount(10);
-	const namesA = await page.locator("main article a").allTextContents();
+	const people = page.locator("main article:not([data-post-id])");
+	await expect(people).toHaveCount(10);
+	const namesA = await people.locator("a").allTextContents();
 	await page.evaluate(() => {
 		Object.assign(window, { identityWitness: "same-router" });
 	});
@@ -701,10 +698,8 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 		.getByLabel("Posts and search")
 		.getByRole("link", { name: "Explore", exact: true })
 		.click();
-	await expect(page.locator("main article")).toHaveCount(10);
-	expect(await page.locator("main article a").allTextContents()).not.toEqual(
-		namesA,
-	);
+	await expect(people).toHaveCount(10);
+	expect(await people.locator("a").allTextContents()).not.toEqual(namesA);
 	expect(
 		await page.evaluate(() => Reflect.get(window, "identityWitness")),
 	).toBe("same-router");

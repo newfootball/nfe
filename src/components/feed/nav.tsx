@@ -21,7 +21,7 @@ export function FeedNav({
 			aria-label={
 				locale === "fr" ? "Publications et recherche" : "Posts and search"
 			}
-			className="flex flex-wrap gap-6 mb-8 text-sm underline"
+			className="flex flex-wrap gap-x-5 gap-y-2 -mt-2 mb-8 pb-3 border-b border-hair text-[12.5px] text-muted-foreground [&_a:hover]:text-foreground [&_a[data-status=active]]:text-foreground [&_a[data-status=active]]:underline [&_a[data-status=active]]:underline-offset-[6px]"
 		>
 			<Link to="/$locale/feed" params={{ locale }}>
 				{feedMessages[locale].feed}

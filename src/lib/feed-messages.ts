@@ -18,6 +18,10 @@ export const feedMessages = {
 		profile: "Profil",
 		suggestions: "Suggestions",
 		invalid: "Requête invalide",
+		followers: "Abonnés",
+		placeholder: "Joueur, club, publication…",
+		sortBy: "Trier",
+		sorts: { "for-you": "Pour toi", recent: "Récents", popular: "Populaires" },
 	},
 	en: {
 		feed: "Posts",
@@ -38,5 +42,9 @@ export const feedMessages = {
 		profile: "Profile",
 		suggestions: "Suggestions",
 		invalid: "Invalid request",
+		followers: "Followers",
+		placeholder: "Player, club, post…",
+		sortBy: "Sort",
+		sorts: { "for-you": "For you", recent: "Recent", popular: "Popular" },
 	},
 } as const;

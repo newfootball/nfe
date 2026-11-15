@@ -442,9 +442,11 @@ export function readExplore(
 		setResponseHeader("Vary", "Cookie");
 		const [people, posts] = await Promise.all([
 			input.tab === "posts" ? Promise.resolve([]) : users(c, input.q),
-			input.tab === "users" || !input.q
+			input.tab === "users"
 				? Promise.resolve([])
-				: feed(c, { q: input.q, limit: 10, cursor: null }).then((r) => r.posts),
+				: feed(c, { q: input.q, limit: input.q ? 10 : 20, cursor: null }).then(
+						(r) => r.posts,
+					),
 		]);
 		return { users: people, posts };
 	});
