@@ -15,11 +15,7 @@ import { PlatformRegistration } from "../components/platform-registration";
 import { ReplayConsent } from "../components/replay-consent";
 import { Button } from "../components/ui/button";
 import { messages } from "../lib/messages";
-import {
-	PlatformTheme,
-	themeBootstrap,
-	usePlatformTheme,
-} from "../lib/platform-theme";
+import { PlatformTheme, themeBootstrap } from "../lib/platform-theme";
 import styles from "../styles.css?url";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -118,25 +114,5 @@ function NotFound() {
 				{messages.fr.home}
 			</Link>
 		</PageContainer>
-	);
-}
-export function ThemeToggle({
-	label,
-	className,
-}: {
-	label: string;
-	className?: string;
-}) {
-	const { toggle } = usePlatformTheme();
-	if (className)
-		return (
-			<button type="button" onClick={toggle} className={className}>
-				{label}
-			</button>
-		);
-	return (
-		<Button variant="outline" type="button" onClick={toggle}>
-			{label}
-		</Button>
 	);
 }
