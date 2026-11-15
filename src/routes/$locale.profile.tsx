@@ -31,7 +31,7 @@ function Page() {
 	const { locale } = Route.useRouteContext();
 	const t = profileMessages[locale];
 	return (
-		<section className="max-w-2xl mx-auto space-y-8">
+		<section className="space-y-8">
 			{own.profile && <ProfileView profile={own.profile} locale={locale} />}
 			<nav aria-label={t.space}>
 				<p className="mb-2 font-label font-medium tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground">

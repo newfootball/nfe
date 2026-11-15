@@ -87,7 +87,7 @@ function Page() {
 				? mixExplore(data.users, data.posts, search.sort, now)
 				: null;
 	return (
-		<div className="rise -mx-4 sm:mx-auto sm:max-w-xl">
+		<div className="rise -mx-4 sm:mx-0">
 			<header className="px-4 sm:px-0">
 				<h1 className="font-oswald text-2xl font-bold tracking-wide uppercase">
 					{t.explore}

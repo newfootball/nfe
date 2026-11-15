@@ -3,7 +3,7 @@ import { cn } from "../lib/utils";
 
 export const pageWidth = {
 	default: "max-w-4xl",
-	narrow: "max-w-xl",
+	content: "max-w-2xl",
 } as const;
 
 export const pageGutter = "px-4 sm:px-6";
