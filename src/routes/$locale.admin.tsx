@@ -107,7 +107,7 @@ function Page() {
 	);
 	if (!result.ok)
 		return (
-			<section className="max-w-4xl mx-auto space-y-6">
+			<section className="space-y-6">
 				<SettingsHeader eyebrow={t.eyebrow} title={t.admin} />
 				<p role="alert">{t.denied}</p>
 				<Link
@@ -125,7 +125,7 @@ function Page() {
 	const empty =
 		page && !page.users.length && !page.reports.length && !page.posts.length;
 	return (
-		<section className="max-w-4xl mx-auto space-y-6">
+		<section className="space-y-6">
 			<SettingsHeader eyebrow={t.eyebrow} title={t.admin}>
 				<div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
 					<Link

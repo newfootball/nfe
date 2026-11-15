@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ClientDiagnostics } from "../components/client-diagnostics";
+import { PageContainer } from "../components/page-container";
 import { PlatformRegistration } from "../components/platform-registration";
 import { Button } from "../components/ui/button";
 import { messages } from "../lib/messages";
@@ -94,14 +95,14 @@ function Document({ children }: { children: ReactNode }) {
 }
 function NotFound() {
 	return (
-		<main className="max-w-4xl mx-auto p-8">
+		<PageContainer as="main" className="py-8">
 			<h1>
 				{messages.fr.missing} / {messages.en.missing}
 			</h1>
 			<Link to="/$locale" params={{ locale: "fr" }}>
 				{messages.fr.home}
 			</Link>
-		</main>
+		</PageContainer>
 	);
 }
 export function ThemeToggle({

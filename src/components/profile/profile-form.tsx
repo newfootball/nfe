@@ -8,6 +8,7 @@ import { POSITIONS } from "../../lib/profile-contract";
 import type { ProfileEdit } from "../../lib/profile-input";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
 import { AvatarEditor } from "../media/avatar-editor";
+import { pageWidth } from "../page-container";
 import { Button } from "../ui/button";
 
 const inputClass =
@@ -75,7 +76,7 @@ export function ProfileForm({
 		</fieldset>
 	);
 	return (
-		<section className="space-y-6 max-w-xl mx-auto">
+		<section className={`space-y-6 mx-auto ${pageWidth.narrow}`}>
 			<h1 className="text-3xl font-bold">{t.edit}</h1>
 			<p>{t.privateNotice}</p>
 			<AvatarEditor

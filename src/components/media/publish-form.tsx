@@ -207,7 +207,7 @@ function Publication({
 	const fileClass =
 		"block w-full text-[13px] text-muted-foreground file:mr-3 file:h-9 file:rounded-md file:border file:border-hair file:bg-transparent file:px-3 file:text-foreground file:transition-colors hover:file:border-primary disabled:opacity-60";
 	return (
-		<section className="max-w-3xl mx-auto">
+		<section>
 			<SettingsHeader eyebrow={t.eyebrow} title={t.publish}>
 				<p className="mt-3 text-[14.5px] text-muted-foreground">{t.intro}</p>
 			</SettingsHeader>
