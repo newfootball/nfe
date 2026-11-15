@@ -21,11 +21,17 @@ export const contactSchema = z.strictObject({
 	message: z.string().trim().min(10).max(contactLimits.message),
 	website: z.string().max(200),
 	token: z.string().max(200),
+	challenge: z.string().max(4096),
 	locale: z.enum(["fr", "en"]),
 });
 
 export type ContactInput = z.infer<typeof contactSchema>;
-export type ContactError = "invalid" | "expired" | "rate" | "unavailable";
+export type ContactError =
+	| "invalid"
+	| "expired"
+	| "challenge"
+	| "rate"
+	| "unavailable";
 export type ContactResult = { ok: true } | { ok: false; error: ContactError };
 
 export function contactInput(

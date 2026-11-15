@@ -30,15 +30,44 @@ const sign = (secret: string, issuedAt: string) =>
 		.update(issuedAt)
 		.digest("base64url");
 
+function turnstileConfig() {
+	const siteKey = process.env.START_TURNSTILE_SITE_KEY;
+	const secret = process.env.START_TURNSTILE_SECRET_KEY;
+	return siteKey && secret ? { siteKey, secret } : undefined;
+}
+
 export function issueContactToken() {
 	setResponseHeader("Cache-Control", "private, no-store");
 	const config = mailConfig();
-	if (!config) return { available: false as const, token: "" };
+	if (!config)
+		return { available: false as const, token: "", challengeSiteKey: "" };
 	const issuedAt = String(Date.now());
 	return {
 		available: true as const,
 		token: `${issuedAt}.${sign(config.password, issuedAt)}`,
+		challengeSiteKey: turnstileConfig()?.siteKey ?? "",
 	};
+}
+
+export async function verifyChallenge(
+	response: string,
+	secret: string,
+	remoteip: string | undefined,
+	post: typeof fetch = fetch,
+) {
+	if (!response) return false;
+	const body = new URLSearchParams({ secret, response });
+	if (remoteip) body.set("remoteip", remoteip);
+	try {
+		const reply = await post(
+			"https://challenges.cloudflare.com/turnstile/v0/siteverify",
+			{ method: "POST", body, signal: AbortSignal.timeout(5_000) },
+		);
+		const outcome = (await reply.json()) as { success?: unknown };
+		return outcome.success === true;
+	} catch {
+		return false;
+	}
 }
 
 export function tokenStatus(
@@ -110,7 +139,18 @@ export async function sendContactMessage(
 		return { ok: false, error: "expired" };
 	if (data.website || status === "early" || looksLikeSpam(data.message))
 		return { ok: true };
-	if (!perSource(clientSource(request)) || !sitewide("all"))
+	const source = clientSource(request);
+	const turnstile = turnstileConfig();
+	if (
+		turnstile &&
+		!(await verifyChallenge(
+			data.challenge,
+			turnstile.secret,
+			["direct", "unknown"].includes(source) ? undefined : source,
+		))
+	)
+		return { ok: false, error: "challenge" };
+	if (!perSource(source) || !sitewide("all"))
 		return { ok: false, error: "rate" };
 	try {
 		await nodemailer

@@ -9,6 +9,7 @@ import {
 	type PublicPageProps,
 	publicPageLinkClass,
 } from "./layout";
+import { TurnstileWidget } from "./turnstile";
 
 const fieldClass =
 	"block w-full rounded-md border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -18,7 +19,12 @@ export function ContactPage({
 	locale,
 	token,
 	available,
-}: PublicPageProps & { token: string; available: boolean }) {
+	challengeSiteKey,
+}: PublicPageProps & {
+	token: string;
+	available: boolean;
+	challengeSiteKey: string;
+}) {
 	const t = publicPageContent[locale].contact;
 	return (
 		<PublicPageLayout
@@ -26,7 +32,13 @@ export function ContactPage({
 			title={t.title}
 			intro={<p>{t.description}</p>}
 		>
-			{available && <ContactForm locale={locale} token={token} />}
+			{available && (
+				<ContactForm
+					locale={locale}
+					token={token}
+					challengeSiteKey={challengeSiteKey}
+				/>
+			)}
 			<div className="rounded-lg border border-border p-6 bg-muted sm:p-8">
 				<p className="mb-2 text-sm text-muted-foreground">
 					{available ? t["direct-label"] : t["email-label"]}
@@ -44,17 +56,28 @@ export function ContactPage({
 
 const empty = { name: "", email: "", subject: "", message: "", website: "" };
 
-function ContactForm({ locale, token }: PublicPageProps & { token: string }) {
+function ContactForm({
+	locale,
+	token,
+	challengeSiteKey,
+}: PublicPageProps & { token: string; challengeSiteKey: string }) {
 	const t = publicPageContent[locale].contact;
 	const [fields, setFields] = useState(empty);
+	const [challenge, setChallenge] = useState("");
+	const [resetKey, setResetKey] = useState(0);
 	const mutation = useMutation({
 		retry: false,
 		mutationFn: (): Promise<ContactResult> =>
-			submitContact({ data: { ...fields, token, locale } }),
+			submitContact({ data: { ...fields, token, challenge, locale } }),
+		onSettled: () => {
+			setChallenge("");
+			if (challengeSiteKey) setResetKey((key) => key + 1);
+		},
 		onSuccess: (result) => {
 			if (result.ok) setFields(empty);
 		},
 	});
+	const waitingChallenge = !!challengeSiteKey && !challenge;
 	const result = mutation.data;
 	const update =
 		(key: keyof typeof empty) => (event: { target: { value: string } }) => {
@@ -90,7 +113,7 @@ function ContactForm({ locale, token }: PublicPageProps & { token: string }) {
 			className="space-y-6 rounded-lg border border-border p-6 sm:p-8"
 			onSubmit={(event) => {
 				event.preventDefault();
-				if (!mutation.isPending) mutation.mutate();
+				if (!mutation.isPending && !waitingChallenge) mutation.mutate();
 			}}
 		>
 			<div className="grid gap-6 sm:grid-cols-2">
@@ -162,13 +185,25 @@ function ContactForm({ locale, token }: PublicPageProps & { token: string }) {
 					/>
 				</label>
 			</div>
+			{challengeSiteKey && (
+				<TurnstileWidget
+					siteKey={challengeSiteKey}
+					locale={locale}
+					resetKey={resetKey}
+					onToken={setChallenge}
+				/>
+			)}
 			<p className="text-sm text-muted-foreground">{t["form-privacy"]}</p>
 			{error && (
 				<p role="alert" className="text-red-500">
 					{error}
 				</p>
 			)}
-			<Button type="submit" size="lg" disabled={mutation.isPending}>
+			<Button
+				type="submit"
+				size="lg"
+				disabled={mutation.isPending || waitingChallenge}
+			>
 				{mutation.isPending ? t["form-pending"] : t["form-submit"]}
 			</Button>
 		</form>

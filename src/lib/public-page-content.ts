@@ -53,6 +53,7 @@ export const publicPageContent = {
 			"form-again": "Envoyer un autre message",
 			"form-invalid": "Vérifiez les champs du formulaire.",
 			"form-expired": "La page a expiré. Rechargez-la puis réessayez.",
+			"form-challenge": "La vérification anti-robot a échoué. Réessayez.",
 			"form-rate": "Trop d'envois récents. Réessayez dans quelques minutes.",
 			"form-unavailable":
 				"L'envoi est indisponible pour le moment. Écrivez-nous directement par email.",
@@ -115,6 +116,7 @@ export const publicPageContent = {
 			"form-again": "Send another message",
 			"form-invalid": "Please check the form fields.",
 			"form-expired": "This page has expired. Reload it and try again.",
+			"form-challenge": "The anti-bot check failed. Please try again.",
 			"form-rate": "Too many recent messages. Try again in a few minutes.",
 			"form-unavailable":
 				"Sending is unavailable right now. Please email us directly.",

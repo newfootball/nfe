@@ -23,10 +23,15 @@ export const Route = createFileRoute("/contact")({
 	component: Page,
 });
 function Page() {
-	const { locale, token, available } = Route.useLoaderData();
+	const { locale, token, available, challengeSiteKey } = Route.useLoaderData();
 	return (
 		<main>
-			<ContactPage locale={locale} token={token} available={available} />
+			<ContactPage
+				locale={locale}
+				token={token}
+				available={available}
+				challengeSiteKey={challengeSiteKey}
+			/>
 		</main>
 	);
 }

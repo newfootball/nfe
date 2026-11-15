@@ -57,6 +57,8 @@ export const optionalRuntimeEnv = [
 	"START_CONTACT_SMTP_USER",
 	"START_CONTACT_SMTP_PASSWORD",
 	"START_CONTACT_TO",
+	"START_TURNSTILE_SITE_KEY",
+	"START_TURNSTILE_SECRET_KEY",
 ] as const;
 
 /** Local/synthetic switches that must never be set on a production process. */
@@ -80,6 +82,7 @@ export const clientForbiddenEnvNames: readonly string[] = [
 	"START_CONTACT_SMTP_USER",
 	"START_CONTACT_SMTP_PASSWORD",
 	"START_CONTACT_TO",
+	"START_TURNSTILE_SECRET_KEY",
 ];
 
 export type RuntimeConfig = {

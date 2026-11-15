@@ -35,6 +35,7 @@ test("contact input rejects header injection and unknown fields", () => {
 		message: "Bonjour, une question sur mon profil.",
 		website: "",
 		token: "t",
+		challenge: "",
 		locale: "fr",
 	};
 	expect(contactInput(valid).valid).toBe(true);
@@ -62,4 +63,22 @@ test("window limit caps each key until the window resets", () => {
 	]);
 	clock = 1_000;
 	expect(allow("ip")).toBe(true);
+});
+
+test("turnstile verification passes only on a Cloudflare success", async () => {
+	const { verifyChallenge } = await import("../src/lib/contact.server");
+	const calls: URLSearchParams[] = [];
+	const reply = (success: boolean) =>
+		(async (_url: unknown, init?: RequestInit) => {
+			calls.push(init?.body as URLSearchParams);
+			return Response.json({ success });
+		}) as unknown as typeof fetch;
+	expect(await verifyChallenge("t", "s", "1.2.3.4", reply(true))).toBe(true);
+	expect(calls[0]?.get("remoteip")).toBe("1.2.3.4");
+	expect(await verifyChallenge("t", "s", undefined, reply(false))).toBe(false);
+	expect(await verifyChallenge("", "s", undefined, reply(true))).toBe(false);
+	const broken = (async () => {
+		throw new Error("down");
+	}) as unknown as typeof fetch;
+	expect(await verifyChallenge("t", "s", undefined, broken)).toBe(false);
 });
