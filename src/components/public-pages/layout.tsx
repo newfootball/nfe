@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+import { legalLinks, legalUi } from "../../lib/legal";
 import type { PublicPageLocale } from "../../lib/public-page-content";
 import { cn } from "../../lib/utils";
 import { PageContainer } from "../page-container";
+import { ReplayConsentLink } from "../replay-consent";
 
 export type PublicPageProps = { locale: PublicPageLocale };
 
@@ -46,7 +48,30 @@ export function PublicPageLayout({
 			>
 				{children}
 			</div>
+			<LegalFooter locale={locale} />
 		</PageContainer>
+	);
+}
+
+export function LegalFooter({ locale }: PublicPageProps) {
+	return (
+		<nav
+			aria-label={legalUi[locale].legal}
+			className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border mt-16 pt-6 text-sm text-muted-foreground"
+		>
+			<a href={`/${locale}`} className={publicPageLinkClass}>
+				{legalUi[locale].home}
+			</a>
+			{legalLinks[locale].map((link) => (
+				<a key={link.path} href={link.path} className={publicPageLinkClass}>
+					{link.label}
+				</a>
+			))}
+			<ReplayConsentLink
+				locale={locale}
+				className={`${publicPageLinkClass} text-left`}
+			/>
+		</nav>
 	);
 }
 

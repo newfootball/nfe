@@ -9,11 +9,13 @@ import { Icon } from "../components/home/icon";
 import { Jersey } from "../components/home/jersey";
 import { NotificationBell } from "../components/notification-bell";
 import { PageContainer } from "../components/page-container";
+import { ReplayConsentLink } from "../components/replay-consent";
 import { buttonVariants } from "../components/ui/button";
 import { authMessages } from "../lib/auth-messages";
 import { publicEnv } from "../lib/env-public";
 import { badgeOptions } from "../lib/home";
 import { homeMessages } from "../lib/home-messages";
+import { legalLinks } from "../lib/legal";
 import { type Locale, messages } from "../lib/messages";
 import { cn } from "../lib/utils";
 import { ThemeToggle } from "./__root";
@@ -195,6 +197,12 @@ function Layout() {
 						{locale === "fr" ? "English" : "Français"}
 					</Link>
 					<ThemeToggle label={t.theme} className={navLink} />
+					{legalLinks[locale].map((link) => (
+						<a key={link.path} href={link.path} className={navLink}>
+							{link.label}
+						</a>
+					))}
+					<ReplayConsentLink locale={locale} className={navLink} />
 				</nav>
 			</PageContainer>
 			<BottomBar locale={locale} />

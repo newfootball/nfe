@@ -43,6 +43,14 @@ mock.module("../src/lib/media-upload.server", () => ({
 			throw new Error("foreign");
 		return { Bucket: a.bucket, Key: a.objectKey };
 	},
+	...Object.fromEntries(
+		["allocate", "resume", "signPart", "finalize", "cancel"].map((name) => [
+			name,
+			() => {
+				throw new Error(`${name} is not mocked`);
+			},
+		]),
+	),
 }));
 mock.module("../src/lib/media-storage.server", () => ({
 	storage: () => ({
