@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PlaceIdSchema } from "./geo-contract";
 
 export const FeedIdSchema = z
 	.string()
@@ -18,6 +19,7 @@ export const FeedRequestSchema = z.strictObject({
 export const ExploreRequestSchema = z.strictObject({
 	q: SearchTextSchema.default(""),
 	tab: z.enum(["top", "users", "posts"]).default("top"),
+	city: PlaceIdSchema.optional(),
 });
 export const DetailRequestSchema = z.strictObject({ id: FeedIdSchema });
 export type FeedRequest = z.infer<typeof FeedRequestSchema>;

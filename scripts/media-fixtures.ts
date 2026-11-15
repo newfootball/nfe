@@ -64,6 +64,7 @@ export async function fixtureSetup() {
 	await provision(db, databaseId);
 	await provisionProfileV2(db, databaseId);
 	await (await import(`${schema}/home-v1.mts`)).provisionHomeV1(db, databaseId);
+	await (await import(`${schema}/geo-v1.mts`)).provisionGeoV1(db, databaseId);
 	await provisionMediaV3(db, databaseId);
 	await provisionMediaV3(db, databaseId);
 	const actors = [],

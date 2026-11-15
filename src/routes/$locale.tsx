@@ -58,6 +58,15 @@ function ViewerJersey({ locale }: { locale: Locale }) {
 		</Link>
 	);
 }
+function ScoutLink({ locale }: { locale: Locale }) {
+	const badge = useQuery(badgeOptions).data;
+	if (!badge?.scout) return null;
+	return (
+		<Link to="/$locale/scouting" params={{ locale }} className={topLink}>
+			{homeMessages[locale].scouting}
+		</Link>
+	);
+}
 const tab =
 	"flex w-[62px] flex-col items-center gap-1 text-[10px] tracking-[0.01em] text-muted-foreground/70 data-[status=active]:font-medium data-[status=active]:text-foreground";
 function BottomBar({ locale }: { locale: Locale }) {
@@ -149,6 +158,7 @@ function Layout() {
 						>
 							{h.messages}
 						</Link>
+						<ScoutLink locale={locale} />
 					</nav>
 					<div className="flex items-center gap-4 ml-auto">
 						<Link

@@ -196,6 +196,39 @@ Behaviour to know:
 - Rollback to an image that reads the file registry needs `START_OAUTH_REGISTRY_PATH`
   and the file back; accounts created or linked meanwhile are not in that file.
 
+## Geolocated cities (autocomplete, scouting)
+
+Profiles store a geolocated city (`cityId` = OSM id, `cityCountry`, `cityLocation` point
+`[lon, lat]`) next to the free-text `localisation`. City suggestions come from Photon
+(OpenStreetMap) through a server proxy only: the browser never calls it. The proxy caches
+answers 24 h and caps itself at 20 upstream calls per 10 s. Optional `START_PHOTON_URL`
+points to a self-hosted Photon (https only); default `https://photon.komoot.io`.
+
+Operator steps, **before** deploying an image that contains this change:
+
+1. Apply the additive `geo-v1` schema with a temporary key (`tables.read`, `tables.write`,
+   `columns.read`, `columns.write`, `indexes.read`, `indexes.write`, `rows.read`,
+   `rows.write`); it requires the `home-v1` marker and is idempotent:
+
+   ```sh
+   export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+   NFE_GEO_SCHEMA_KEY=<temporary key> bun run geo:backfill provision
+   ```
+
+2. Geocode existing cities once (key with `rows.read`, `rows.write`). Only counts are
+   printed; Photon is called about once per second per distinct city text:
+
+   ```sh
+   NFE_GEO_BACKFILL_KEY=<temporary key> bun run geo:backfill run          # dry run
+   NFE_GEO_BACKFILL_KEY=<temporary key> bun run geo:backfill run --apply
+   ```
+
+   `localisation` is never changed. Unresolved profiles keep their text and the profile
+   form asks them to pick the city from the list. Re-running is safe. Delete the keys.
+
+The `/scouting` page (city + radius + position) is reserved to RECRUITER and CLUB
+profiles and admins; the server checks it on every request.
+
 ## Promotion and rollback
 
 - Promotion: Coolify builds the image from the chosen commit; the artefact tested in CI (`start-image` job) is the same Dockerfile and context. Deploy from a release tag to keep the mapping commit ↔ image explicit.

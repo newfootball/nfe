@@ -18,6 +18,7 @@ import {
 	mutation,
 	privateResponse,
 } from "./auth-context.server";
+import type { Place } from "./geo-contract";
 import { publicProfile } from "./profile-contract";
 import type {
 	Onboarding,
@@ -112,6 +113,7 @@ export function readOwnProfile() {
 			isAdmin: viewer.role === "admin",
 			initialized: !!profile && !!privateRow,
 			profile: profile ? publicProfile(profile) : null,
+			place: profile ? storedPlace(profile) : null,
 			identity: profile
 				? {
 						jerseyNumber: (profile.jerseyNumber ?? null) as number | null,
@@ -129,6 +131,31 @@ export function readOwnProfile() {
 				: null,
 		};
 	});
+}
+function geoPatch(place: Place | null) {
+	return {
+		cityId: place?.id ?? null,
+		cityCountry: place?.country ?? null,
+		cityLocation: place ? [place.lon, place.lat] : null,
+	};
+}
+export function storedPlace(row: Record<string, unknown>): Place | null {
+	const point = row.cityLocation;
+	if (
+		typeof row.cityId !== "string" ||
+		typeof row.localisation !== "string" ||
+		!Array.isArray(point) ||
+		typeof point[0] !== "number" ||
+		typeof point[1] !== "number"
+	)
+		return null;
+	return {
+		id: row.cityId,
+		label: row.localisation,
+		lon: point[0],
+		lat: point[1],
+		country: typeof row.cityCountry === "string" ? row.cityCountry : null,
+	};
 }
 export type OwnProfile = Extract<
 	Awaited<ReturnType<typeof readOwnProfile>>,
@@ -203,7 +230,8 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 			name: data.name,
 			nameFolded: data.name.normalize("NFC").toLocaleLowerCase("fr"),
 			biography: data.biography,
-			localisation: data.city,
+			localisation: data.place?.label ?? data.city,
+			...geoPatch(data.place),
 			userType: data.userType,
 			isOnboarded: true,
 			updatedAt: new Date().toISOString(),
@@ -305,6 +333,11 @@ export function editProfile(input: Validated<ProfileEdit>) {
 				nameFolded: v.name.normalize("NFC").toLocaleLowerCase("fr"),
 				biography: v.biography,
 				localisation: v.localisation,
+				...(v.place !== undefined
+					? geoPatch(v.place)
+					: v.localisation !== p.localisation
+						? geoPatch(null)
+						: {}),
 				position: v.position,
 				foot: v.foot,
 				...(await identityPatch(v)),
