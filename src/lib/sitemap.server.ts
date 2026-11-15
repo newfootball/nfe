@@ -7,6 +7,7 @@ import {
 	DIRECTORY_TYPES,
 } from "./directory-input";
 import { publicReadConnection } from "./feed.server";
+import { glossaryTermIds } from "./legal";
 import { isIndexable } from "./seo";
 export function escapeXml(value: string) {
 	return value.replace(
@@ -123,6 +124,7 @@ export async function sitemapResponse(request: Request) {
 				"/privacy",
 				"/cookies",
 				"/glossary",
+				...glossaryTermIds("fr").map((id) => `/glossary/${id}`),
 				"/site-map",
 				...DIRECTORY_TYPES.map((v) => `/${v}`),
 				...DIRECTORY_POSITIONS.map((v) => `/players/${v}`),

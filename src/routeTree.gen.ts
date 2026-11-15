@@ -57,6 +57,7 @@ import { Route as LocalePublishRouteImport } from './routes/$locale.publish'
 import { Route as LocaleRecoveryRouteImport } from './routes/$locale.recovery'
 import { Route as LocaleSignInRouteImport } from './routes/$locale.sign-in'
 import { Route as AdminSplatRouteImport } from './routes/admin_.$'
+import { Route as GlossaryTermRouteImport } from './routes/glossary_.$term'
 import { Route as InternalConsumeRouteImport } from './routes/internal.consume'
 import { Route as MediaIdRouteImport } from './routes/media.$id'
 import { Route as MessagesIdRouteImport } from './routes/messages_.$id'
@@ -327,6 +328,11 @@ const AdminSplatRoute = AdminSplatRouteImport.update({
   path: '/admin/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GlossaryTermRoute = GlossaryTermRouteImport.update({
+  id: '/glossary_/$term',
+  path: '/glossary/$term',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InternalConsumeRoute = InternalConsumeRouteImport.update({
   id: '/internal/consume',
   path: '/internal/consume',
@@ -522,6 +528,7 @@ export interface FileRoutesByFullPath {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin/$': typeof AdminSplatRoute
+  '/glossary/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
   '/messages/$id': typeof MessagesIdRoute
@@ -600,6 +607,7 @@ export interface FileRoutesByTo {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin/$': typeof AdminSplatRoute
+  '/glossary/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
   '/messages/$id': typeof MessagesIdRoute
@@ -680,6 +688,7 @@ export interface FileRoutesById {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin_/$': typeof AdminSplatRoute
+  '/glossary_/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
   '/messages_/$id': typeof MessagesIdRoute
@@ -761,6 +770,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/sign-in'
     | '/admin/$'
+    | '/glossary/$term'
     | '/internal/consume'
     | '/media/$id'
     | '/messages/$id'
@@ -839,6 +849,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/sign-in'
     | '/admin/$'
+    | '/glossary/$term'
     | '/internal/consume'
     | '/media/$id'
     | '/messages/$id'
@@ -918,6 +929,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/sign-in'
     | '/admin_/$'
+    | '/glossary_/$term'
     | '/internal/consume'
     | '/media/$id'
     | '/messages_/$id'
@@ -986,6 +998,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AdminSplatRoute: typeof AdminSplatRoute
+  GlossaryTermRoute: typeof GlossaryTermRoute
   InternalConsumeRoute: typeof InternalConsumeRoute
   MediaIdRoute: typeof MediaIdRoute
   MessagesIdRoute: typeof MessagesIdRoute
@@ -1344,6 +1357,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/glossary_/$term': {
+      id: '/glossary_/$term'
+      path: '/glossary/$term'
+      fullPath: '/glossary/$term'
+      preLoaderRoute: typeof GlossaryTermRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/internal/consume': {
       id: '/internal/consume'
       path: '/internal/consume'
@@ -1652,6 +1672,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AdminSplatRoute: AdminSplatRoute,
+  GlossaryTermRoute: GlossaryTermRoute,
   InternalConsumeRoute: InternalConsumeRoute,
   MediaIdRoute: MediaIdRoute,
   MessagesIdRoute: MessagesIdRoute,
