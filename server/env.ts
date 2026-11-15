@@ -52,6 +52,11 @@ export const optionalRuntimeEnv = [
 	"START_MEDIA_READ_TTL_SECONDS",
 	"START_MEDIA_MAX_DURATION",
 	"START_MEDIA_PROCESS_TIMEOUT_MS",
+	"START_CONTACT_SMTP_HOST",
+	"START_CONTACT_SMTP_PORT",
+	"START_CONTACT_SMTP_USER",
+	"START_CONTACT_SMTP_PASSWORD",
+	"START_CONTACT_TO",
 ] as const;
 
 /** Local/synthetic switches that must never be set on a production process. */
@@ -72,6 +77,9 @@ export const clientForbiddenEnvNames: readonly string[] = [
 	"START_RECOVERY_INVALIDATION_CONFIRMED",
 	"START_TRUST_PROXY",
 	"START_INTERNAL_CONSUMER_TOKEN",
+	"START_CONTACT_SMTP_USER",
+	"START_CONTACT_SMTP_PASSWORD",
+	"START_CONTACT_TO",
 ];
 
 export type RuntimeConfig = {
