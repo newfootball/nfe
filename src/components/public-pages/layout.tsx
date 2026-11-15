@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { publicEnv } from "../../lib/env-public";
+import { legalUi } from "../../lib/legal";
 import type { PublicPageLocale } from "../../lib/public-page-content";
 import { cn } from "../../lib/utils";
 import { PageContainer } from "../page-container";
@@ -24,10 +26,11 @@ export function PublicPageLayout({
 }) {
 	return (
 		<>
+			<PublicSiteBar locale={locale} />
 			<PageContainer
 				as="article"
 				lang={locale}
-				className="py-12 text-foreground sm:py-20"
+				className="py-12 text-foreground sm:py-16"
 			>
 				<header className="border-b border-border mb-10 pb-8 sm:mb-12">
 					<div aria-hidden="true" className="h-1 w-12 mb-6 bg-primary" />
@@ -51,6 +54,29 @@ export function PublicPageLayout({
 			</PageContainer>
 			<SiteFooter locale={locale} />
 		</>
+	);
+}
+
+export function PublicSiteBar({ locale }: PublicPageProps) {
+	return (
+		<div className="border-b border-hair bg-background/95">
+			<PageContainer className="flex items-center h-13">
+				<a
+					href={`/${locale}`}
+					aria-label={`${publicEnv.VITE_APP_NAME} — ${legalUi[locale].home}`}
+					className="flex items-center gap-2.5 rounded-sm font-display font-semibold tracking-[0.12em] uppercase text-[21px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					<img
+						src="/logo-mark.png"
+						alt=""
+						width={36}
+						height={36}
+						className="size-9 rounded-full bg-background ring-1 ring-hair"
+					/>
+					NFE
+				</a>
+			</PageContainer>
+		</div>
 	);
 }
 
