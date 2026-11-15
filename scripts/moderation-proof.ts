@@ -20,6 +20,7 @@ const env = {
 	START_APPWRITE_MEDIA_WRITER_KEY: c.writerKey,
 	START_APPWRITE_FEED_READER_KEY: c.readerKey,
 	START_APPWRITE_DATABASE: databaseId,
+	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: c.lifecycleKey,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 	// Synthetic signer only; never used to contact Backblaze or create an object.
 	B2_APPLICATION_KEY_ID: "synthetic-no-b2-access",
@@ -37,6 +38,7 @@ const secrets = [
 	c.writerKey,
 	c.sessionKey,
 	c.readerKey,
+	c.lifecycleKey,
 	...fixture.actors.flatMap((a: { secret: string; password: string }) => [
 		a.secret,
 		a.password,

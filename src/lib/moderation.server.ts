@@ -20,12 +20,14 @@ import {
 import type {
 	AdminDashboard,
 	AdminPage,
+	AdminPostDTO,
 	ReportDTO,
 } from "./moderation-contract";
 import { spamScore } from "./moderation-contract";
 import type {
 	AdminPageInput,
 	DecisionInput,
+	PostDecisionInput,
 	ReportInput,
 } from "./moderation-input";
 import { moderationTransaction, sameRevision } from "./moderation-transaction";
@@ -194,12 +196,24 @@ export function dashboard() {
 					total: true,
 				})
 			).total;
-		const [users, posts, pending] = await Promise.all([
-			count("profiles"),
-			count("posts"),
-			count("signals", [Query.equal("status", "PENDING")]),
-		]);
-		return { viewerId: viewer.id, users, posts, pending };
+		const [users, onboarded, posts, published, rejected, pending] =
+			await Promise.all([
+				count("profiles"),
+				count("profiles", [Query.equal("isOnboarded", true)]),
+				count("posts"),
+				count("posts", [Query.equal("status", "PUBLISHED")]),
+				count("posts", [Query.equal("status", "REJECTED")]),
+				count("signals", [Query.equal("status", "PENDING")]),
+			]);
+		return {
+			viewerId: viewer.id,
+			users,
+			onboarded,
+			posts,
+			published,
+			rejected,
+			pending,
+		};
 	});
 }
 export function listAdmin(input: Validated<AdminPageInput>) {
@@ -208,7 +222,8 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 		if (!input.valid) throw new AuthFailure("invalid");
 		const { kind, q, status, cursor } = input.data,
 			c = connection(),
-			tableId = kind === "users" ? "profiles" : "signals";
+			tableId =
+				kind === "users" ? "profiles" : kind === "posts" ? "posts" : "signals";
 		const queries = [
 			Query.orderDesc("createdAt"),
 			Query.orderDesc("$id"),
@@ -229,6 +244,20 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 					"details",
 					"status",
 					"createdAt",
+				]),
+			);
+		} else if (kind === "posts") {
+			queries.push(Query.equal("status", status));
+			if (q) queries.push(Query.equal("$id", q));
+			queries.push(
+				Query.select([
+					"$id",
+					"$updatedAt",
+					"title",
+					"userId",
+					"status",
+					"createdAt",
+					"publishedAt",
 				]),
 			);
 		} else {
@@ -281,9 +310,41 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 						}),
 					)
 				: [];
+		let posts: AdminPostDTO[] = [];
+		if (kind === "posts" && rows.length) {
+			const scores = await c.db.listRows({
+				databaseId: c.databaseId,
+				tableId: "post_private",
+				queries: [
+					Query.equal(
+						"$id",
+						rows.map((p) => p.$id),
+					),
+					Query.limit(rows.length),
+				],
+				total: false,
+			});
+			const score = new Map(
+				scores.rows.map((r) => [r.$id, r.spamScore as string | null]),
+			);
+			posts = rows.map((p) => {
+				const s = score.get(p.$id);
+				return {
+					id: p.$id,
+					title: String(p.title),
+					userId: String(p.userId),
+					status: p.status,
+					createdAt: String(p.createdAt),
+					publishedAt: typeof p.publishedAt === "string" ? p.publishedAt : null,
+					spamScore: s === "SUSPECT" || s === "SPAM" ? s : "NONE",
+					version: p.$updatedAt,
+				};
+			});
+		}
 		return {
 			viewerId: viewer.id,
 			reports,
+			posts,
 			users:
 				kind === "users"
 					? rows.map((p) => ({
@@ -350,5 +411,37 @@ export function decideReport(input: Validated<DecisionInput>) {
 				});
 		});
 		return { postId, signalId, operation };
+	});
+}
+export function decidePost(input: Validated<PostDecisionInput>) {
+	return boundary(async () => {
+		mutation();
+		const adminViewer = await admin();
+		if (!input.valid) throw new AuthFailure("invalid");
+		const { postId, operation, postVersion } = input.data;
+		const p = await get("posts", postId);
+		const from = operation === "reject" ? "PUBLISHED" : "REJECTED";
+		if (p.status !== from || p.$updatedAt !== postVersion)
+			throw new AuthFailure("forbidden");
+		if (operation === "restore") {
+			const owner = await get("profiles", String(p.userId));
+			if (!owner.isOnboarded) throw new AuthFailure("forbidden");
+		}
+		await atomic(async (db, databaseId, transactionId) => {
+			await fenceAccounts(transactionId, [adminViewer.id, String(p.userId)]);
+			await anchor(db, databaseId, transactionId, p);
+			await db.updateRow({
+				databaseId,
+				tableId: "posts",
+				rowId: postId,
+				transactionId,
+				data: { status: operation === "reject" ? "REJECTED" : "PUBLISHED" },
+				permissions:
+					operation === "reject"
+						? [...adminACL, Permission.read(Role.user(String(p.userId)))]
+						: [Permission.read(Role.any())],
+			});
+		});
+		return { postId, operation };
 	});
 }

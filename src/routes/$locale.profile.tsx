@@ -66,6 +66,23 @@ function Page() {
 							<Chevron />
 						</Link>
 					</li>
+					{own.isAdmin && (
+						<li>
+							<Link
+								to="/$locale/admin"
+								params={{ locale }}
+								search={{
+									kind: "reports",
+									q: "",
+									status: "PENDING",
+									cursor: null,
+								}}
+							>
+								{t.admin}
+								<Chevron />
+							</Link>
+						</li>
+					)}
 				</SettingsLinks>
 			</nav>
 		</section>
