@@ -1,5 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	stripSearchParams,
+} from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import {
@@ -22,10 +26,16 @@ import { publicHead, siteSeo } from "../lib/seo";
 export const ExploreSearchSchema = z.object({
 	q: SearchTextSchema.catch("").default(""),
 	tab: z.enum(["top", "users", "posts"]).catch("top").default("top"),
-	sort: z.enum(exploreSorts).optional().catch(undefined),
+	sort: z.enum(exploreSorts).catch("for-you").default("for-you"),
 });
+export const exploreSearchDefaults = {
+	q: "",
+	tab: "top",
+	sort: "for-you",
+} as const;
 export const Route = createFileRoute("/$locale/explore")({
-	validateSearch: (value) => ExploreSearchSchema.parse(value),
+	validateSearch: ExploreSearchSchema,
+	search: { middlewares: [stripSearchParams(exploreSearchDefaults)] },
 	loaderDeps: ({ search }) => ({ q: search.q, tab: search.tab }),
 	loader: async ({ context, deps }) => {
 		const [seo] = await Promise.all([
@@ -74,7 +84,7 @@ function Page() {
 		empty = data && !data.users.length && !data.posts.length,
 		mixed =
 			search.tab === "top" && data
-				? mixExplore(data.users, data.posts, search.sort ?? "for-you", now)
+				? mixExplore(data.users, data.posts, search.sort, now)
 				: null;
 	return (
 		<div className="rise -mx-6 sm:max-w-xl sm:mx-auto">
@@ -125,14 +135,9 @@ function Page() {
 							key={sort}
 							to="/$locale/explore"
 							params={{ locale }}
-							search={{
-								...search,
-								sort: sort === "for-you" ? undefined : sort,
-							}}
+							search={{ ...search, sort }}
 							replace
-							aria-current={
-								(search.sort ?? "for-you") === sort ? "true" : undefined
-							}
+							aria-current={search.sort === sort ? "true" : undefined}
 							className="text-[12.5px] text-muted-foreground transition-colors hover:text-foreground aria-[current=true]:text-foreground aria-[current=true]:font-semibold"
 						>
 							{t.sorts[sort]}
