@@ -7,25 +7,38 @@ import {
 } from "@tanstack/react-router";
 import { useState } from "react";
 import { AccountDeletionRecovery } from "../components/account-deletion-form";
+import {
+	AdminStats,
+	AdminTabs,
+	PostRow,
+	ReportRow,
+	StatusFilter,
+	UserRow,
+} from "../components/admin/admin-panels";
+import { fieldClass, SettingsHeader } from "../components/settings";
 import { Button } from "../components/ui/button";
 import {
 	getAdminPage,
 	getModerationDashboard,
+	moderatePost,
 	moderateReport,
 } from "../lib/moderation";
 import {
-	type AdminPageInput,
-	AdminPageSchema,
+	type AdminViewInput,
+	AdminViewSchema,
 	type DecisionInput,
+	POST_STATUSES,
+	type PostDecisionInput,
+	SIGNAL_STATUSES,
 } from "../lib/moderation-input";
 import { moderationMessages } from "../lib/moderation-messages";
 import { updateUserType } from "../lib/profile";
 import { USER_TYPES } from "../lib/profile-contract";
 import type { UserTypeChange } from "../lib/profile-input";
-import { profileMessages } from "../lib/profile-messages";
+
 export const Route = createFileRoute("/$locale/admin")({
-	validateSearch: (v: Record<string, unknown>): AdminPageInput =>
-		AdminPageSchema.parse({
+	validateSearch: (v: Record<string, unknown>): AdminViewInput =>
+		AdminViewSchema.parse({
 			kind: v.kind ?? "reports",
 			q: v.q ?? "",
 			status: v.status ?? "PENDING",
@@ -33,7 +46,7 @@ export const Route = createFileRoute("/$locale/admin")({
 		}),
 	search: {
 		middlewares: [
-			stripSearchParams<AdminPageInput>({
+			stripSearchParams<AdminViewInput>({
 				kind: "reports",
 				q: "",
 				status: "PENDING",
@@ -45,7 +58,9 @@ export const Route = createFileRoute("/$locale/admin")({
 	loader: async ({ deps }) => {
 		const summary = await getModerationDashboard();
 		if (!summary.ok) return { ok: false as const };
-		const page = await getAdminPage({ data: deps });
+		if (deps.kind === "accounts")
+			return { ok: true as const, summary: summary.value, page: null };
+		const page = await getAdminPage({ data: { ...deps, kind: deps.kind } });
 		return page.ok
 			? { ok: true as const, summary: summary.value, page: page.value }
 			: { ok: false as const };
@@ -55,19 +70,15 @@ export const Route = createFileRoute("/$locale/admin")({
 	headers: () => ({ "Cache-Control": "private, no-store", Vary: "Cookie" }),
 	component: Page,
 });
-function Page() {
-	const result = Route.useLoaderData(),
-		{ locale } = Route.useRouteContext(),
-		search = Route.useSearch(),
-		router = useRouter(),
-		qc = useQueryClient(),
-		t = moderationMessages[locale],
-		[q, setQ] = useState(search.q);
-	const decision = useMutation({
-		mutationFn: async (data: DecisionInput) => {
-			const r = await moderateReport({ data });
-			if (!r.ok) throw new Error(r.error);
-			return r.value;
+
+function useAdminMutation<I>(run: (data: I) => Promise<{ ok: boolean }>) {
+	const router = useRouter(),
+		qc = useQueryClient();
+	return useMutation({
+		mutationFn: async (data: I) => {
+			const r = await run(data);
+			if (!r.ok) throw new Error("Admin operation failed");
+			return r;
 		},
 		onSuccess: async () => {
 			// Cancel in-flight public reads before removing cached parents across both locales.
@@ -76,194 +87,225 @@ function Page() {
 			await router.invalidate();
 		},
 	});
-	const retype = useMutation({
-		mutationFn: async (data: UserTypeChange) => {
-			const r = await updateUserType({ data });
-			if (!r.ok) throw new Error(r.error);
-			return r.value;
-		},
-		onSuccess: async () => {
-			await qc.cancelQueries();
-			qc.clear();
-			await router.invalidate();
-		},
-	});
-	const types = profileMessages[locale].types;
+}
+
+function Page() {
+	const result = Route.useLoaderData(),
+		{ locale } = Route.useRouteContext(),
+		search = Route.useSearch(),
+		router = useRouter(),
+		t = moderationMessages[locale],
+		[q, setQ] = useState(search.q);
+	const decision = useAdminMutation((data: DecisionInput) =>
+		moderateReport({ data }),
+	);
+	const postDecision = useAdminMutation((data: PostDecisionInput) =>
+		moderatePost({ data }),
+	);
+	const retype = useAdminMutation((data: UserTypeChange) =>
+		updateUserType({ data }),
+	);
 	if (!result.ok)
 		return (
-			<section>
-				<h1>{t.admin}</h1>
+			<section className="max-w-4xl mx-auto space-y-6">
+				<SettingsHeader eyebrow={t.eyebrow} title={t.admin} />
 				<p role="alert">{t.denied}</p>
-				<Link to="/$locale/feed" params={{ locale }}>
+				<Link
+					to="/$locale/feed"
+					params={{ locale }}
+					className="text-[14px] underline-offset-2 hover:underline"
+				>
 					{t.back}
 				</Link>
 			</section>
 		);
 	const { summary, page } = result;
+	const failed = decision.isError || postDecision.isError || retype.isError;
+	const busy = decision.isPending || postDecision.isPending || retype.isPending;
+	const empty =
+		page && !page.users.length && !page.reports.length && !page.posts.length;
 	return (
-		<section className="space-y-6">
-			<h1 className="text-2xl font-semibold">{t.admin}</h1>
-			<p>
-				{t.users}: {summary.users} · {t.posts}: {summary.posts} · {t.pending}:{" "}
-				{summary.pending}
-			</p>
-			<nav className="flex flex-wrap gap-4">
-				<Link to="/$locale/feed" params={{ locale }}>
-					{t.back}
-				</Link>
-				{(["users", "reports"] as const).map((kind) => (
+		<section className="max-w-4xl mx-auto space-y-6">
+			<SettingsHeader eyebrow={t.eyebrow} title={t.admin}>
+				<div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
 					<Link
-						key={kind}
-						to="/$locale/admin"
+						to="/$locale/feed"
 						params={{ locale }}
-						search={{ kind, q: "", status: "PENDING", cursor: null }}
+						className="hover:text-foreground"
 					>
-						{t[kind]}
+						{t.back}
 					</Link>
-				))}
-				<Link
-					to="/$locale/admin"
-					params={{ locale: locale === "fr" ? "en" : "fr" }}
-					search={search}
-				>
-					{locale === "fr" ? "English" : "Français"}
-				</Link>
-			</nav>
-			<form
-				className="flex flex-wrap gap-3"
-				onSubmit={(e) => {
-					e.preventDefault();
-					void router.navigate({
-						to: "/$locale/admin",
-						params: { locale },
-						search: { ...search, q, cursor: null },
-					});
-				}}
-			>
-				<label>
-					{search.kind === "users" ? t.userSearch : t.reportSearch}
-					<input
-						className="rounded border ml-2 p-2 bg-background"
-						value={q}
-						maxLength={search.kind === "reports" ? 36 : 128}
-						onChange={(e) => setQ(e.target.value)}
-					/>
-				</label>
-				<Button type="submit">{t.search}</Button>
-			</form>
-			{search.kind === "reports" && (
-				<nav className="flex gap-4">
-					{(["PENDING", "REVIEWED", "DISMISSED"] as const).map((status) => (
-						<Link
-							key={status}
-							to="/$locale/admin"
-							params={{ locale }}
-							search={{ ...search, status, cursor: null }}
+					<Link
+						to="/$locale/admin"
+						params={{ locale: locale === "fr" ? "en" : "fr" }}
+						search={search}
+						className="hover:text-foreground"
+					>
+						{locale === "fr" ? "English" : "Français"}
+					</Link>
+				</div>
+			</SettingsHeader>
+			<AdminStats summary={summary} locale={locale} t={t} />
+			<AdminTabs locale={locale} current={search.kind} t={t} />
+			{search.kind === "accounts" ? (
+				<div className="space-y-4">
+					<p className="text-[14px] text-muted-foreground">{t.accountsIntro}</p>
+					<AccountDeletionRecovery locale={locale} />
+				</div>
+			) : (
+				<>
+					<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+						{search.kind === "reports" && (
+							<StatusFilter
+								locale={locale}
+								search={search}
+								statuses={SIGNAL_STATUSES}
+								label={(s) =>
+									s === "PENDING"
+										? t.pending
+										: s === "REVIEWED"
+											? t.reviewed
+											: t.dismissed
+								}
+							/>
+						)}
+						{search.kind === "posts" && (
+							<StatusFilter
+								locale={locale}
+								search={search}
+								statuses={POST_STATUSES}
+								label={(s) => t.postStatuses[s]}
+							/>
+						)}
+						<form
+							key={search.kind}
+							className="flex items-end gap-2 sm:ml-auto"
+							onSubmit={(e) => {
+								e.preventDefault();
+								void router.navigate({
+									to: "/$locale/admin",
+									params: { locale },
+									search: { ...search, q, cursor: null },
+								});
+							}}
 						>
-							{status === "PENDING"
-								? t.pending
-								: status === "REVIEWED"
-									? t.reviewed
-									: t.dismissed}
-						</Link>
-					))}
-				</nav>
-			)}
-			<AccountDeletionRecovery locale={locale} />
-			{retype.isError && <p role="alert">{t.error}</p>}
-			{decision.isError && (
-				<p role="alert">
-					{t.error}
-					<Button onClick={() => router.invalidate()}>{t.search}</Button>
-				</p>
-			)}
-			{page.users.map((u) => (
-				<article key={u.id} className="rounded border p-4">
-					<p>{u.name ?? u.id}</p>
-					<p>{u.id}</p>
-					{u.isOnboarded ? (
-						<label className="mt-2 flex items-center gap-2 text-sm">
-							{profileMessages[locale].roleLabel}
-							<select
-								className="rounded border bg-background p-1.5"
-								value={u.userType}
-								disabled={retype.isPending}
-								onChange={(e) =>
-									retype.mutate({
-										id: u.id,
-										userType: e.target.value as UserTypeChange["userType"],
+							<label className="block text-[12px] text-muted-foreground">
+								{search.kind === "users"
+									? t.userSearch
+									: search.kind === "posts"
+										? t.postSearch
+										: t.reportSearch}
+								<input
+									className={`${fieldClass} mt-1 h-9 w-60 text-foreground`}
+									value={q}
+									maxLength={search.kind === "users" ? 128 : 36}
+									onChange={(e) => setQ(e.target.value)}
+								/>
+							</label>
+							<Button type="submit" size="sm" variant="outline">
+								{t.search}
+							</Button>
+						</form>
+					</div>
+					{failed && (
+						<p
+							role="alert"
+							className="flex flex-wrap items-center gap-3 text-[14px]"
+						>
+							{t.error}
+							<Button
+								size="sm"
+								variant="outline"
+								onClick={() => router.invalidate()}
+							>
+								{t.search}
+							</Button>
+						</p>
+					)}
+					<div className="border-t border-hair">
+						{page?.reports.map((r) => (
+							<ReportRow
+								key={r.id}
+								r={r}
+								locale={locale}
+								t={t}
+								busy={busy}
+								onDecide={(operation) =>
+									r.post &&
+									decision.mutate({
+										signalId: r.id,
+										postId: r.postId,
+										signalVersion: r.version,
+										postVersion: r.post.version,
+										operation,
 									})
 								}
+							/>
+						))}
+						{page?.posts.map((p) => (
+							<PostRow
+								key={p.id}
+								p={p}
+								locale={locale}
+								t={t}
+								busy={busy}
+								onDecide={(operation) =>
+									postDecision.mutate({
+										postId: p.id,
+										postVersion: p.version,
+										operation,
+									})
+								}
+							/>
+						))}
+						{page?.users.map((u) => (
+							<UserRow
+								key={u.id}
+								u={u}
+								locale={locale}
+								t={t}
+								busy={busy}
+								types={USER_TYPES}
+								onRetype={(userType) =>
+									retype.mutate({
+										id: u.id,
+										userType: userType as UserTypeChange["userType"],
+									})
+								}
+							/>
+						))}
+						{empty && (
+							<p className="py-10 text-center text-[14px] text-muted-foreground">
+								{t.empty}
+							</p>
+						)}
+					</div>
+					<nav className="flex justify-between gap-4 text-[13px]">
+						{search.cursor ? (
+							<Link
+								to="/$locale/admin"
+								params={{ locale }}
+								search={{ ...search, cursor: null }}
+								className="hover:text-primary"
 							>
-								{USER_TYPES.map((v) => (
-									<option key={v} value={v}>
-										{types[v]}
-									</option>
-								))}
-							</select>
-						</label>
-					) : (
-						<p className="text-sm text-muted-foreground">{u.userType}</p>
-					)}
-				</article>
-			))}
-			{page.reports.map((r) => (
-				<article key={r.id} className="space-y-3 rounded border p-4">
-					<h2>{r.post?.title ?? t.missing}</h2>
-					<p>
-						{r.postId} · {r.userId}
-					</p>
-					<p>
-						{t.reasons[r.reason]} · {r.status}
-					</p>
-					<p className="whitespace-pre-wrap">{r.details}</p>
-					<time dateTime={r.createdAt}>
-						{new Date(r.createdAt).toLocaleDateString(locale, {
-							timeZone: "UTC",
-						})}
-					</time>
-					{r.status === "PENDING" && r.post && (
-						<div className="flex flex-wrap gap-3">
-							{(["review", "dismiss", "reject"] as const).map((operation) => (
-								<Button
-									key={operation}
-									disabled={decision.isPending}
-									onClick={() =>
-										decision.mutate({
-											signalId: r.id,
-											postId: r.postId,
-											signalVersion: r.version,
-											postVersion: r.post!.version,
-											operation,
-										})
-									}
-								>
-									{t[operation]}
-								</Button>
-							))}
-						</div>
-					)}
-				</article>
-			))}
-			{!page.users.length && !page.reports.length && <p>{t.empty}</p>}
-			<nav className="flex gap-4">
-				<Link
-					to="/$locale/admin"
-					params={{ locale }}
-					search={{ ...search, cursor: null }}
-				>
-					{t.first}
-				</Link>
-				{page.nextCursor && (
-					<Link
-						to="/$locale/admin"
-						params={{ locale }}
-						search={{ ...search, cursor: page.nextCursor }}
-					>
-						{t.next}
-					</Link>
-				)}
-			</nav>
+								{t.first}
+							</Link>
+						) : (
+							<span />
+						)}
+						{page?.nextCursor && (
+							<Link
+								to="/$locale/admin"
+								params={{ locale }}
+								search={{ ...search, cursor: page.nextCursor }}
+								className="hover:text-primary"
+							>
+								{t.next}
+							</Link>
+						)}
+					</nav>
+				</>
+			)}
 		</section>
 	);
 }

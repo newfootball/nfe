@@ -109,6 +109,7 @@ export function readOwnProfile() {
 		return {
 			id: viewer.id,
 			email: user.email,
+			isAdmin: viewer.role === "admin",
 			initialized: !!profile && !!privateRow,
 			profile: profile ? publicProfile(profile) : null,
 			identity: profile

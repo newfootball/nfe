@@ -32,6 +32,14 @@ export async function fixtures() {
 	);
 	const { provisionMediaV3 } = await import(`${directory}/media-v3.mts`);
 	await provisionMediaV3(db, databaseId);
+	// Session checks require the account lifecycle anchors and their prerequisites.
+	for (const [file, name] of [
+		["messaging", "provisionMessaging"],
+		["notification-v1", "provisionNotificationV1"],
+		["lifecycle-v1", "provisionLifecycleV1"],
+		["account-lifecycle-v1", "provisionAccountLifecycleV1"],
+	] as const)
+		await (await import(`${directory}/${file}.mts`))[name](db, databaseId);
 	const file = `${state}/fixture.json`;
 	if (await Bun.file(file).exists()) {
 		const fixture = (await Bun.file(file).json()) as {

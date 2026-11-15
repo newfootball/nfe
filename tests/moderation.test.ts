@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { spamScore } from "../src/lib/moderation-contract";
 import {
 	AdminPageSchema,
+	AdminViewSchema,
 	DecisionSchema,
+	PostDecisionSchema,
 	ReportSchema,
 	SIGNAL_REASONS,
 } from "../src/lib/moderation-input";
@@ -95,6 +97,54 @@ describe("moderation boundaries", () => {
 		expect(
 			AdminPageSchema.safeParse({ kind: "users", limit: 99999 }).success,
 		).toBe(false);
+	});
+	test("binds list statuses to their kind and keeps account recovery off the list RPC", () => {
+		const page = { q: "", cursor: null };
+		expect(
+			AdminPageSchema.safeParse({ ...page, kind: "posts", status: "REJECTED" })
+				.success,
+		).toBe(true);
+		expect(
+			AdminPageSchema.safeParse({
+				...page,
+				kind: "reports",
+				status: "REJECTED",
+			}).success,
+		).toBe(false);
+		expect(
+			AdminPageSchema.safeParse({ ...page, kind: "posts", status: "REVIEWED" })
+				.success,
+		).toBe(false);
+		expect(
+			AdminPageSchema.safeParse({
+				...page,
+				kind: "accounts",
+				status: "PENDING",
+			}).success,
+		).toBe(false);
+		expect(
+			AdminViewSchema.safeParse({
+				...page,
+				kind: "accounts",
+				status: "PENDING",
+			}).success,
+		).toBe(true);
+	});
+	test("post decisions only reject or restore a known revision", () => {
+		const input = {
+			postId: "p",
+			operation: "restore" as const,
+			postVersion: version,
+		};
+		expect(PostDecisionSchema.parse(input)).toEqual(input);
+		for (const forged of [
+			{ ...input, operation: "delete" },
+			{ ...input, operation: "publish" },
+			{ postId: "p", operation: "reject" },
+			{ ...input, status: "PUBLISHED" },
+			{ ...input, postId: "../p" },
+		])
+			expect(PostDecisionSchema.safeParse(forged).success).toBe(false);
 	});
 	test("keeps the five and ten report thresholds", () => {
 		expect([0, 4, 5, 9, 10, 100].map(spamScore)).toEqual([

@@ -2,12 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import {
 	createReport,
 	dashboard,
+	decidePost,
 	decideReport,
 	listAdmin,
 } from "./moderation.server";
 import {
 	validateAdminPage,
 	validateDecision,
+	validatePostDecision,
 	validateReport,
 } from "./moderation-input";
 export const getModerationDashboard = createServerFn({ method: "GET" }).handler(
@@ -22,3 +24,6 @@ export const reportPost = createServerFn({ method: "POST" })
 export const moderateReport = createServerFn({ method: "POST" })
 	.validator(validateDecision)
 	.handler(({ data }) => decideReport(data));
+export const moderatePost = createServerFn({ method: "POST" })
+	.validator(validatePostDecision)
+	.handler(({ data }) => decidePost(data));

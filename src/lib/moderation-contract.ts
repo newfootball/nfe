@@ -1,4 +1,8 @@
-import type { SIGNAL_REASONS, SIGNAL_STATUSES } from "./moderation-input";
+import type {
+	POST_STATUSES,
+	SIGNAL_REASONS,
+	SIGNAL_STATUSES,
+} from "./moderation-input";
 export type ReportDTO = {
 	id: string;
 	postId: string;
@@ -17,16 +21,30 @@ export type AdminUserDTO = {
 	isOnboarded: boolean;
 	createdAt: string;
 };
+export type AdminPostDTO = {
+	id: string;
+	title: string;
+	userId: string;
+	status: (typeof POST_STATUSES)[number];
+	createdAt: string;
+	publishedAt: string | null;
+	spamScore: "NONE" | "SUSPECT" | "SPAM";
+	version: string;
+};
 export type AdminPage = {
 	viewerId: string;
 	reports: ReportDTO[];
+	posts: AdminPostDTO[];
 	users: AdminUserDTO[];
 	nextCursor: string | null;
 };
 export type AdminDashboard = {
 	viewerId: string;
 	users: number;
+	onboarded: number;
 	posts: number;
+	published: number;
+	rejected: number;
 	pending: number;
 };
 export const spamScore = (count: number) =>
