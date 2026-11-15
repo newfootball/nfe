@@ -27,7 +27,7 @@ let calls: string[];
 const key = asset.objectKey as string;
 mock.module("@tanstack/react-start/server-only", () => ({}));
 mock.module("../src/lib/post-lifecycle-storage.server", () => ({
-	assertSyntheticPurge: () => ({
+	purgeConfig: () => ({
 		B2_BUCKET_NAME: "bucket",
 		START_MEDIA_PREFIX: "prefix/",
 	}),

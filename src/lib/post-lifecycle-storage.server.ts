@@ -14,27 +14,14 @@ import { objectRef } from "./media-upload.server";
 import { type PurgeAsset, PurgeAssetSchema } from "./post-lifecycle-contract";
 import { eligiblePostAsset } from "./post-lifecycle-policy.server";
 
-// Local synthetic permission is explicit and separate from normal upload/read configuration.
-// A production retention policy and imported legacy reconciliation are deliberately absent.
-export function assertSyntheticPurge() {
-	const c = storageConfig();
-	if (
-		process.env.START_LIFECYCLE_SYNTHETIC_PROJECT !==
-			process.env.START_APPWRITE_PROJECT ||
-		!process.env.START_LIFECYCLE_SYNTHETIC_PROJECT ||
-		process.env.START_LIFECYCLE_SYNTHETIC_PREFIX !== c.START_MEDIA_PREFIX ||
-		!/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(
-			process.env.START_APPWRITE_ENDPOINT ?? "",
-		)
-	)
-		throw new AuthFailure("forbidden");
-	return c;
+export function purgeConfig() {
+	return storageConfig();
 }
 export async function inventoryAsset(
 	a: Models.DefaultRow,
 	assets: Models.DefaultRow[],
 ): Promise<PurgeAsset> {
-	assertSyntheticPurge();
+	purgeConfig();
 	if (
 		a.provider !== "B2" ||
 		!eligiblePostAsset(a, assets) ||
@@ -81,7 +68,7 @@ export async function deleteExactVersion(
 	asset: PurgeAsset,
 	version: PurgeAsset["versions"][number],
 ) {
-	const config = assertSyntheticPurge();
+	const config = purgeConfig();
 	if (
 		asset.bucket !== config.B2_BUCKET_NAME ||
 		!asset.objectKey.startsWith(config.START_MEDIA_PREFIX) ||
