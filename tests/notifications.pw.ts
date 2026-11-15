@@ -1102,6 +1102,9 @@ test("legacy unknown target, FR/EN distinct timezone hydration, delayed SPA A-B-
 	await page.getByRole("button", { name: "Sign out", exact: true }).click();
 	await login(a);
 	await page.locator('a[href="/en/notifications"]').click();
+	await expect(
+		page.getByRole("heading", { name: "Notifications", exact: true }),
+	).toBeVisible();
 	type RouterWindow = {
 		__TSR_ROUTER__: { options: { context: { queryClient: QueryClient } } };
 	};
@@ -1145,6 +1148,9 @@ test("legacy unknown target, FR/EN distinct timezone hydration, delayed SPA A-B-
 		await page.getByRole("button", { name: "Sign out", exact: true }).click();
 		await login(a);
 		await page.locator('a[href="/en/notifications"]').click();
+		await expect(
+			page.getByRole("heading", { name: "Notifications", exact: true }),
+		).toBeVisible();
 		expect(
 			await page.evaluate((old) => {
 				const c = (window as unknown as RouterWindow).__TSR_ROUTER__.options

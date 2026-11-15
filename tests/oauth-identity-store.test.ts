@@ -281,13 +281,19 @@ test("account deletion erases the Google identity, then its audit events", async
 		"oauth_identity_events:event-2",
 	]);
 	expect(events.op()).toMatchObject({ phase: "DELETING", step: 18 });
+	const preferences = await eraseStep(18, async (tableId) => {
+		expect(tableId).toBe("notification_preferences_v1");
+		return [{ $id: "alice" }];
+	});
+	expect(preferences.deleted).toEqual(["notification_preferences_v1:alice"]);
+	expect(preferences.op()).toMatchObject({ phase: "DELETING", step: 19 });
 	// Nothing is left to erase in this phase: posts come next.
-	const after = await eraseStep(18, async () => []);
+	const after = await eraseStep(19, async () => []);
 	expect(after.op()).toMatchObject({ phase: "POSTS", step: 0 });
 });
 
-test("deletion completes where the identity tables were never provisioned", async () => {
-	for (const step of [16, 17]) {
+test("deletion completes where the identity and preference tables were never provisioned", async () => {
+	for (const step of [16, 17, 18]) {
 		const skipped = await eraseStep(step, tableMissing);
 		expect(skipped.deleted).toEqual([]);
 		expect(skipped.op()).toMatchObject({ phase: "DELETING", step: step + 1 });

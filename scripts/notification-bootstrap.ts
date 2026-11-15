@@ -20,6 +20,7 @@ export async function bootstrap() {
 			readerKey: string;
 			notificationKey: string;
 			messagingKey: string;
+			accountKey: string;
 		};
 	let cookie = "";
 	async function consoleRequest(
@@ -121,6 +122,13 @@ export async function bootstrap() {
 			await consoleRequest("/projects/nfe-notifications/keys", {
 				keyId: "messaging-writer",
 				name: "Validated private messaging mutations",
+				scopes: ["rows.read", "rows.write"],
+			})
+		).secret,
+		accountKey: (
+			await consoleRequest("/projects/nfe-notifications/keys", {
+				keyId: "account-lifecycle",
+				name: "Account lifecycle anchor reads and fences",
 				scopes: ["rows.read", "rows.write"],
 			})
 		).secret,

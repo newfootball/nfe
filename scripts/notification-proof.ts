@@ -22,6 +22,7 @@ const env = {
 	START_APPWRITE_NOTIFICATION_WRITER_KEY: c.notificationKey,
 	START_APPWRITE_MESSAGING_WRITER_KEY: c.messagingKey,
 	START_APPWRITE_FEED_READER_KEY: c.readerKey,
+	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: c.accountKey,
 	START_APPWRITE_DATABASE: databaseId,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 	PORT: "3588",
@@ -35,6 +36,7 @@ const secrets = [
 	c.readerKey,
 	c.notificationKey,
 	c.messagingKey,
+	c.accountKey,
 	...fixture.actors.flatMap((a: { secret: string; password: string }) => [
 		a.secret,
 		a.password,
