@@ -8,6 +8,7 @@ import {
 import { Icon } from "../components/home/icon";
 import { Jersey } from "../components/home/jersey";
 import { NotificationBell } from "../components/notification-bell";
+import { PageContainer } from "../components/page-container";
 import { buttonVariants } from "../components/ui/button";
 import { authMessages } from "../lib/auth-messages";
 import { publicEnv } from "../lib/env-public";
@@ -111,7 +112,7 @@ function Layout() {
 	return (
 		<div className="min-h-screen">
 			<header className="sticky top-0 z-30 border-b border-hair bg-background/95 backdrop-blur">
-				<div className="flex items-center gap-5 h-13 max-w-4xl mx-auto px-4 sm:px-6">
+				<PageContainer className="flex items-center gap-5 h-13">
 					<Link
 						to="/$locale"
 						params={{ locale }}
@@ -166,9 +167,9 @@ function Layout() {
 						<NotificationBell locale={locale} />
 						<ViewerJersey locale={locale} />
 					</div>
-				</div>
+				</PageContainer>
 			</header>
-			<main className="max-w-4xl mx-auto px-6 pt-8 pb-28 sm:pt-12 sm:pb-8">
+			<PageContainer as="main" className="pt-8 pb-28 sm:pt-12 sm:pb-8">
 				<Outlet />
 				<nav
 					aria-label={
@@ -191,7 +192,7 @@ function Layout() {
 					</Link>
 					<ThemeToggle label={t.theme} className={navLink} />
 				</nav>
-			</main>
+			</PageContainer>
 			<BottomBar locale={locale} />
 		</div>
 	);

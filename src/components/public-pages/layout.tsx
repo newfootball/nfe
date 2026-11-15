@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import type { PublicPageLocale } from "../../lib/public-page-content";
+import { cn } from "../../lib/utils";
+import { PageContainer } from "../page-container";
 
 export type PublicPageProps = { locale: PublicPageLocale };
 
@@ -20,9 +22,10 @@ export function PublicPageLayout({
 	wide?: boolean;
 }) {
 	return (
-		<article
+		<PageContainer
+			as="article"
 			lang={locale}
-			className={`w-full mx-auto px-5 py-12 text-foreground sm:px-8 sm:py-20 ${wide ? "max-w-6xl" : "max-w-3xl"}`}
+			className="py-12 text-foreground sm:py-20"
 		>
 			<header className="border-b border-border mb-10 pb-8 sm:mb-12">
 				<div aria-hidden="true" className="h-1 w-12 mb-6 bg-primary" />
@@ -35,10 +38,15 @@ export function PublicPageLayout({
 					</div>
 				)}
 			</header>
-			<div className="space-y-10 text-base leading-relaxed sm:space-y-12">
+			<div
+				className={cn(
+					"space-y-10 text-base leading-relaxed sm:space-y-12",
+					!wide && "max-w-3xl",
+				)}
+			>
 				{children}
 			</div>
-		</article>
+		</PageContainer>
 	);
 }
 
