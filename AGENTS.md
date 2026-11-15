@@ -23,8 +23,8 @@ Smoke tests need Playwright Chromium installed from this directory with
 
 ## Boundaries
 
-- Installed: Start 1.169.4, Router 1.170.46, Query 5.105.0, Vite 8.3.5,
-  React 19.2.5, Tailwind 4.3.3. Before editing this package, read
+- Installed: Start 1.169.5, Router 1.170.46, Query 5.107.1, Vite 8.3.8,
+  React 19.3.1, Tailwind 4.3.5, TypeScript 7.0.2. Before editing this package, read
   [.agents/rules/tanstack-start.md](.agents/rules/tanstack-start.md), then follow
   the installed source/types and this package's README when examples differ.
 - Preserve per-request QueryClient creation in `src/router.tsx` and SSR hydration.
