@@ -365,8 +365,12 @@ async function optionalViewer() {
 		throw e;
 	}
 }
-async function users(c: Connection, q: string): Promise<ExploreUser[]> {
-	const viewer = q ? null : await optionalViewer();
+async function users(
+	c: Connection,
+	q: string,
+	city?: string,
+): Promise<ExploreUser[]> {
+	const viewer = q || city ? null : await optionalViewer();
 	const results: Models.DefaultRow[] = [];
 	let pivot: Models.DefaultRow | undefined;
 	// Bounded candidate batches avoid downloading all follow edges. A capacity
@@ -380,6 +384,7 @@ async function users(c: Connection, q: string): Promise<ExploreUser[]> {
 			Query.select(authorFields),
 		];
 		if (q) query.push(Query.contains("nameFolded", [q]));
+		if (city) query.push(Query.equal("cityId", city));
 		if (pivot)
 			query.push(
 				seek(
@@ -441,7 +446,9 @@ export function readExplore(
 		const c = connection();
 		setResponseHeader("Vary", "Cookie");
 		const [people, posts] = await Promise.all([
-			input.tab === "posts" ? Promise.resolve([]) : users(c, input.q),
+			input.tab === "posts"
+				? Promise.resolve([])
+				: users(c, input.q, input.tab === "users" ? input.city : undefined),
 			input.tab === "users"
 				? Promise.resolve([])
 				: feed(c, { q: input.q, limit: input.q ? 10 : 20, cursor: null }).then(
@@ -453,7 +460,12 @@ export function readExplore(
 }
 
 // Keyless connection shared with public SEO directories. Never carries a session.
-export { connection as publicReadConnection };
+export {
+	authorFields,
+	connection as publicReadConnection,
+	counts as feedCounts,
+	list as feedList,
+};
 // Server-only joins for the home page; parents are read keyless and re-verified by assemble.
 export async function publishedByAuthors(
 	authorIds: string[],

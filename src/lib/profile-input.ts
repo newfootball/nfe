@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PlaceSchema } from "./geo-contract";
 import { POSITIONS, USER_TYPES } from "./profile-contract";
 
 const text = (max: number) => z.string().trim().max(max);
@@ -29,6 +30,7 @@ const common = {
 	name: text(128).min(2),
 	city: text(255).min(2),
 	biography: text(65535),
+	place: PlaceSchema.nullable().default(null),
 };
 export const OnboardingSchema = z.discriminatedUnion("userType", [
 	z.strictObject({ ...common, userType: z.literal("USER") }),
@@ -60,20 +62,24 @@ export const OnboardingSchema = z.discriminatedUnion("userType", [
 		clubPosition: text(255).min(2),
 	}),
 ]);
-export const EditProfileSchema = z.strictObject({
-	name: common.name,
-	biography: text(65535).nullable(),
-	localisation: text(255).nullable(),
-	fullName: text(255).nullable(),
-	birthday: birthday.nullable(),
-	position: positions,
-	foot: feet,
-	license: text(255).nullable(),
-	clubSize: z.number().int().min(1).max(2147483647).nullable(),
-	clubPosition: text(255).nullable(),
-	jerseyNumber: z.number().int().min(0).max(99).nullable().optional(),
-	club: text(128).nullable().optional(),
-});
+export const EditProfileSchema = z
+	.strictObject({
+		name: common.name,
+		biography: text(65535).nullable(),
+		localisation: text(255).nullable(),
+		fullName: text(255).nullable(),
+		birthday: birthday.nullable(),
+		position: positions,
+		foot: feet,
+		license: text(255).nullable(),
+		clubSize: z.number().int().min(1).max(2147483647).nullable(),
+		clubPosition: text(255).nullable(),
+		jerseyNumber: z.number().int().min(0).max(99).nullable().optional(),
+		club: text(128).nullable().optional(),
+		// undefined keeps the stored geolocation, null clears it.
+		place: PlaceSchema.nullable().optional(),
+	})
+	.refine((v) => !v.place || v.localisation === v.place.label);
 export const ProfileIdSchema = z.strictObject({
 	id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/),
 });

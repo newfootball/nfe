@@ -30,6 +30,10 @@ export async function fixtures() {
 		db,
 		databaseId,
 	);
+	await (await import(`${directory}/geo-v1.mts`)).provisionGeoV1(
+		db,
+		databaseId,
+	);
 	const { provisionNotificationV1 } = await import(
 		`${directory}/notification-v1.mts`
 	);

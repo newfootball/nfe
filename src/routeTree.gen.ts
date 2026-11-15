@@ -50,6 +50,7 @@ import { Route as LocalePrivateRouteImport } from './routes/$locale.private'
 import { Route as LocaleProfileRouteImport } from './routes/$locale.profile'
 import { Route as LocalePublishRouteImport } from './routes/$locale.publish'
 import { Route as LocaleRecoveryRouteImport } from './routes/$locale.recovery'
+import { Route as LocaleScoutingRouteImport } from './routes/$locale.scouting'
 import { Route as LocaleSignInRouteImport } from './routes/$locale.sign-in'
 import { Route as AdminSplatRouteImport } from './routes/admin_.$'
 import { Route as InternalConsumeRouteImport } from './routes/internal.consume'
@@ -287,6 +288,11 @@ const LocaleRecoveryRoute = LocaleRecoveryRouteImport.update({
   path: '/recovery',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleScoutingRoute = LocaleScoutingRouteImport.update({
+  id: '/scouting',
+  path: '/scouting',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleSignInRoute = LocaleSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
@@ -485,6 +491,7 @@ export interface FileRoutesByFullPath {
   '/$locale/profile': typeof LocaleProfileRoute
   '/$locale/publish': typeof LocalePublishRoute
   '/$locale/recovery': typeof LocaleRecoveryRoute
+  '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin/$': typeof AdminSplatRoute
   '/internal/consume': typeof InternalConsumeRoute
@@ -558,6 +565,7 @@ export interface FileRoutesByTo {
   '/$locale/profile': typeof LocaleProfileRoute
   '/$locale/publish': typeof LocalePublishRoute
   '/$locale/recovery': typeof LocaleRecoveryRoute
+  '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin/$': typeof AdminSplatRoute
   '/internal/consume': typeof InternalConsumeRoute
@@ -633,6 +641,7 @@ export interface FileRoutesById {
   '/$locale/profile': typeof LocaleProfileRoute
   '/$locale/publish': typeof LocalePublishRoute
   '/$locale/recovery': typeof LocaleRecoveryRoute
+  '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin_/$': typeof AdminSplatRoute
   '/internal/consume': typeof InternalConsumeRoute
@@ -709,6 +718,7 @@ export interface FileRouteTypes {
     | '/$locale/profile'
     | '/$locale/publish'
     | '/$locale/recovery'
+    | '/$locale/scouting'
     | '/$locale/sign-in'
     | '/admin/$'
     | '/internal/consume'
@@ -782,6 +792,7 @@ export interface FileRouteTypes {
     | '/$locale/profile'
     | '/$locale/publish'
     | '/$locale/recovery'
+    | '/$locale/scouting'
     | '/$locale/sign-in'
     | '/admin/$'
     | '/internal/consume'
@@ -856,6 +867,7 @@ export interface FileRouteTypes {
     | '/$locale/profile'
     | '/$locale/publish'
     | '/$locale/recovery'
+    | '/$locale/scouting'
     | '/$locale/sign-in'
     | '/admin_/$'
     | '/internal/consume'
@@ -1230,6 +1242,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleRecoveryRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/scouting': {
+      id: '/$locale/scouting'
+      path: '/scouting'
+      fullPath: '/$locale/scouting'
+      preLoaderRoute: typeof LocaleScoutingRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/sign-in': {
       id: '/$locale/sign-in'
       path: '/sign-in'
@@ -1462,6 +1481,7 @@ interface LocaleRouteChildren {
   LocaleProfileRoute: typeof LocaleProfileRoute
   LocalePublishRoute: typeof LocalePublishRoute
   LocaleRecoveryRoute: typeof LocaleRecoveryRoute
+  LocaleScoutingRoute: typeof LocaleScoutingRoute
   LocaleSignInRoute: typeof LocaleSignInRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleMessagesIdRoute: typeof LocaleMessagesIdRoute
@@ -1488,6 +1508,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleProfileRoute: LocaleProfileRoute,
   LocalePublishRoute: LocalePublishRoute,
   LocaleRecoveryRoute: LocaleRecoveryRoute,
+  LocaleScoutingRoute: LocaleScoutingRoute,
   LocaleSignInRoute: LocaleSignInRoute,
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleMessagesIdRoute: LocaleMessagesIdRoute,

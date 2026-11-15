@@ -30,6 +30,10 @@ export async function fixtures() {
 		db,
 		databaseId,
 	);
+	await (await import(`${directory}/geo-v1.mts`)).provisionGeoV1(
+		db,
+		databaseId,
+	);
 	const file = `${state}/fixture.json`;
 	if (await Bun.file(file).exists()) {
 		const fixture = (await Bun.file(file).json()) as {

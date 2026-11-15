@@ -15,28 +15,42 @@ import {
 	FeedRouteError,
 	FeedRoutePending,
 } from "../components/feed/posts";
+import { CityField } from "../components/geo/city-field";
 import { Icon } from "../components/home/icon";
 import { Button } from "../components/ui/button";
 import { exploreSorts, mixExplore } from "../lib/explore-rank";
 import { exploreOptions } from "../lib/feed";
 import { SearchTextSchema } from "../lib/feed-input";
 import { feedMessages } from "../lib/feed-messages";
+import { PlaceIdSchema } from "../lib/geo-contract";
+import { geoMessages } from "../lib/geo-messages";
+import { badgeOptions } from "../lib/home";
+import { homeMessages } from "../lib/home-messages";
 import { getPublicPageContext } from "../lib/public-pages";
 import { publicHead, siteSeo } from "../lib/seo";
 export const ExploreSearchSchema = z.object({
 	q: SearchTextSchema.catch("").default(""),
 	tab: z.enum(["top", "users", "posts"]).catch("top").default("top"),
 	sort: z.enum(exploreSorts).catch("for-you").default("for-you"),
+	city: PlaceIdSchema.optional().catch(undefined),
+	cityLabel: z.string().trim().max(255).optional().catch(undefined),
 });
 export const exploreSearchDefaults = {
 	q: "",
 	tab: "top",
 	sort: "for-you",
 } as const;
+function exploreRequest(search: z.infer<typeof ExploreSearchSchema>) {
+	return {
+		q: search.q,
+		tab: search.tab,
+		...(search.tab === "users" && search.city ? { city: search.city } : {}),
+	};
+}
 export const Route = createFileRoute("/$locale/explore")({
 	validateSearch: ExploreSearchSchema,
 	search: { middlewares: [stripSearchParams(exploreSearchDefaults)] },
-	loaderDeps: ({ search }) => ({ q: search.q, tab: search.tab }),
+	loaderDeps: ({ search }) => exploreRequest(search),
 	loader: async ({ context, deps }) => {
 		const [seo] = await Promise.all([
 			getPublicPageContext(),
@@ -66,7 +80,8 @@ function Page() {
 		search = Route.useSearch(),
 		navigate = Route.useNavigate();
 	const t = feedMessages[locale],
-		query = useQuery(exploreOptions(locale, { q: search.q, tab: search.tab }));
+		query = useQuery(exploreOptions(locale, exploreRequest(search))),
+		scout = useQuery(badgeOptions).data?.scout === true;
 	const [text, setText] = useState(search.q);
 	useEffect(() => {
 		setText(search.q);
@@ -117,7 +132,7 @@ function Page() {
 						key={tab}
 						to="/$locale/explore"
 						params={{ locale }}
-						search={{ q: search.q, tab, sort: search.sort }}
+						search={{ ...search, tab }}
 						aria-current={search.tab === tab ? "page" : undefined}
 						className="relative -mb-px py-2.5 border-b-2 border-transparent font-label uppercase tracking-[0.16em] text-[12px] text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground"
 					>
@@ -125,6 +140,48 @@ function Page() {
 					</Link>
 				))}
 			</nav>
+			{search.tab === "users" && (
+				<div className="px-4 pt-3 sm:px-0">
+					<CityField
+						key={search.city ?? "any"}
+						locale={locale}
+						label={geoMessages[locale].city}
+						labelClassName="sr-only"
+						inputClassName="w-full h-10 rounded-md border border-hair bg-transparent px-3 text-[14px] outline-none focus:border-primary"
+						defaultPlace={
+							search.city
+								? {
+										id: search.city,
+										label: search.cityLabel || search.city,
+										lon: 0,
+										lat: 0,
+										country: null,
+									}
+								: null
+						}
+						onChange={(place) =>
+							void navigate({
+								search: {
+									...search,
+									city: place?.id,
+									cityLabel: place?.label,
+								},
+								replace: true,
+							})
+						}
+					/>
+					{scout && (
+						<Link
+							to="/$locale/scouting"
+							params={{ locale }}
+							className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline"
+						>
+							<Icon name="location" className="size-4" />
+							{homeMessages[locale].scouting}
+						</Link>
+					)}
+				</div>
+			)}
 			{search.tab === "top" && (
 				<nav
 					aria-label={t.sortBy}

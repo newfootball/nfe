@@ -57,7 +57,7 @@ export const postOptions = (locale: string, id: string) =>
 // Personalized suggestions are private, removed on identity changes by clearIdentityCache.
 export const exploreOptions = (locale: string, input: ExploreRequest) =>
 	queryOptions({
-		queryKey: ["explore", locale, input.q, input.tab],
+		queryKey: ["explore", locale, input.q, input.tab, input.city ?? null],
 		queryFn: async () => {
 			const r = await getExplore({ data: input });
 			if (!r.ok) throw new Error(r.error);

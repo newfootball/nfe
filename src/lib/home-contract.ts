@@ -91,6 +91,7 @@ export type Badge = {
 	name: string | null;
 	image: string | null;
 	jerseyNumber: number | null;
+	scout: boolean;
 } | null;
 const UNITS = [
 	["day", 86_400_000],

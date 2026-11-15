@@ -30,6 +30,10 @@ export async function fixtures() {
 		db,
 		databaseId,
 	);
+	await (await import(`${directory}/geo-v1.mts`)).provisionGeoV1(
+		db,
+		databaseId,
+	);
 	const { provisionMediaV3 } = await import(`${directory}/media-v3.mts`);
 	await provisionMediaV3(db, databaseId);
 	// Session checks require the account lifecycle anchors and their prerequisites.
