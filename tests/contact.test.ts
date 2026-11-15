@@ -2,7 +2,9 @@ import { expect, mock, test } from "bun:test";
 import { createHmac } from "node:crypto";
 
 mock.module("@tanstack/react-start/server-only", () => ({}));
+const startServer = await import("@tanstack/react-start/server");
 mock.module("@tanstack/react-start/server", () => ({
+	...startServer,
 	getRequest: () => new Request("https://nfe-foot.com"),
 	setResponseHeader: () => {},
 }));
