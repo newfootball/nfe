@@ -11,7 +11,7 @@ import {
 	directoryLabels,
 	directoryTitle,
 } from "../lib/directory-input";
-import { legalLinks } from "../lib/legal";
+import { glossary, legalLinks } from "../lib/legal";
 import type { Locale } from "../lib/messages";
 import { getPublicPageContext } from "../lib/public-pages";
 import { breadcrumbJsonLd, publicHead } from "../lib/seo";
@@ -105,6 +105,15 @@ function Page() {
 			links: legalLinks[locale]
 				.filter((link) => link.path !== "/site-map")
 				.map((link) => ({ href: link.path, label: link.label })),
+		},
+		{
+			title: glossary[locale].title,
+			links: glossary[locale].groups.flatMap((group) =>
+				group.entries.map((entry) => ({
+					href: `/glossary/${entry.id}`,
+					label: entry.term,
+				})),
+			),
 		},
 	];
 	return (

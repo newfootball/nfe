@@ -20,6 +20,7 @@ test("historical pages expose localized content and metadata without JavaScript"
 			"sales-terms",
 			"cookies",
 			"glossary",
+			locale === "fr" ? "glossary/gardien" : "glossary/goalkeeper",
 			"site-map",
 			"splash",
 		]) {
@@ -163,4 +164,35 @@ test("sign-in submit stays disabled until the form is hydrated", async ({
 		page.getByRole("button", { name: "Connexion", exact: true }),
 	).toBeEnabled();
 	await context.close();
+});
+
+test("glossary terms resolve from either language id and unknown ids 404", async ({
+	browser,
+	baseURL,
+}) => {
+	for (const [locale, slug, own, term] of [
+		["fr", "goalkeeper", "gardien", "Gardien de but"],
+		["en", "gardien", "goalkeeper", "Goalkeeper"],
+	] as const) {
+		const context = await browser.newContext({
+			javaScriptEnabled: false,
+			locale: locale === "fr" ? "fr-FR" : "en-GB",
+			extraHTTPHeaders: { "Accept-Language": locale },
+		});
+		const page = await context.newPage();
+		expect((await page.goto(`${baseURL}/glossary/${slug}`))?.status()).toBe(
+			200,
+		);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(term);
+		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+			"href",
+			`${baseURL}/glossary/${own}`,
+		);
+		await page.goto(`${baseURL}/glossary`);
+		await expect(page.locator(`a[href="/glossary/${own}"]`)).toHaveCount(1);
+		expect((await page.goto(`${baseURL}/glossary/unknown`))?.status()).toBe(
+			404,
+		);
+		await context.close();
+	}
 });

@@ -7,7 +7,7 @@ import { terms } from "./terms";
 import type { LegalDocument, Localized } from "./types";
 
 export { LEGAL_UPDATED, legalEntity } from "./entity";
-export { glossary } from "./glossary";
+export { glossary, glossaryTerm, glossaryTermIds } from "./glossary";
 export type { LegalBlock, LegalDocument, LegalSection } from "./types";
 
 export const legalDocuments = {

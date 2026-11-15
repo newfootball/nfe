@@ -26,7 +26,8 @@ export const Route = createFileRoute("/glossary")({
 					hasDefinedTerm: g.groups.flatMap((group) =>
 						group.entries.map((entry) => ({
 							"@type": "DefinedTerm",
-							"@id": `${url}#${entry.id}`,
+							"@id": new URL(`/glossary/${entry.id}`, origin).href,
+							url: new URL(`/glossary/${entry.id}`, origin).href,
 							name: entry.term,
 							description: entry.definition,
 							inDefinedTermSet: url,
@@ -76,7 +77,14 @@ function Page() {
 							<dl className="space-y-5">
 								{group.entries.map((entry) => (
 									<div key={entry.id} id={entry.id} className="scroll-mt-20">
-										<dt className="font-semibold">{entry.term}</dt>
+										<dt className="font-semibold">
+											<a
+												href={`/glossary/${entry.id}`}
+												className={publicPageLinkClass}
+											>
+												{entry.term}
+											</a>
+										</dt>
 										<dd className="mt-1 text-muted-foreground">
 											{entry.definition}
 											{entry.href && (

@@ -418,3 +418,41 @@ export const glossary: Localized<Glossary> = {
 		],
 	},
 };
+
+export type GlossaryTerm = {
+	entry: GlossaryEntry;
+	group: string;
+	related: readonly GlossaryEntry[];
+};
+
+function locate(id: string) {
+	for (const locale of ["fr", "en"] as const) {
+		for (const [g, group] of glossary[locale].groups.entries()) {
+			const e = group.entries.findIndex((entry) => entry.id === id);
+			if (e !== -1) return { g, e };
+		}
+	}
+	return null;
+}
+
+export function glossaryTerm(
+	locale: keyof typeof glossary,
+	id: string,
+): GlossaryTerm | null {
+	const position = locate(id);
+	if (!position) return null;
+	const group = glossary[locale].groups[position.g];
+	const entry = group?.entries[position.e];
+	if (!entry) return null;
+	return {
+		entry,
+		group: group.title,
+		related: group.entries.filter((other) => other.id !== entry.id),
+	};
+}
+
+export function glossaryTermIds(locale: keyof typeof glossary) {
+	return glossary[locale].groups.flatMap((group) =>
+		group.entries.map((entry) => entry.id),
+	);
+}
