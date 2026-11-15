@@ -5,7 +5,8 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ago } from "../../lib/home-contract";
 import type { Locale } from "../../lib/messages";
 import {
 	conversationsOptions,
@@ -15,9 +16,18 @@ import {
 	messagingKey,
 	sendMessage,
 } from "../../lib/messaging";
-import type { MessagePage, MessagingError } from "../../lib/messaging-contract";
+import type {
+	Conversation,
+	ConversationPage,
+	MessagePage,
+	MessagingError,
+	PrivateMessage,
+} from "../../lib/messaging-contract";
 import { messagingMessages } from "../../lib/messaging-messages";
-import { Button } from "../ui/button";
+import { getPublicProfile } from "../../lib/profile";
+import { Icon } from "../home/icon";
+import { Jersey } from "../home/jersey";
+import { Button, buttonVariants } from "../ui/button";
 
 function errorText(error: unknown, locale: Locale) {
 	const key = error instanceof Error ? error.message : String(error);
@@ -26,6 +36,167 @@ function errorText(error: unknown, locale: Locale) {
 		messagingMessages[locale].errors.unavailable
 	);
 }
+const field =
+	"w-full rounded-[10px] border border-hair bg-background text-sm placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:outline-none";
+const kicker =
+	"font-label text-[11px] uppercase tracking-[0.16em] text-muted-foreground";
+
+function PageHead({
+	title,
+	children,
+}: {
+	title: string;
+	children?: ReactNode;
+}) {
+	return (
+		<header className="flex items-center justify-between gap-3 border-b border-hair pb-4">
+			<h1 className="font-oswald text-2xl font-bold uppercase tracking-wide">
+				{title}
+			</h1>
+			<div className="flex items-center gap-2">{children}</div>
+		</header>
+	);
+}
+function Status({ children }: { children: ReactNode }) {
+	return (
+		<p role="status" className="py-6 text-center text-sm text-muted-foreground">
+			{children}
+		</p>
+	);
+}
+function Failure({
+	children,
+	onRetry,
+	label,
+}: {
+	children: ReactNode;
+	onRetry?: () => void;
+	label?: string;
+}) {
+	return (
+		<p
+			role="alert"
+			className="flex items-center justify-between gap-3 border-l-2 border-primary py-2 pl-3 text-sm"
+		>
+			<span>{children}</span>
+			{onRetry && (
+				<Button variant="outline" size="sm" onClick={onRetry}>
+					{label}
+				</Button>
+			)}
+		</p>
+	);
+}
+
+async function peerProfile(id: string) {
+	try {
+		const r = await getPublicProfile({ data: { id } });
+		return r.ok && r.value
+			? { name: r.value.name, image: r.value.image }
+			: null;
+	} catch {
+		return null;
+	}
+}
+function ConversationRow({
+	conversation: c,
+	ownerId,
+	locale,
+	now,
+}: {
+	conversation: Conversation;
+	ownerId: string;
+	locale: Locale;
+	now: number;
+}) {
+	const t = messagingMessages[locale],
+		unread = c.unread > 0,
+		mine = c.latest.fromUserId === ownerId;
+	return (
+		<li className="relative flex items-center gap-3 py-3.5 pl-3">
+			{unread && (
+				<span className="absolute top-3 bottom-3 left-0 w-0.5 rounded-full bg-primary" />
+			)}
+			<Jersey number={null} name={c.peer.name} image={c.peer.image} size={40} />
+			<div className="min-w-0 flex-1">
+				<div className="flex items-baseline justify-between gap-3">
+					<Link
+						to="/$locale/messages/$id"
+						params={{ locale, id: c.peer.id }}
+						className={`truncate text-sm after:absolute after:inset-0 ${unread ? "font-semibold" : "font-medium"}`}
+					>
+						{c.peer.name ?? c.peer.id}
+					</Link>
+					<time
+						dateTime={c.latest.createdAt}
+						className={`shrink-0 text-[11px] tabular-nums ${unread ? "text-amber-600" : "text-muted-foreground"}`}
+					>
+						{ago(c.latest.createdAt, locale, now)}
+					</time>
+				</div>
+				<div className="mt-0.5 flex items-center justify-between gap-3">
+					<p
+						className={`truncate text-[13px] ${unread ? "text-foreground" : "text-muted-foreground"}`}
+					>
+						{mine && `${t.you} : `}
+						{c.latest.content}
+					</p>
+					{unread && (
+						<span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
+							<span aria-hidden="true">{c.unread}</span>
+							<span className="sr-only">{t.unreadCount(c.unread)}</span>
+						</span>
+					)}
+				</div>
+			</div>
+		</li>
+	);
+}
+function MessageBubble({
+	message: m,
+	mine,
+	grouped,
+	locale,
+}: {
+	message: PrivateMessage;
+	mine: boolean;
+	grouped: boolean;
+	locale: Locale;
+}) {
+	const t = messagingMessages[locale],
+		pending = m.id.startsWith("pending-"),
+		state = pending ? t.pending : m.readAt ? t.read : t.unread;
+	return (
+		<li
+			data-message-id={m.id}
+			className={`flex max-w-[82%] flex-col gap-1 ${mine ? "items-end self-end" : "items-start self-start"} ${grouped ? "" : "mb-2"}`}
+		>
+			<p
+				className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${mine ? "rounded-br-sm bg-foreground text-background" : "rounded-bl-sm border border-hair bg-background"} ${pending ? "opacity-60" : ""}`}
+			>
+				{m.content}
+			</p>
+			<span className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground tabular-nums">
+				<time dateTime={m.createdAt}>
+					{new Date(m.createdAt).toLocaleString(locale, {
+						timeZone: "UTC",
+						day: "numeric",
+						month: "short",
+						hour: "2-digit",
+						minute: "2-digit",
+					})}
+				</time>
+				<span aria-hidden="true">·</span>
+				<span
+					className={!pending && !m.readAt && !mine ? "text-amber-600" : ""}
+				>
+					{state}
+				</span>
+			</span>
+		</li>
+	);
+}
+
 export function ConversationList({
 	ownerId,
 	locale,
@@ -36,75 +207,135 @@ export function ConversationList({
 	const [q, setQ] = useState("");
 	const t = messagingMessages[locale],
 		list = useInfiniteQuery(conversationsOptions(ownerId)),
-		search = useQuery(messagePeersOptions(ownerId, q));
+		search = useQuery(messagePeersOptions(ownerId, q)),
+		searching = q.trim().length >= 2,
+		conversations = list.data?.pages.flatMap((p) => p.conversations) ?? [],
+		now = Date.now();
 	return (
-		<section className="space-y-5">
-			<h1 className="text-2xl font-bold">{t.title}</h1>
-			<p>{t.policy}</p>
-			<label className="block">
-				{t.search}
-				<input
-					className="block w-full rounded border p-2"
-					maxLength={80}
-					value={q}
-					onChange={(e) => setQ(e.target.value)}
-				/>
-			</label>
-			{search.isFetching && <p role="status">{t.loading}</p>}
-			{search.isError && <p role="alert">{errorText(search.error, locale)}</p>}
-			{q.trim().length >= 2 && (
-				<ul>
-					{search.data?.peers.map((p) => (
-						<li key={p.id}>
-							<Link to="/$locale/messages/$id" params={{ locale, id: p.id }}>
-								{p.name ?? p.id}
-							</Link>
-						</li>
-					))}
-				</ul>
-			)}
-			{list.isPending && <p role="status">{t.loading}</p>}
-			{list.isError && (
-				<p role="alert">
-					{errorText(list.error, locale)}{" "}
-					<Button onClick={() => list.refetch()}>{t.retry}</Button>
-				</p>
-			)}
-			<ul className="space-y-4">
-				{list.data?.pages
-					.flatMap((p) => p.conversations)
-					.map((c) => (
-						<li key={c.id} className="rounded border p-3">
-							<Link
-								to="/$locale/messages/$id"
-								params={{ locale, id: c.peer.id }}
-							>
-								{c.peer.name ?? c.peer.id}
-							</Link>
-							<p>{c.latest.content}</p>
-							<time dateTime={c.latest.createdAt}>
-								{new Date(c.latest.createdAt).toLocaleString(locale, {
-									timeZone: "UTC",
-								})}
-							</time>
-							<p>
-								{t.unread}: {c.unread}
-							</p>
-						</li>
-					))}
-			</ul>
-			{list.data?.pages.every((p) => !p.conversations.length) && (
-				<p>{t.empty}</p>
-			)}
-			{list.hasNextPage && (
+		<section className="mx-auto max-w-2xl space-y-6">
+			<PageHead title={t.title}>
 				<Button
-					disabled={list.isFetchingNextPage}
-					onClick={() => list.fetchNextPage()}
+					variant="outline"
+					size="sm"
+					disabled={list.isFetching}
+					onClick={() => list.refetch()}
 				>
-					{t.more}
+					{t.refresh}
 				</Button>
+			</PageHead>
+			<div className="space-y-2">
+				<label htmlFor="messaging-search" className={kicker}>
+					{t.search}
+				</label>
+				<div className="relative">
+					<Icon
+						name="search"
+						className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+					/>
+					<input
+						id="messaging-search"
+						type="search"
+						autoComplete="off"
+						className={`${field} h-11 pr-3 pl-9 [&::-webkit-search-cancel-button]:appearance-none`}
+						placeholder={t.searchPlaceholder}
+						maxLength={80}
+						value={q}
+						onChange={(e) => setQ(e.target.value)}
+					/>
+				</div>
+				<details className="group text-xs text-muted-foreground">
+					<summary className="inline-flex cursor-pointer list-none items-center gap-1.5 hover:text-foreground [&::-webkit-details-marker]:hidden">
+						<Icon name="info" className="size-3.5" />
+						{t.policyToggle}
+					</summary>
+					<p className="mt-1.5 border-l border-hair pl-3 leading-relaxed">
+						{t.policy}
+					</p>
+				</details>
+			</div>
+			{search.isError && <Failure>{errorText(search.error, locale)}</Failure>}
+			{searching && (
+				<div>
+					<h2 className={`${kicker} pb-2`}>{t.results}</h2>
+					{search.isFetching && !search.data ? (
+						<Status>{t.loading}</Status>
+					) : search.data?.peers.length ? (
+						<ul className="divide-y divide-hair border-y border-hair">
+							{search.data.peers.map((p) => (
+								<li
+									key={p.id}
+									className="relative flex items-center gap-3 py-3"
+								>
+									<Jersey number={null} name={p.name} image={p.image} />
+									<Link
+										to="/$locale/messages/$id"
+										params={{ locale, id: p.id }}
+										className="min-w-0 flex-1 truncate text-sm font-semibold after:absolute after:inset-0"
+									>
+										{p.name ?? p.id}
+									</Link>
+									<Icon name="arrow" className="size-4 text-muted-foreground" />
+								</li>
+							))}
+						</ul>
+					) : (
+						search.data && (
+							<p className="py-3 text-sm text-muted-foreground">{t.noPeers}</p>
+						)
+					)}
+				</div>
 			)}
-			<Button onClick={() => list.refetch()}>{t.refresh}</Button>
+			<div>
+				<h2 className={`${kicker} pb-2`}>{t.conversations}</h2>
+				{list.isPending && <Status>{t.loading}</Status>}
+				{list.isError && (
+					<Failure onRetry={() => list.refetch()} label={t.retry}>
+						{errorText(list.error, locale)}
+					</Failure>
+				)}
+				{conversations.length > 0 && (
+					<ul className="divide-y divide-hair border-y border-hair">
+						{conversations.map((c) => (
+							<ConversationRow
+								key={c.id}
+								conversation={c}
+								ownerId={ownerId}
+								locale={locale}
+								now={now}
+							/>
+						))}
+					</ul>
+				)}
+				{list.data && !conversations.length && (
+					<div className="flex flex-col items-center gap-3 border-y border-hair py-14 text-center">
+						<Icon name="comment" className="size-9 text-muted-foreground" />
+						<p className="text-sm font-medium">{t.empty}</p>
+						<p className="max-w-xs text-xs text-muted-foreground">
+							{t.emptyHint}
+						</p>
+						<Link
+							to="/$locale/explore"
+							params={{ locale }}
+							search={{ q: "", tab: "users" }}
+							className={buttonVariants({ variant: "link", size: "inline" })}
+						>
+							{t.explore}
+						</Link>
+					</div>
+				)}
+				{list.hasNextPage && (
+					<div className="pt-4 text-center">
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={list.isFetchingNextPage}
+							onClick={() => list.fetchNextPage()}
+						>
+							{t.more}
+						</Button>
+					</div>
+				)}
+			</div>
 		</section>
 	);
 }
@@ -192,96 +423,150 @@ export function MessageThread({
 			if (live.current) setSending(false);
 		}
 	}
+	const cached = client
+			.getQueryData<InfiniteData<ConversationPage>>(
+				conversationsOptions(ownerId).queryKey,
+			)
+			?.pages.flatMap((p) => p.conversations)
+			.find((c) => c.peer.id === peerId)?.peer,
+		profile = useQuery({
+			queryKey: ["messaging-peer", peerId],
+			queryFn: () => peerProfile(peerId),
+			enabled: !cached,
+			staleTime: 300_000,
+			retry: false,
+		}),
+		peer = cached ?? profile.data;
+	async function readAll() {
+		setReading(true);
+		setNotice("");
+		try {
+			const r = await markRead({ data: { ids: unread } });
+			if (!r.ok) throw new Error(r.error);
+			if (live.current && client.getQueryState(options.queryKey))
+				await client.invalidateQueries({
+					queryKey: messagingKey(ownerId),
+				});
+		} catch (e) {
+			if (live.current) setNotice(errorText(e, locale));
+		} finally {
+			if (live.current) setReading(false);
+		}
+	}
+	const ordered = [...messages].reverse();
 	return (
-		<section className="space-y-5">
-			<Link to="/$locale/messages" params={{ locale }}>
+		<section className="mx-auto flex max-w-2xl flex-col gap-4">
+			<Link
+				to="/$locale/messages"
+				params={{ locale }}
+				className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+			>
+				<Icon name="arrow" className="size-3.5 rotate-180" />
 				{t.back}
 			</Link>
-			<h1 className="text-2xl font-bold">{t.title}</h1>
-			<p>{peerId}</p>
-			{history.isPending && <p role="status">{t.loading}</p>}
+			<PageHead title={t.title}>
+				{unread.length > 0 && (
+					<Button
+						variant="outline"
+						size="sm"
+						disabled={reading}
+						onClick={readAll}
+					>
+						{t.markRead}
+					</Button>
+				)}
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={history.isFetching}
+					onClick={() => history.refetch()}
+				>
+					{t.refresh}
+				</Button>
+			</PageHead>
+			<div className="flex items-center gap-3">
+				<Jersey
+					number={null}
+					name={peer?.name ?? null}
+					image={peer?.image}
+					size={40}
+				/>
+				<p className="truncate text-sm font-semibold">{peer?.name ?? peerId}</p>
+			</div>
+			{history.isPending && <Status>{t.loading}</Status>}
 			{history.isError && (
-				<p role="alert">
-					{errorText(history.error, locale)}{" "}
-					<Button onClick={() => history.refetch()}>{t.retry}</Button>
-				</p>
+				<Failure onRetry={() => history.refetch()} label={t.retry}>
+					{errorText(history.error, locale)}
+				</Failure>
 			)}
-			{history.hasNextPage && (
-				<Button
-					disabled={history.isFetchingNextPage}
-					onClick={() => history.fetchNextPage()}
-				>
-					{t.more}
-				</Button>
-			)}
-			<ol className="space-y-3">
-				{[...messages].reverse().map((m) => (
-					<li key={m.id} className="rounded border p-3" data-message-id={m.id}>
-						<p>{m.content}</p>
-						<time dateTime={m.createdAt}>
-							{new Date(m.createdAt).toLocaleString(locale, {
-								timeZone: "UTC",
-							})}
-						</time>
-						<p>
-							{m.id.startsWith("pending-")
-								? t.pending
-								: m.readAt
-									? t.read
-									: t.unread}
-						</p>
-					</li>
-				))}
-			</ol>
-			{history.data && !messages.length && <p>{t.emptyHistory}</p>}
-			<Button onClick={() => history.refetch()}>{t.refresh}</Button>
-			{unread.length > 0 && (
-				<Button
-					disabled={reading}
-					onClick={async () => {
-						setReading(true);
-						setNotice("");
-						try {
-							const r = await markRead({ data: { ids: unread } });
-							if (!r.ok) throw new Error(r.error);
-							if (live.current && client.getQueryState(options.queryKey))
-								await client.invalidateQueries({
-									queryKey: messagingKey(ownerId),
-								});
-						} catch (e) {
-							if (live.current) setNotice(errorText(e, locale));
-						} finally {
-							if (live.current) setReading(false);
-						}
-					}}
-				>
-					{t.markRead}
-				</Button>
-			)}
+			<div className="border-y border-hair py-4">
+				{history.hasNextPage && (
+					<div className="pb-4 text-center">
+						<Button
+							variant="ghost"
+							size="sm"
+							disabled={history.isFetchingNextPage}
+							onClick={() => history.fetchNextPage()}
+						>
+							{t.more}
+						</Button>
+					</div>
+				)}
+				<ol className="flex flex-col gap-2">
+					{ordered.map((m, i) => (
+						<MessageBubble
+							key={m.id}
+							message={m}
+							mine={m.fromUserId === ownerId}
+							grouped={ordered[i + 1]?.fromUserId === m.fromUserId}
+							locale={locale}
+						/>
+					))}
+				</ol>
+				{history.data && !messages.length && (
+					<div className="flex flex-col items-center gap-3 py-12 text-muted-foreground">
+						<Icon name="comment" className="size-9" />
+						<p className="text-sm">{t.emptyHistory}</p>
+					</div>
+				)}
+			</div>
+			{notice && <Failure>{notice}</Failure>}
 			<form
 				onSubmit={(e) => {
 					e.preventDefault();
 					void send();
 				}}
-				className="space-y-3"
+				className="sticky bottom-0 flex items-end gap-2 bg-background pt-1 pb-4"
 			>
-				<label className="block">
+				<label htmlFor="messaging-content" className="sr-only">
 					{t.content}
-					<textarea
-						className="block w-full rounded border p-3"
-						required
-						minLength={1}
-						maxLength={2000}
-						value={content}
-						disabled={sending}
-						onChange={(e) => setContent(e.target.value)}
-					/>
 				</label>
-				<Button type="submit" disabled={sending || !content.trim()}>
+				<textarea
+					id="messaging-content"
+					className={`${field} max-h-40 min-h-11 flex-1 resize-y px-3 py-2.5`}
+					rows={1}
+					placeholder={t.content}
+					required
+					minLength={1}
+					maxLength={2000}
+					value={content}
+					disabled={sending}
+					onChange={(e) => setContent(e.target.value)}
+					onKeyDown={(e) => {
+						if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+							e.preventDefault();
+							void send();
+						}
+					}}
+				/>
+				<Button
+					type="submit"
+					className="h-11"
+					disabled={sending || !content.trim()}
+				>
 					{sending ? t.pending : t.send}
 				</Button>
 			</form>
-			{notice && <p role="alert">{notice}</p>}
 		</section>
 	);
 }

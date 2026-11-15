@@ -17,6 +17,15 @@ export const messagingMessages = {
 		refresh: "Actualiser",
 		back: "Conversations",
 		pending: "Envoi…",
+		policyToggle: "Qui puis-je contacter ?",
+		searchPlaceholder: "Nom d’un joueur, d’un coach, d’un club…",
+		noPeers: "Aucun profil trouvé.",
+		results: "Profils",
+		conversations: "Conversations",
+		emptyHint: "Suivez un joueur ou un coach, puis lancez la discussion ici.",
+		explore: "Trouver des profils",
+		you: "Vous",
+		unreadCount: (n: number) => `${n} non lu${n > 1 ? "s" : ""}`,
 		errors: {
 			unauthorized: "Connectez-vous pour lire vos messages.",
 			forbidden:
@@ -47,6 +56,15 @@ export const messagingMessages = {
 		refresh: "Refresh",
 		back: "Conversations",
 		pending: "Sending…",
+		policyToggle: "Who can I message?",
+		searchPlaceholder: "A player, a coach, a club…",
+		noPeers: "No profile found.",
+		results: "Profiles",
+		conversations: "Conversations",
+		emptyHint: "Follow a player or a coach, then start the conversation here.",
+		explore: "Find profiles",
+		you: "You",
+		unreadCount: (n: number) => `${n} unread`,
 		errors: {
 			unauthorized: "Sign in to read your messages.",
 			forbidden:
