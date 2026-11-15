@@ -19,6 +19,10 @@ import {
 	type DecisionInput,
 } from "../lib/moderation-input";
 import { moderationMessages } from "../lib/moderation-messages";
+import { updateUserType } from "../lib/profile";
+import { USER_TYPES } from "../lib/profile-contract";
+import type { UserTypeChange } from "../lib/profile-input";
+import { profileMessages } from "../lib/profile-messages";
 export const Route = createFileRoute("/$locale/admin")({
 	validateSearch: (v: Record<string, unknown>): AdminPageInput =>
 		AdminPageSchema.parse({
@@ -72,6 +76,19 @@ function Page() {
 			await router.invalidate();
 		},
 	});
+	const retype = useMutation({
+		mutationFn: async (data: UserTypeChange) => {
+			const r = await updateUserType({ data });
+			if (!r.ok) throw new Error(r.error);
+			return r.value;
+		},
+		onSuccess: async () => {
+			await qc.cancelQueries();
+			qc.clear();
+			await router.invalidate();
+		},
+	});
+	const types = profileMessages[locale].types;
 	if (!result.ok)
 		return (
 			<section>
@@ -153,6 +170,7 @@ function Page() {
 				</nav>
 			)}
 			<AccountDeletionRecovery locale={locale} />
+			{retype.isError && <p role="alert">{t.error}</p>}
 			{decision.isError && (
 				<p role="alert">
 					{t.error}
@@ -161,10 +179,32 @@ function Page() {
 			)}
 			{page.users.map((u) => (
 				<article key={u.id} className="rounded border p-4">
-					<p>
-						{u.name ?? u.id} · {u.userType}
-					</p>
+					<p>{u.name ?? u.id}</p>
 					<p>{u.id}</p>
+					{u.isOnboarded ? (
+						<label className="mt-2 flex items-center gap-2 text-sm">
+							{profileMessages[locale].roleLabel}
+							<select
+								className="rounded border bg-background p-1.5"
+								value={u.userType}
+								disabled={retype.isPending}
+								onChange={(e) =>
+									retype.mutate({
+										id: u.id,
+										userType: e.target.value as UserTypeChange["userType"],
+									})
+								}
+							>
+								{USER_TYPES.map((v) => (
+									<option key={v} value={v}>
+										{types[v]}
+									</option>
+								))}
+							</select>
+						</label>
+					) : (
+						<p className="text-sm text-muted-foreground">{u.userType}</p>
+					)}
 				</article>
 			))}
 			{page.reports.map((r) => (

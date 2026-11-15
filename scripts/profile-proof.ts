@@ -14,6 +14,7 @@ const env = {
 	START_APPWRITE_PROJECT: credentials.project,
 	START_APPWRITE_SESSION_KEY: credentials.sessionKey,
 	START_APPWRITE_PROFILE_WRITER_KEY: credentials.writerKey,
+	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: credentials.accountKey,
 	START_APPWRITE_DATABASE: profileDatabase,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 	PORT: "3513",

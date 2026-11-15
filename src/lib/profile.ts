@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
+	changeUserType,
 	completeOnboarding,
 	editProfile,
 	initializeProfile,
@@ -11,6 +12,7 @@ import {
 	validateEmpty,
 	validateOnboarding,
 	validateProfileId,
+	validateUserTypeChange,
 } from "./profile-input";
 export const getOwnProfile = createServerFn({ method: "GET" }).handler(() =>
 	readOwnProfile(),
@@ -27,3 +29,6 @@ export const saveProfile = createServerFn({ method: "POST" })
 export const getPublicProfile = createServerFn({ method: "GET" })
 	.validator(validateProfileId)
 	.handler(({ data }) => readPublicProfile(data));
+export const updateUserType = createServerFn({ method: "POST" })
+	.validator(validateUserTypeChange)
+	.handler(({ data }) => changeUserType(data));

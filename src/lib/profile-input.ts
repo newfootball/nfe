@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { POSITIONS } from "./profile-contract";
+import { POSITIONS, USER_TYPES } from "./profile-contract";
 
 const text = (max: number) => z.string().trim().max(max);
 const birthday = z.iso
@@ -77,6 +77,10 @@ export const EditProfileSchema = z.strictObject({
 export const ProfileIdSchema = z.strictObject({
 	id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/),
 });
+export const UserTypeChangeSchema = z.strictObject({
+	id: ProfileIdSchema.shape.id,
+	userType: z.enum(USER_TYPES),
+});
 export type Validated<T> = { valid: true; data: T } | { valid: false };
 export function validate<T>(
 	schema: z.ZodType<T>,
@@ -91,7 +95,10 @@ export const validateEdit = (value: unknown) =>
 	validate(EditProfileSchema, value);
 export const validateProfileId = (value: unknown) =>
 	validate(ProfileIdSchema, value);
+export const validateUserTypeChange = (value: unknown) =>
+	validate(UserTypeChangeSchema, value);
 export const validateEmpty = (value: unknown) =>
 	validate(z.strictObject({}), value);
 export type Onboarding = z.infer<typeof OnboardingSchema>;
 export type ProfileEdit = z.infer<typeof EditProfileSchema>;
+export type UserTypeChange = z.infer<typeof UserTypeChangeSchema>;

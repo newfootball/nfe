@@ -5,6 +5,7 @@ import {
 	EditProfileSchema,
 	OnboardingSchema,
 	validateEmpty,
+	validateUserTypeChange,
 } from "../src/lib/profile-input";
 import { publicProfile as schemaDTO } from "../tools/appwrite-schema/mapping.mts";
 import { profileV2Definition } from "../tools/appwrite-schema/profile-v2-contract.mts";
@@ -154,4 +155,22 @@ test("locale priority and weighted accepted language", () => {
 	expect(detectLocale(null, "en;q=0,fr;q=0.1")).toBe("fr");
 	expect(detectLocale(null, "en;q=NaN,es;q=1")).toBe("fr");
 	expect(detectLocale(null, null)).toBe("fr");
+});
+
+describe("admin user type change", () => {
+	test("accepts only a known type for a valid profile id", () => {
+		expect(validateUserTypeChange({ id: "abc", userType: "CLUB" }).valid).toBe(
+			true,
+		);
+		expect(validateUserTypeChange({ id: "abc", userType: "ADMIN" }).valid).toBe(
+			false,
+		);
+		expect(validateUserTypeChange({ id: "../x", userType: "USER" }).valid).toBe(
+			false,
+		);
+		expect(
+			validateUserTypeChange({ id: "abc", userType: "USER", role: "admin" })
+				.valid,
+		).toBe(false);
+	});
 });
