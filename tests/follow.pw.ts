@@ -356,3 +356,60 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 	).toBeVisible();
 	expect(errors).toEqual([]);
 });
+
+test("profile Message button follows first when needed, then opens the thread", async ({
+	page,
+	context,
+	browser,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	await context.addCookies([
+		{
+			name: "nfe-session-dev",
+			value: a.secret,
+			url: origin,
+			httpOnly: true,
+			sameSite: "Lax",
+		},
+	]);
+	await page.goto(`/en/user/${b.id}`);
+	await expect(page.getByTestId("follow-counts")).toHaveText(
+		"0 Followers 0 Following",
+	);
+	const message = page.getByRole("button", { name: "Message", exact: true });
+	await expect(message).toHaveAttribute(
+		"title",
+		"You will follow this profile to start the conversation",
+	);
+	await message.click();
+	await expect(page).toHaveURL(new RegExp(`/en/messages/${b.id}$`));
+	expect(await pairCount()).toBe(1);
+
+	await page.goto(`/en/user/${b.id}`);
+	await expect(
+		page.getByRole("button", { name: "Unfollow", exact: true }),
+	).toBeVisible();
+	await expect(message).not.toHaveAttribute("title");
+	await message.click();
+	await expect(page).toHaveURL(new RegExp(`/en/messages/${b.id}$`));
+	expect(await pairCount()).toBe(1);
+
+	await page.goto(`/en/user/${a.id}`);
+	await expect(page.getByTestId("profile-name")).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Message", exact: true }),
+	).toHaveCount(0);
+
+	const guest = await browser.newContext({ baseURL: origin });
+	const guestPage = await guest.newPage();
+	await guestPage.goto(`/en/user/${b.id}`);
+	await expect(
+		guestPage.getByRole("link", { name: "Sign in to follow this profile" }),
+	).toBeVisible();
+	await expect(
+		guestPage.getByRole("button", { name: "Message", exact: true }),
+	).toHaveCount(0);
+	await guest.close();
+	expect(errors).toEqual([]);
+});
