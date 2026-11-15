@@ -91,6 +91,9 @@ Example values are placeholders.
 | `HOST` | server | no (`0.0.0.0`) | `0.0.0.0` | `server/production.ts` |
 | `NODE_ENV` | server | no (`production`, set by the image) | `production` | `env.server.ts` |
 | `START_MEDIA_MAX_VIDEO_BYTES`, `START_MEDIA_MAX_IMAGE_BYTES`, `START_MEDIA_READ_TTL_SECONDS`, `START_MEDIA_MAX_DURATION`, `START_MEDIA_PROCESS_TIMEOUT_MS` | server | no | see `media-storage.server.ts` defaults | media limits |
+| `START_CONTACT_SMTP_USER`, `START_CONTACT_SMTP_PASSWORD` | server | no | unset: the contact form is hidden, only the email address shows | SMTP account of the contact form (Gmail address + [app password](https://myaccount.google.com/apppasswords)) |
+| `START_CONTACT_SMTP_HOST`, `START_CONTACT_SMTP_PORT`, `START_CONTACT_TO` | server | no | `smtp.gmail.com`, `465`, the SMTP user | contact form relay and recipient inbox |
+| `START_TURNSTILE_SITE_KEY`, `START_TURNSTILE_SECRET_KEY` | server | no | unset: no Turnstile challenge, the other bot checks still apply | Cloudflare Turnstile widget on the contact form (create it for `nfe-foot.com` in the Cloudflare dashboard) |
 | `VITE_APP_NAME` | client (build time) | no | `NFE` | `env-public.ts`, `routes/$locale.tsx`; inlined by Vite, never a secret |
 
 Refused in production (boot fails if set): `START_LOCAL_RUNTIME`, `START_FEED_TRACE`,
