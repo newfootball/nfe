@@ -1,5 +1,5 @@
 // Version this name whenever the offline document or precached assets change.
-export const PLATFORM_CACHE = "nfe-start-public-v1";
+export const PLATFORM_CACHE = "nfe-start-public-v2";
 export const PUBLIC_ASSETS = [
 	"/offline.html",
 	"/logo.svg",
@@ -72,10 +72,12 @@ export const platformManifest = {
 	background_color: "#ffffff",
 	theme_color: "#FACC15",
 	lang: "fr",
-	icons: [192, 512].map((size) => ({
-		src: `/icons/${size}.png`,
-		sizes: `${size}x${size}`,
-		type: "image/png",
-		purpose: "any",
-	})),
+	icons: (["any", "maskable"] as const).flatMap((purpose) =>
+		[192, 512].map((size) => ({
+			src: `/icons/${purpose === "any" ? "" : "maskable-"}${size}.png`,
+			sizes: `${size}x${size}`,
+			type: "image/png",
+			purpose,
+		})),
+	),
 };
