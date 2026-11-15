@@ -9,14 +9,13 @@ import { Icon } from "../components/home/icon";
 import { Jersey } from "../components/home/jersey";
 import { NotificationBell } from "../components/notification-bell";
 import { PageContainer } from "../components/page-container";
+import { SiteFooter } from "../components/site-footer";
 import { buttonVariants } from "../components/ui/button";
-import { authMessages } from "../lib/auth-messages";
 import { publicEnv } from "../lib/env-public";
 import { badgeOptions } from "../lib/home";
 import { homeMessages } from "../lib/home-messages";
-import { type Locale, messages } from "../lib/messages";
+import type { Locale } from "../lib/messages";
 import { cn } from "../lib/utils";
-import { ThemeToggle } from "./__root";
 
 export const Route = createFileRoute("/$locale")({
 	beforeLoad: ({ params }) => {
@@ -56,6 +55,15 @@ function ViewerJersey({ locale }: { locale: Locale }) {
 				size={30}
 				own
 			/>
+		</Link>
+	);
+}
+function ScoutLink({ locale }: { locale: Locale }) {
+	const badge = useQuery(badgeOptions).data;
+	if (!badge?.scout) return null;
+	return (
+		<Link to="/$locale/scouting" params={{ locale }} className={topLink}>
+			{homeMessages[locale].scouting}
 		</Link>
 	);
 }
@@ -107,8 +115,7 @@ function BottomBar({ locale }: { locale: Locale }) {
 }
 function Layout() {
 	const { locale } = Route.useRouteContext();
-	const t = messages[locale],
-		h = homeMessages[locale];
+	const h = homeMessages[locale];
 	return (
 		<div className="min-h-screen">
 			<header className="sticky top-0 z-30 border-b border-hair bg-background/95 backdrop-blur">
@@ -151,6 +158,7 @@ function Layout() {
 						>
 							{h.messages}
 						</Link>
+						<ScoutLink locale={locale} />
 					</nav>
 					<div className="flex items-center gap-4 ml-auto">
 						<Link
@@ -169,20 +177,13 @@ function Layout() {
 					</div>
 				</PageContainer>
 			</header>
-			<PageContainer as="main" className="pt-8 pb-28 sm:pt-12 sm:pb-8">
+			<PageContainer as="main" size="content" className="pt-8 pb-12 sm:pt-12">
 				<Outlet />
-				<nav
-					aria-label={
-						locale === "fr" ? "Navigation secondaire" : "Secondary navigation"
-					}
-					className="flex flex-wrap items-center gap-x-5 gap-y-2 max-w-xl border-t border-hair mx-auto mt-10 pt-4 text-[11.5px]"
-				>
-					<Link to="/$locale/about" params={{ locale }} className={navLink}>
-						{t.about}
-					</Link>
-					<Link to="/$locale/private" params={{ locale }} className={navLink}>
-						{authMessages[locale].private}
-					</Link>
+			</PageContainer>
+			<SiteFooter
+				locale={locale}
+				className="pb-[calc(68px+env(safe-area-inset-bottom))] sm:pb-0"
+				languageSwitch={(className) => (
 					<Link
 						to="."
 						params={(prev: Record<string, string>) => ({
@@ -190,13 +191,12 @@ function Layout() {
 							locale: locale === "fr" ? "en" : "fr",
 						})}
 						search={(prev: Record<string, unknown>) => prev}
-						className={navLink}
+						className={className}
 					>
 						{locale === "fr" ? "English" : "Français"}
 					</Link>
-					<ThemeToggle label={t.theme} className={navLink} />
-				</nav>
-			</PageContainer>
+				)}
+			/>
 			<BottomBar locale={locale} />
 		</div>
 	);

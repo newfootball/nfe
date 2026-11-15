@@ -45,7 +45,7 @@ function Page() {
 		{ locale } = Route.useRouteContext(),
 		t = postTextMessages[locale];
 	return (
-		<section className="max-w-2xl mx-auto">
+		<section>
 			<SettingsHeader eyebrow={profileMessages[locale].space} title={t.mine}>
 				<Link
 					to="/$locale/profile"

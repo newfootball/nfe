@@ -7,8 +7,8 @@ import type { OwnProfile } from "../../lib/profile.server";
 import { POSITIONS } from "../../lib/profile-contract";
 import type { ProfileEdit } from "../../lib/profile-input";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
+import { CityField, readCityText, readPlace } from "../geo/city-field";
 import { AvatarEditor } from "../media/avatar-editor";
-import { pageWidth } from "../page-container";
 import { Button } from "../ui/button";
 
 const inputClass =
@@ -76,7 +76,7 @@ export function ProfileForm({
 		</fieldset>
 	);
 	return (
-		<section className={`space-y-6 mx-auto ${pageWidth.narrow}`}>
+		<section className="space-y-6">
 			<h1 className="text-3xl font-bold">{t.edit}</h1>
 			<p>{t.privateNotice}</p>
 			<AvatarEditor
@@ -103,11 +103,13 @@ export function ProfileForm({
 					const f = new FormData(event.currentTarget);
 					const str = (key: string) => String(f.get(key) ?? "");
 					const nullable = (key: string) => str(key) || null;
+					const place = readPlace(f);
 					try {
 						const data: ProfileEdit = {
 							name: str("name"),
 							biography: nullable("biography"),
-							localisation: nullable("city"),
+							localisation: place?.label ?? (readCityText(f) || null),
+							place,
 							fullName: nullable("fullName"),
 							birthday: nullable("birthDate"),
 							position: f.getAll("position") as ProfileEdit["position"],
@@ -154,7 +156,13 @@ export function ProfileForm({
 				}}
 			>
 				{field("name", t.name, p?.name ?? "", "text", true, 128)}
-				{field("city", t.city, p?.localisation ?? "")}
+				<CityField
+					locale={locale}
+					label={t.city}
+					inputClassName={inputClass}
+					defaultPlace={own.place}
+					defaultText={p?.localisation ?? ""}
+				/>
 				<label className="block">
 					{t.biography}
 					<textarea

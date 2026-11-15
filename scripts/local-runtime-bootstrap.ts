@@ -277,6 +277,8 @@ export async function provisionLocal(credentials: Credentials) {
 	await provisionOauthIdentityV1(db, databaseId);
 	const { provisionHomeV1 } = await import(`${directory}/home-v1.mts`);
 	await provisionHomeV1(db, databaseId);
+	const { provisionGeoV1 } = await import(`${directory}/geo-v1.mts`);
+	await provisionGeoV1(db, databaseId);
 	const fixture = await loadOrCreate(`${state}/fixture.json`, () => ({
 		id: "local-player",
 		email: "local-player@example.test",

@@ -12,13 +12,10 @@ import type { ReactNode } from "react";
 import { ClientDiagnostics } from "../components/client-diagnostics";
 import { PageContainer } from "../components/page-container";
 import { PlatformRegistration } from "../components/platform-registration";
+import { ReplayConsent } from "../components/replay-consent";
 import { Button } from "../components/ui/button";
 import { messages } from "../lib/messages";
-import {
-	PlatformTheme,
-	themeBootstrap,
-	usePlatformTheme,
-} from "../lib/platform-theme";
+import { PlatformTheme, themeBootstrap } from "../lib/platform-theme";
 import styles from "../styles.css?url";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -40,6 +37,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 				},
 				{ rel: "manifest", href: "/manifest.webmanifest" },
 				{ rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+			],
+			scripts: [
+				{
+					src: "https://umami.msadawaheri.fr/script.js",
+					defer: true,
+					"data-website-id": "580c2b47-7dce-46e0-b352-e1292572eed5",
+				},
 			],
 		}),
 		component: Outlet,
@@ -87,6 +91,13 @@ function Document({ children }: { children: ReactNode }) {
 					<PlatformRegistration />
 					<ClientDiagnostics />
 					{children}
+					<ReplayConsent
+						locale={
+							locale === "en" || (!locale && path.startsWith("/en"))
+								? "en"
+								: "fr"
+						}
+					/>
 				</PlatformTheme>
 				<Scripts />
 			</body>
@@ -103,25 +114,5 @@ function NotFound() {
 				{messages.fr.home}
 			</Link>
 		</PageContainer>
-	);
-}
-export function ThemeToggle({
-	label,
-	className,
-}: {
-	label: string;
-	className?: string;
-}) {
-	const { toggle } = usePlatformTheme();
-	if (className)
-		return (
-			<button type="button" onClick={toggle} className={className}>
-				{label}
-			</button>
-		);
-	return (
-		<Button variant="outline" type="button" onClick={toggle}>
-			{label}
-		</Button>
 	);
 }

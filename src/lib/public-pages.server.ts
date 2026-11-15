@@ -5,17 +5,16 @@ import {
 	setResponseHeader,
 } from "@tanstack/react-start/server";
 import { readLocale } from "./locale.server";
+import { isIndexable } from "./seo";
 
-// No production indexability is enabled by this migration lot. The permanent
-// host/withdrawal gates must be accepted before changing this policy.
+// Only the canonical production host is indexable; previews and local stay noindex.
 export async function publicPageContext() {
+	const origin = new URL(getRequest().url).origin;
 	setResponseHeader("Cache-Control", "private, no-store");
 	setResponseHeader("Vary", "Cookie, Accept-Language");
-	setResponseHeader("X-Robots-Tag", "noindex, nofollow");
-	return {
-		locale: await readLocale(),
-		origin: new URL(getRequest().url).origin,
-	};
+	if (!isIndexable(origin))
+		setResponseHeader("X-Robots-Tag", "noindex, nofollow");
+	return { locale: await readLocale(), origin };
 }
 export function continueSplash(request: Request) {
 	setCookie("seen_splash", "true", {

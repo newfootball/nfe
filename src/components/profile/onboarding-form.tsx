@@ -7,6 +7,7 @@ import type { OwnProfile } from "../../lib/profile.server";
 import { POSITIONS, USER_TYPES } from "../../lib/profile-contract";
 import type { Onboarding } from "../../lib/profile-input";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
+import { CityField, readPlace } from "../geo/city-field";
 import { Icon } from "../home/icon";
 import { Button } from "../ui/button";
 
@@ -99,10 +100,12 @@ export function OnboardingForm({
 		setError("");
 		const f = new FormData(form);
 		const str = (key: string) => String(f.get(key) ?? "");
+		const place = readPlace(f);
 		const common = {
 			name: str("name"),
-			city: str("city"),
+			city: place?.label ?? "",
 			biography: str("biography"),
+			place,
 		};
 		const data =
 			type === "USER"
@@ -158,7 +161,7 @@ export function OnboardingForm({
 	}
 
 	return (
-		<section className="mx-auto max-w-xl space-y-6 pb-10">
+		<section className="space-y-6 pb-10">
 			<header className="space-y-2">
 				<p className={label}>
 					{t.step} <span className="font-display tabular-nums">0{step}</span> /
@@ -250,7 +253,13 @@ export function OnboardingForm({
 				>
 					<Group title={t.identity}>
 						<Field name="name" text={t.name} required maxLength={128} />
-						<Field name="city" text={t.city} required />
+						<CityField
+							locale={locale}
+							label={t.city}
+							labelClassName={label}
+							inputClassName={input}
+							required
+						/>
 						<label className="block space-y-1.5">
 							<span className={label}>{t.biography}</span>
 							<textarea

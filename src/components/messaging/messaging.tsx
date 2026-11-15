@@ -212,7 +212,7 @@ export function ConversationList({
 		conversations = list.data?.pages.flatMap((p) => p.conversations) ?? [],
 		now = Date.now();
 	return (
-		<section className="mx-auto max-w-2xl space-y-6">
+		<section className="space-y-6">
 			<PageHead title={t.title}>
 				<Button
 					variant="outline"
@@ -455,7 +455,7 @@ export function MessageThread({
 	}
 	const ordered = [...messages].reverse();
 	return (
-		<section className="mx-auto flex max-w-2xl flex-col gap-4">
+		<section className="flex flex-col gap-4">
 			<Link
 				to="/$locale/messages"
 				params={{ locale }}

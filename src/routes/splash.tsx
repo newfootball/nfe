@@ -19,6 +19,7 @@ export const Route = createFileRoute("/splash")({
 					publicPageContent[loaderData.locale].splash[
 						"new-way-to-experience-football"
 					],
+					{ index: false },
 				)
 			: {},
 	component: Page,

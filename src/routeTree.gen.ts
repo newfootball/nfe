@@ -17,8 +17,11 @@ import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as ClubsRouteImport } from './routes/clubs'
 import { Route as CoachesRouteImport } from './routes/coaches'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as GlossaryRouteImport } from './routes/glossary'
+import { Route as LegalNoticeRouteImport } from './routes/legal-notice'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as NotificationsRouteImport } from './routes/notifications'
@@ -31,8 +34,10 @@ import { Route as PublishRouteImport } from './routes/publish'
 import { Route as RecruitersRouteImport } from './routes/recruiters'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SalesTermsRouteImport } from './routes/sales-terms'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as SiteMapRouteImport } from './routes/site-map'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SplashRouteImport } from './routes/splash'
 import { Route as SwDotjsRouteImport } from './routes/sw[.]js'
@@ -50,8 +55,10 @@ import { Route as LocalePrivateRouteImport } from './routes/$locale.private'
 import { Route as LocaleProfileRouteImport } from './routes/$locale.profile'
 import { Route as LocalePublishRouteImport } from './routes/$locale.publish'
 import { Route as LocaleRecoveryRouteImport } from './routes/$locale.recovery'
+import { Route as LocaleScoutingRouteImport } from './routes/$locale.scouting'
 import { Route as LocaleSignInRouteImport } from './routes/$locale.sign-in'
 import { Route as AdminSplatRouteImport } from './routes/admin_.$'
+import { Route as GlossaryTermRouteImport } from './routes/glossary_.$term'
 import { Route as InternalConsumeRouteImport } from './routes/internal.consume'
 import { Route as MediaIdRouteImport } from './routes/media.$id'
 import { Route as MessagesIdRouteImport } from './routes/messages_.$id'
@@ -122,6 +129,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CookiesRoute = CookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
@@ -130,6 +142,16 @@ const ExploreRoute = ExploreRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GlossaryRoute = GlossaryRouteImport.update({
+  id: '/glossary',
+  path: '/glossary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalNoticeRoute = LegalNoticeRouteImport.update({
+  id: '/legal-notice',
+  path: '/legal-notice',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
@@ -192,6 +214,11 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   path: '/robots.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SalesTermsRoute = SalesTermsRouteImport.update({
+  id: '/sales-terms',
+  path: '/sales-terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
@@ -200,6 +227,11 @@ const SignInRoute = SignInRouteImport.update({
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SiteMapRoute = SiteMapRouteImport.update({
+  id: '/site-map',
+  path: '/site-map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -287,6 +319,11 @@ const LocaleRecoveryRoute = LocaleRecoveryRouteImport.update({
   path: '/recovery',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleScoutingRoute = LocaleScoutingRouteImport.update({
+  id: '/scouting',
+  path: '/scouting',
+  getParentRoute: () => LocaleRoute,
+} as any)
 const LocaleSignInRoute = LocaleSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
@@ -295,6 +332,11 @@ const LocaleSignInRoute = LocaleSignInRouteImport.update({
 const AdminSplatRoute = AdminSplatRouteImport.update({
   id: '/admin_/$',
   path: '/admin/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GlossaryTermRoute = GlossaryTermRouteImport.update({
+  id: '/glossary_/$term',
+  path: '/glossary/$term',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InternalConsumeRoute = InternalConsumeRouteImport.update({
@@ -453,8 +495,11 @@ export interface FileRoutesByFullPath {
   '/clubs': typeof ClubsRoute
   '/coaches': typeof CoachesRoute
   '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/glossary': typeof GlossaryRoute
+  '/legal-notice': typeof LegalNoticeRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
@@ -467,8 +512,10 @@ export interface FileRoutesByFullPath {
   '/recruiters': typeof RecruitersRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sales-terms': typeof SalesTermsRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/site-map': typeof SiteMapRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/splash': typeof SplashRouteWithChildren
   '/sw.js': typeof SwDotjsRoute
@@ -485,8 +532,10 @@ export interface FileRoutesByFullPath {
   '/$locale/profile': typeof LocaleProfileRoute
   '/$locale/publish': typeof LocalePublishRoute
   '/$locale/recovery': typeof LocaleRecoveryRoute
+  '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin/$': typeof AdminSplatRoute
+  '/glossary/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
   '/messages/$id': typeof MessagesIdRoute
@@ -526,8 +575,11 @@ export interface FileRoutesByTo {
   '/clubs': typeof ClubsRoute
   '/coaches': typeof CoachesRoute
   '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/glossary': typeof GlossaryRoute
+  '/legal-notice': typeof LegalNoticeRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
@@ -540,8 +592,10 @@ export interface FileRoutesByTo {
   '/recruiters': typeof RecruitersRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sales-terms': typeof SalesTermsRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/site-map': typeof SiteMapRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/splash': typeof SplashRouteWithChildren
   '/sw.js': typeof SwDotjsRoute
@@ -558,8 +612,10 @@ export interface FileRoutesByTo {
   '/$locale/profile': typeof LocaleProfileRoute
   '/$locale/publish': typeof LocalePublishRoute
   '/$locale/recovery': typeof LocaleRecoveryRoute
+  '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin/$': typeof AdminSplatRoute
+  '/glossary/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
   '/messages/$id': typeof MessagesIdRoute
@@ -601,8 +657,11 @@ export interface FileRoutesById {
   '/clubs': typeof ClubsRoute
   '/coaches': typeof CoachesRoute
   '/contact': typeof ContactRoute
+  '/cookies': typeof CookiesRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/glossary': typeof GlossaryRoute
+  '/legal-notice': typeof LegalNoticeRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/messages': typeof MessagesRoute
   '/notifications': typeof NotificationsRoute
@@ -615,8 +674,10 @@ export interface FileRoutesById {
   '/recruiters': typeof RecruitersRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sales-terms': typeof SalesTermsRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/site-map': typeof SiteMapRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/splash': typeof SplashRouteWithChildren
   '/sw.js': typeof SwDotjsRoute
@@ -633,8 +694,10 @@ export interface FileRoutesById {
   '/$locale/profile': typeof LocaleProfileRoute
   '/$locale/publish': typeof LocalePublishRoute
   '/$locale/recovery': typeof LocaleRecoveryRoute
+  '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin_/$': typeof AdminSplatRoute
+  '/glossary_/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
   '/messages_/$id': typeof MessagesIdRoute
@@ -677,8 +740,11 @@ export interface FileRouteTypes {
     | '/clubs'
     | '/coaches'
     | '/contact'
+    | '/cookies'
     | '/explore'
     | '/forgot-password'
+    | '/glossary'
+    | '/legal-notice'
     | '/manifest.webmanifest'
     | '/messages'
     | '/notifications'
@@ -691,8 +757,10 @@ export interface FileRouteTypes {
     | '/recruiters'
     | '/reset-password'
     | '/robots.txt'
+    | '/sales-terms'
     | '/sign-in'
     | '/sign-up'
+    | '/site-map'
     | '/sitemap.xml'
     | '/splash'
     | '/sw.js'
@@ -709,8 +777,10 @@ export interface FileRouteTypes {
     | '/$locale/profile'
     | '/$locale/publish'
     | '/$locale/recovery'
+    | '/$locale/scouting'
     | '/$locale/sign-in'
     | '/admin/$'
+    | '/glossary/$term'
     | '/internal/consume'
     | '/media/$id'
     | '/messages/$id'
@@ -750,8 +820,11 @@ export interface FileRouteTypes {
     | '/clubs'
     | '/coaches'
     | '/contact'
+    | '/cookies'
     | '/explore'
     | '/forgot-password'
+    | '/glossary'
+    | '/legal-notice'
     | '/manifest.webmanifest'
     | '/messages'
     | '/notifications'
@@ -764,8 +837,10 @@ export interface FileRouteTypes {
     | '/recruiters'
     | '/reset-password'
     | '/robots.txt'
+    | '/sales-terms'
     | '/sign-in'
     | '/sign-up'
+    | '/site-map'
     | '/sitemap.xml'
     | '/splash'
     | '/sw.js'
@@ -782,8 +857,10 @@ export interface FileRouteTypes {
     | '/$locale/profile'
     | '/$locale/publish'
     | '/$locale/recovery'
+    | '/$locale/scouting'
     | '/$locale/sign-in'
     | '/admin/$'
+    | '/glossary/$term'
     | '/internal/consume'
     | '/media/$id'
     | '/messages/$id'
@@ -824,8 +901,11 @@ export interface FileRouteTypes {
     | '/clubs'
     | '/coaches'
     | '/contact'
+    | '/cookies'
     | '/explore'
     | '/forgot-password'
+    | '/glossary'
+    | '/legal-notice'
     | '/manifest.webmanifest'
     | '/messages'
     | '/notifications'
@@ -838,8 +918,10 @@ export interface FileRouteTypes {
     | '/recruiters'
     | '/reset-password'
     | '/robots.txt'
+    | '/sales-terms'
     | '/sign-in'
     | '/sign-up'
+    | '/site-map'
     | '/sitemap.xml'
     | '/splash'
     | '/sw.js'
@@ -856,8 +938,10 @@ export interface FileRouteTypes {
     | '/$locale/profile'
     | '/$locale/publish'
     | '/$locale/recovery'
+    | '/$locale/scouting'
     | '/$locale/sign-in'
     | '/admin_/$'
+    | '/glossary_/$term'
     | '/internal/consume'
     | '/media/$id'
     | '/messages_/$id'
@@ -899,8 +983,11 @@ export interface RootRouteChildren {
   ClubsRoute: typeof ClubsRoute
   CoachesRoute: typeof CoachesRoute
   ContactRoute: typeof ContactRoute
+  CookiesRoute: typeof CookiesRoute
   ExploreRoute: typeof ExploreRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  GlossaryRoute: typeof GlossaryRoute
+  LegalNoticeRoute: typeof LegalNoticeRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   MessagesRoute: typeof MessagesRoute
   NotificationsRoute: typeof NotificationsRoute
@@ -913,14 +1000,17 @@ export interface RootRouteChildren {
   RecruitersRoute: typeof RecruitersRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SalesTermsRoute: typeof SalesTermsRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  SiteMapRoute: typeof SiteMapRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SplashRoute: typeof SplashRouteWithChildren
   SwDotjsRoute: typeof SwDotjsRoute
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AdminSplatRoute: typeof AdminSplatRoute
+  GlossaryTermRoute: typeof GlossaryTermRoute
   InternalConsumeRoute: typeof InternalConsumeRoute
   MediaIdRoute: typeof MediaIdRoute
   MessagesIdRoute: typeof MessagesIdRoute
@@ -999,6 +1089,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cookies': {
+      id: '/cookies'
+      path: '/cookies'
+      fullPath: '/cookies'
+      preLoaderRoute: typeof CookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/explore': {
       id: '/explore'
       path: '/explore'
@@ -1011,6 +1108,20 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/glossary': {
+      id: '/glossary'
+      path: '/glossary'
+      fullPath: '/glossary'
+      preLoaderRoute: typeof GlossaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal-notice': {
+      id: '/legal-notice'
+      path: '/legal-notice'
+      fullPath: '/legal-notice'
+      preLoaderRoute: typeof LegalNoticeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manifest.webmanifest': {
@@ -1097,6 +1208,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RobotsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sales-terms': {
+      id: '/sales-terms'
+      path: '/sales-terms'
+      fullPath: '/sales-terms'
+      preLoaderRoute: typeof SalesTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
@@ -1109,6 +1227,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-up'
       fullPath: '/sign-up'
       preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/site-map': {
+      id: '/site-map'
+      path: '/site-map'
+      fullPath: '/site-map'
+      preLoaderRoute: typeof SiteMapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -1230,6 +1355,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleRecoveryRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/scouting': {
+      id: '/$locale/scouting'
+      path: '/scouting'
+      fullPath: '/$locale/scouting'
+      preLoaderRoute: typeof LocaleScoutingRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale/sign-in': {
       id: '/$locale/sign-in'
       path: '/sign-in'
@@ -1242,6 +1374,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/$'
       fullPath: '/admin/$'
       preLoaderRoute: typeof AdminSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/glossary_/$term': {
+      id: '/glossary_/$term'
+      path: '/glossary/$term'
+      fullPath: '/glossary/$term'
+      preLoaderRoute: typeof GlossaryTermRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/internal/consume': {
@@ -1462,6 +1601,7 @@ interface LocaleRouteChildren {
   LocaleProfileRoute: typeof LocaleProfileRoute
   LocalePublishRoute: typeof LocalePublishRoute
   LocaleRecoveryRoute: typeof LocaleRecoveryRoute
+  LocaleScoutingRoute: typeof LocaleScoutingRoute
   LocaleSignInRoute: typeof LocaleSignInRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleMessagesIdRoute: typeof LocaleMessagesIdRoute
@@ -1488,6 +1628,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleProfileRoute: LocaleProfileRoute,
   LocalePublishRoute: LocalePublishRoute,
   LocaleRecoveryRoute: LocaleRecoveryRoute,
+  LocaleScoutingRoute: LocaleScoutingRoute,
   LocaleSignInRoute: LocaleSignInRoute,
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleMessagesIdRoute: LocaleMessagesIdRoute,
@@ -1525,8 +1666,11 @@ const rootRouteChildren: RootRouteChildren = {
   ClubsRoute: ClubsRoute,
   CoachesRoute: CoachesRoute,
   ContactRoute: ContactRoute,
+  CookiesRoute: CookiesRoute,
   ExploreRoute: ExploreRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  GlossaryRoute: GlossaryRoute,
+  LegalNoticeRoute: LegalNoticeRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   MessagesRoute: MessagesRoute,
   NotificationsRoute: NotificationsRoute,
@@ -1539,14 +1683,17 @@ const rootRouteChildren: RootRouteChildren = {
   RecruitersRoute: RecruitersRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  SalesTermsRoute: SalesTermsRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  SiteMapRoute: SiteMapRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SplashRoute: SplashRouteWithChildren,
   SwDotjsRoute: SwDotjsRoute,
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AdminSplatRoute: AdminSplatRoute,
+  GlossaryTermRoute: GlossaryTermRoute,
   InternalConsumeRoute: InternalConsumeRoute,
   MediaIdRoute: MediaIdRoute,
   MessagesIdRoute: MessagesIdRoute,

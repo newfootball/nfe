@@ -1,0 +1,28 @@
+import { queryOptions } from "@tanstack/react-query";
+import { createServerFn } from "@tanstack/react-start";
+import { readScouting } from "./scouting.server";
+import { type ScoutingRequest, ScoutingRequestSchema } from "./scouting-input";
+
+export const getScouting = createServerFn({ method: "GET" })
+	.validator((v: unknown) => ScoutingRequestSchema.parse(v))
+	.handler(({ data }) => readScouting(data));
+export const scoutingOptions = (locale: string, input: ScoutingRequest) =>
+	queryOptions({
+		queryKey: [
+			"scouting",
+			locale,
+			input.city,
+			input.lon,
+			input.lat,
+			input.radius,
+			input.position ?? null,
+			input.page,
+		],
+		queryFn: async () => {
+			const r = await getScouting({ data: input });
+			if (!r.ok) throw new Error(r.error);
+			return r.value;
+		},
+		staleTime: 30_000,
+		retry: false,
+	});

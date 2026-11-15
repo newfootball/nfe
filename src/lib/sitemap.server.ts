@@ -7,6 +7,8 @@ import {
 	DIRECTORY_TYPES,
 } from "./directory-input";
 import { publicReadConnection } from "./feed.server";
+import { glossaryTermIds } from "./legal";
+import { isIndexable } from "./seo";
 export function escapeXml(value: string) {
 	return value.replace(
 		/[<>&"']/g,
@@ -19,6 +21,38 @@ export function escapeXml(value: string) {
 				"'": "&apos;",
 			})[char] ?? char,
 	);
+}
+type SitemapEntry = {
+	paths: string[];
+	alternates?: { fr: string; en: string };
+	lastmod?: unknown;
+};
+function localizedEntry(path: string, lastmod?: unknown): SitemapEntry {
+	const alternates = { fr: `/fr${path}`, en: `/en${path}` };
+	return { paths: [alternates.fr, alternates.en], alternates, lastmod };
+}
+function isoDate(value: unknown) {
+	if (typeof value !== "string") return null;
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+export function renderSitemap(origin: string, entries: SitemapEntry[]) {
+	const href = (path: string) => escapeXml(new URL(path, origin).href);
+	const urls = entries.flatMap((entry) => {
+		const lastmod = isoDate(entry.lastmod);
+		const links = entry.alternates
+			? [
+					`<xhtml:link rel="alternate" hreflang="fr" href="${href(entry.alternates.fr)}"/>`,
+					`<xhtml:link rel="alternate" hreflang="en" href="${href(entry.alternates.en)}"/>`,
+					`<xhtml:link rel="alternate" hreflang="x-default" href="${href(entry.alternates.fr)}"/>`,
+				].join("")
+			: "";
+		return entry.paths.map(
+			(path) =>
+				`<url><loc>${href(path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}${links}</url>`,
+		);
+	});
+	return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>`;
 }
 export async function sitemapResponse(request: Request) {
 	try {
@@ -33,7 +67,7 @@ export async function sitemapResponse(request: Request) {
 					Query.equal("isOnboarded", true),
 					Query.orderDesc("updatedAt"),
 					Query.orderDesc("$id"),
-					Query.select(["$id"]),
+					Query.select(["$id", "updatedAt"]),
 					Query.limit(500),
 				],
 			}),
@@ -45,7 +79,7 @@ export async function sitemapResponse(request: Request) {
 					Query.equal("status", "PUBLISHED"),
 					Query.orderDesc("updatedAt"),
 					Query.orderDesc("$id"),
-					Query.select(["$id", "userId"]),
+					Query.select(["$id", "userId", "updatedAt"]),
 					Query.limit(1000),
 				],
 			}),
@@ -78,37 +112,50 @@ export async function sitemapResponse(request: Request) {
 				)
 			).filter((id): id is string => id !== null),
 		);
-		const localized = (path: string) => [`/fr${path}`, `/en${path}`];
-		const paths = [
-			...localized(""),
-			"/about-us",
-			"/contact",
-			"/privacy",
-			"/terms",
-			...localized("/explore"),
-			...DIRECTORY_TYPES.map((v) => `/${v}`),
-			...DIRECTORY_POSITIONS.map((v) => `/players/${v}`),
-			...DIRECTORY_CITIES.map((v) => `/players/city/${v}`),
+		const entries: SitemapEntry[] = [
+			localizedEntry(""),
+			localizedEntry("/explore"),
+			...[
+				"/about-us",
+				"/contact",
+				"/legal-notice",
+				"/terms",
+				"/sales-terms",
+				"/privacy",
+				"/cookies",
+				"/glossary",
+				...glossaryTermIds("fr").map((id) => `/glossary/${id}`),
+				"/site-map",
+				...DIRECTORY_TYPES.map((v) => `/${v}`),
+				...DIRECTORY_POSITIONS.map((v) => `/players/${v}`),
+				...DIRECTORY_CITIES.map((v) => `/players/city/${v}`),
+			].map((path) => ({ paths: [path] })),
 			...profiles.rows
 				.filter((row) => active.has(row.$id))
-				.flatMap((row) => localized(`/user/${encodeURIComponent(row.$id)}`)),
+				.map((row) =>
+					localizedEntry(`/user/${encodeURIComponent(row.$id)}`, row.updatedAt),
+				),
 			...posts.rows
 				.filter(
 					(row) =>
 						eligible.has(String(row.userId)) && active.has(String(row.userId)),
 				)
-				.flatMap((row) => localized(`/post/${encodeURIComponent(row.$id)}`)),
+				.map((row) =>
+					localizedEntry(`/post/${encodeURIComponent(row.$id)}`, row.updatedAt),
+				),
 		];
-		return new Response(
-			`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((path) => `<url><loc>${escapeXml(new URL(path, origin).href)}</loc></url>`).join("")}</urlset>`,
-			{
-				headers: {
-					"Content-Type": "application/xml; charset=utf-8",
-					"Cache-Control": "private, no-store",
-					"X-Robots-Tag": "noindex, nofollow",
-				},
+		const indexable = isIndexable(origin);
+		return new Response(renderSitemap(origin, entries), {
+			headers: {
+				"Content-Type": "application/xml; charset=utf-8",
+				...(indexable
+					? { "Cache-Control": "public, max-age=3600" }
+					: {
+							"Cache-Control": "private, no-store",
+							"X-Robots-Tag": "noindex, nofollow",
+						}),
 			},
-		);
+		});
 	} catch {
 		return new Response("Sitemap unavailable", {
 			status: 503,

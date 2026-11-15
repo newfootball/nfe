@@ -91,6 +91,9 @@ Example values are placeholders.
 | `HOST` | server | no (`0.0.0.0`) | `0.0.0.0` | `server/production.ts` |
 | `NODE_ENV` | server | no (`production`, set by the image) | `production` | `env.server.ts` |
 | `START_MEDIA_MAX_VIDEO_BYTES`, `START_MEDIA_MAX_IMAGE_BYTES`, `START_MEDIA_READ_TTL_SECONDS`, `START_MEDIA_MAX_DURATION`, `START_MEDIA_PROCESS_TIMEOUT_MS` | server | no | see `media-storage.server.ts` defaults | media limits |
+| `START_CONTACT_SMTP_USER`, `START_CONTACT_SMTP_PASSWORD` | server | no | unset: the contact form is hidden, only the email address shows | SMTP account of the contact form (Gmail address + [app password](https://myaccount.google.com/apppasswords)) |
+| `START_CONTACT_SMTP_HOST`, `START_CONTACT_SMTP_PORT`, `START_CONTACT_TO` | server | no | `smtp.gmail.com`, `465`, the SMTP user | contact form relay and recipient inbox |
+| `START_TURNSTILE_SITE_KEY`, `START_TURNSTILE_SECRET_KEY` | server | no | unset: no Turnstile challenge, the other bot checks still apply | Cloudflare Turnstile widget on the contact form (create it for `nfe-foot.com` in the Cloudflare dashboard) |
 | `VITE_APP_NAME` | client (build time) | no | `NFE` | `env-public.ts`, `routes/$locale.tsx`; inlined by Vite, never a secret |
 
 Refused in production (boot fails if set): `START_LOCAL_RUNTIME`, `START_FEED_TRACE`,
@@ -222,6 +225,39 @@ preferences section of `/notifications` shows "coming soon".
 2. Check: an admin rejects a post → its author sees "Your post was removed by
    moderation"; a handled report notifies the reporter; muting "Likes" in
    `/notifications` → Preferences stops new like notifications.
+
+## Geolocated cities (autocomplete, scouting)
+
+Profiles store a geolocated city (`cityId` = OSM id, `cityCountry`, `cityLocation` point
+`[lon, lat]`) next to the free-text `localisation`. City suggestions come from Photon
+(OpenStreetMap) through a server proxy only: the browser never calls it. The proxy caches
+answers 24 h and caps itself at 20 upstream calls per 10 s. Optional `START_PHOTON_URL`
+points to a self-hosted Photon (https only); default `https://photon.komoot.io`.
+
+Operator steps, **before** deploying an image that contains this change:
+
+1. Apply the additive `geo-v1` schema with a temporary key (`tables.read`, `tables.write`,
+   `columns.read`, `columns.write`, `indexes.read`, `indexes.write`, `rows.read`,
+   `rows.write`); it requires the `home-v1` marker and is idempotent:
+
+   ```sh
+   export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+   NFE_GEO_SCHEMA_KEY=<temporary key> bun run geo:backfill provision
+   ```
+
+2. Geocode existing cities once (key with `rows.read`, `rows.write`). Only counts are
+   printed; Photon is called about once per second per distinct city text:
+
+   ```sh
+   NFE_GEO_BACKFILL_KEY=<temporary key> bun run geo:backfill run          # dry run
+   NFE_GEO_BACKFILL_KEY=<temporary key> bun run geo:backfill run --apply
+   ```
+
+   `localisation` is never changed. Unresolved profiles keep their text and the profile
+   form asks them to pick the city from the list. Re-running is safe. Delete the keys.
+
+The `/scouting` page (city + radius + position) is reserved to RECRUITER and CLUB
+profiles and admins; the server checks it on every request.
 
 ## Promotion and rollback
 
