@@ -27,6 +27,7 @@ export const Route = createFileRoute("/sign-up")({
 					loaderData.locale,
 					authMessages[loaderData.locale].signUp,
 					authMessages[loaderData.locale].signUp,
+					{ index: false },
 				)
 			: {},
 	component: SignUpPage,

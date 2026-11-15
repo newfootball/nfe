@@ -11,7 +11,18 @@ test("historical pages expose localized content and metadata without JavaScript"
 			extraHTTPHeaders: { "Accept-Language": locale },
 		});
 		const page = await context.newPage();
-		for (const path of ["about-us", "contact", "privacy", "terms", "splash"]) {
+		for (const path of [
+			"about-us",
+			"contact",
+			"legal-notice",
+			"privacy",
+			"terms",
+			"sales-terms",
+			"cookies",
+			"glossary",
+			"site-map",
+			"splash",
+		]) {
 			const response = await page.goto(`${baseURL}/${path}`);
 			expect(response?.status()).toBe(200);
 			await expect(page.locator("html")).toHaveAttribute("lang", locale);

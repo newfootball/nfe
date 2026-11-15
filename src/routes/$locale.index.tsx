@@ -13,7 +13,7 @@ import { homeOptions } from "../lib/home";
 import type { HomeData } from "../lib/home-contract";
 import { getPublicPageContext } from "../lib/public-pages";
 import { readerOptions } from "../lib/reader";
-import { publicHead, siteSeo } from "../lib/seo";
+import { publicHead, siteJsonLd, siteSeo } from "../lib/seo";
 export const Route = createFileRoute("/$locale/")({
 	loader: async ({ context }) => {
 		const [seo] = await Promise.all([
@@ -36,6 +36,7 @@ export const Route = createFileRoute("/$locale/")({
 			locale,
 			t.title,
 			t.description,
+			{ jsonLd: siteJsonLd(loaderData.origin, locale) },
 		);
 	},
 	headers: () => ({ "Cache-Control": "private, no-store" }),
