@@ -141,7 +141,7 @@ function Page() {
 				))}
 			</nav>
 			{search.tab === "users" && (
-				<div className="px-4 pt-3 sm:px-0">
+				<div className="relative z-10 px-4 pt-3 sm:px-0">
 					<CityField
 						key={search.city ?? "any"}
 						locale={locale}
