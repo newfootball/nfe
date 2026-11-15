@@ -41,7 +41,7 @@ function Page() {
 	return (
 		<>
 			<FeedNav locale={locale} page="post" id={id} />
-			<PostCard post={data} locale={locale} />
+			<PostCard post={data} locale={locale} detail />
 			<ReportForm key={id} postId={id} locale={locale} />
 		</>
 	);

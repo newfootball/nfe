@@ -58,6 +58,49 @@ export function authorRole(author: PublicPost["author"], locale: Locale) {
 		.filter(Boolean)
 		.join(" · ");
 }
+export function PostByline({
+	post,
+	locale,
+	now,
+}: {
+	post: PublicPost;
+	locale: Locale;
+	now: number;
+}) {
+	const by = authorRole(post.author, locale);
+	return (
+		<header className="flex items-center gap-2.5 px-4 pb-2.5 sm:px-0">
+			<Link to="/$locale/user/$id" params={{ locale, id: post.author.id }}>
+				<Jersey
+					number={post.author.jerseyNumber}
+					name={post.author.name}
+					image={post.author.image}
+				/>
+			</Link>
+			<div className="min-w-0">
+				<Link
+					to="/$locale/user/$id"
+					params={{ locale, id: post.author.id }}
+					className="block truncate text-[13.5px] font-semibold"
+				>
+					{post.author.name}
+				</Link>
+				{by && (
+					<small className="block truncate text-[11.5px] text-muted-foreground">
+						{by}
+					</small>
+				)}
+			</div>
+			<time
+				dateTime={post.publishedAt ?? post.createdAt}
+				suppressHydrationWarning
+				className="ml-auto text-[11.5px] text-muted-foreground/70 tabular-nums"
+			>
+				{ago(post.publishedAt ?? post.createdAt, locale, now)}
+			</time>
+		</header>
+	);
+}
 export function StreamPost({
 	post,
 	locale,
@@ -69,38 +112,9 @@ export function StreamPost({
 	now: number;
 	canPin: boolean;
 }) {
-	const by = authorRole(post.author, locale);
 	return (
 		<article data-post-id={post.id} className="border-t pt-3.5 pb-5">
-			<header className="flex items-center gap-2.5 px-4 pb-2.5 sm:px-0">
-				<Link to="/$locale/user/$id" params={{ locale, id: post.author.id }}>
-					<Jersey
-						number={post.author.jerseyNumber}
-						name={post.author.name}
-						image={post.author.image}
-					/>
-				</Link>
-				<div className="min-w-0">
-					<Link
-						to="/$locale/user/$id"
-						params={{ locale, id: post.author.id }}
-						className="block truncate text-[13.5px] font-semibold"
-					>
-						{post.author.name}
-					</Link>
-					{by && (
-						<small className="block truncate text-[11.5px] text-muted-foreground">
-							{by}
-						</small>
-					)}
-				</div>
-				<time
-					dateTime={post.publishedAt ?? post.createdAt}
-					className="ml-auto text-[11.5px] text-muted-foreground/70 tabular-nums"
-				>
-					{ago(post.publishedAt ?? post.createdAt, locale, now)}
-				</time>
-			</header>
+			<PostByline post={post} locale={locale} now={now} />
 			<div className="sm:overflow-hidden sm:rounded-md">
 				<MediaPlayer
 					postId={post.id}

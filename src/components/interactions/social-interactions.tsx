@@ -6,7 +6,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import {
 	addComment,
 	commentsOptions,
@@ -21,6 +21,7 @@ import {
 } from "../../lib/interactions-contract";
 import { interactionMessages } from "../../lib/interactions-messages";
 import type { Locale } from "../../lib/messages";
+import { Icon } from "../home/icon";
 import { Button } from "../ui/button";
 
 type Change =
@@ -30,9 +31,13 @@ type Change =
 export function SocialInteractions({
 	id,
 	locale,
+	detail = false,
+	children,
 }: {
 	id: string;
 	locale: Locale;
+	detail?: boolean;
+	children?: ReactNode;
 }) {
 	const client = useQueryClient(),
 		t = interactionMessages[locale],
@@ -167,88 +172,187 @@ export function SocialInteractions({
 			]);
 		},
 	});
-	if (query.isPending) return <p role="status">{t.loading}</p>;
+	if (query.isPending)
+		return (
+			<>
+				<p
+					role="status"
+					className="text-[12.5px] text-muted-foreground animate-pulse"
+				>
+					{t.loading}
+				</p>
+				{children}
+			</>
+		);
 	if (query.isError)
 		return (
-			<div role="alert">
-				{t.error} <Button onClick={() => query.refetch()}>{t.retry}</Button>
-			</div>
+			<>
+				<div
+					role="alert"
+					className="flex items-center gap-3 text-[12.5px] text-muted-foreground"
+				>
+					{t.error}
+					<Button variant="outline" size="sm" onClick={() => query.refetch()}>
+						{t.retry}
+					</Button>
+				</div>
+				{children}
+			</>
 		);
-	const s = query.data;
+	const s = query.data,
+		action =
+			"inline-flex items-center gap-1.5 transition-colors hover:text-foreground disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-primary";
+	const list = comments.data?.pages.flatMap((p) => p.comments) ?? [];
 	return (
-		<section
-			className="space-y-3 mt-4"
-			aria-label={t.comments}
-			data-testid="social-interactions"
-		>
-			<p data-testid="interaction-counts">
+		<section aria-label={t.comments} data-testid="social-interactions">
+			<p data-testid="interaction-counts" className="sr-only">
 				{t.like}: {s.likes} · {t.comments}: {s.comments}
 			</p>
-			{s.viewerId ? (
-				<div className="flex flex-wrap gap-3">
-					<Button
-						disabled={change.isPending}
+			<div className="flex items-center gap-5 text-[12.5px] text-muted-foreground tabular-nums">
+				{s.viewerId ? (
+					<button
+						type="button"
 						aria-pressed={s.liked}
-						onClick={() => change.mutate({ kind: "like", active: !s.liked })}
-					>
-						{s.liked ? t.unlike : t.like}
-					</Button>
-					<Button
+						aria-label={s.liked ? t.unlike : t.like}
 						disabled={change.isPending}
-						aria-pressed={s.favorited}
-						onClick={() =>
-							change.mutate({ kind: "favorite", active: !s.favorited })
-						}
+						onClick={() => change.mutate({ kind: "like", active: !s.liked })}
+						className={action}
 					>
-						{s.favorited ? t.unfavorite : t.favorite}
-					</Button>
-					<Link to="/$locale/profile/favorites" params={{ locale }}>
-						{t.favorites}
-					</Link>
-				</div>
-			) : (
-				<Link
-					to="/$locale/sign-in"
-					params={{ locale }}
-					search={{ returnTo: `/${locale}/post/${id}` }}
+						<Icon
+							name="heart"
+							className={`size-[19px] ${s.liked ? "fill-primary text-amber" : ""}`}
+						/>
+						<span aria-hidden="true">{s.likes}</span>
+					</button>
+				) : (
+					<span className={action}>
+						<Icon name="heart" className="size-[19px]" />
+						<span aria-hidden="true">{s.likes}</span>
+					</span>
+				)}
+				<button
+					type="button"
+					aria-expanded={expanded}
+					aria-label={t.comments}
+					onClick={() => setExpanded(!expanded)}
+					className={`${action}${expanded ? " text-foreground" : ""}`}
 				>
-					{t.signIn}
-				</Link>
-			)}
-			<Button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-				{t.comments}
-			</Button>
+					<Icon name="comment" className="size-[19px]" />
+					<span aria-hidden="true">{s.comments}</span>
+				</button>
+				<button
+					type="button"
+					aria-label={t.share}
+					onClick={() => {
+						const url = `${window.location.origin}/${locale}/post/${id}`;
+						if (navigator.share) void navigator.share({ url }).catch(() => {});
+						else void navigator.clipboard?.writeText(url).catch(() => {});
+					}}
+					className={action}
+				>
+					<Icon name="share" className="size-[19px]" />
+				</button>
+				<span className="ml-auto flex items-center gap-4">
+					{s.viewerId ? (
+						<>
+							{detail && (
+								<Link
+									to="/$locale/profile/favorites"
+									params={{ locale }}
+									className="text-[11.5px] underline-offset-4 hover:text-foreground hover:underline"
+								>
+									{t.favorites}
+								</Link>
+							)}
+							<button
+								type="button"
+								aria-pressed={s.favorited}
+								aria-label={s.favorited ? t.unfavorite : t.favorite}
+								disabled={change.isPending}
+								onClick={() =>
+									change.mutate({ kind: "favorite", active: !s.favorited })
+								}
+								className={action}
+							>
+								<Icon
+									name="save"
+									className={`size-[19px] ${s.favorited ? "fill-primary text-amber" : ""}`}
+								/>
+							</button>
+						</>
+					) : (
+						<Link
+							to="/$locale/sign-in"
+							params={{ locale }}
+							search={{ returnTo: `/${locale}/post/${id}` }}
+							className="text-[11.5px] underline-offset-4 hover:text-foreground hover:underline"
+						>
+							{t.signIn}
+						</Link>
+					)}
+				</span>
+			</div>
+			<div className="mt-2.5">{children}</div>
 			{expanded && (
-				<div className="space-y-3">
-					{comments.isPending && <p role="status">{t.loading}</p>}
-					{comments.isError && (
-						<p role="alert">
-							{t.error}{" "}
-							<Button onClick={() => comments.refetch()}>{t.retry}</Button>
+				<div className="mt-4 border-t pt-3 text-sm">
+					{comments.isPending && (
+						<p role="status" className="text-muted-foreground">
+							{t.loading}
 						</p>
 					)}
-					{comments.data?.pages
-						.flatMap((p) => p.comments)
-						.map((c) => (
-							<article key={c.id} data-comment-id={c.id}>
-								<p>{c.author.name ?? t.anonymous}</p>
-								<p className="whitespace-pre-wrap break-words">{c.content}</p>
-								{c.canDelete && (
-									<Button
-										disabled={change.isPending}
-										onClick={() =>
-											change.mutate({ kind: "delete", commentId: c.id })
-										}
+					{comments.isError && (
+						<p role="alert" className="flex items-center gap-3">
+							{t.error}{" "}
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => comments.refetch()}
+							>
+								{t.retry}
+							</Button>
+						</p>
+					)}
+					{list.length > 0 && (
+						<ul className="divide-y">
+							{list.map((c) => (
+								<li key={c.id}>
+									<article
+										data-comment-id={c.id}
+										className="flex items-start gap-3 py-2.5"
 									>
-										{t.delete}
-									</Button>
-								)}
-							</article>
-						))}
+										<div className="min-w-0 flex-1">
+											<p className="text-[13px] font-semibold">
+												{c.author.name ?? t.anonymous}
+											</p>
+											<p className="whitespace-pre-wrap break-words text-muted-foreground">
+												{c.content}
+											</p>
+										</div>
+										{c.canDelete && (
+											<Button
+												variant="ghost"
+												size="sm"
+												disabled={change.isPending}
+												onClick={() =>
+													change.mutate({ kind: "delete", commentId: c.id })
+												}
+												className="text-muted-foreground"
+											>
+												{t.delete}
+											</Button>
+										)}
+									</article>
+								</li>
+							))}
+						</ul>
+					)}
 					{comments.hasNextPage && (
 						<Button
+							variant="ghost"
+							size="sm"
 							disabled={comments.isFetchingNextPage}
 							onClick={() => comments.fetchNextPage()}
+							className="-ml-3"
 						>
 							{t.more}
 						</Button>
@@ -261,24 +365,29 @@ export function SocialInteractions({
 								requestId.current = token;
 								change.mutate({ kind: "create", content, requestId: token });
 							}}
-							className="space-y-3"
+							className="mt-3 flex flex-col gap-2"
 						>
-							<label className="block">
+							<label className="sr-only" htmlFor={`comment-${id}`}>
 								{t.content}
-								<textarea
-									required
-									maxLength={1000}
-									value={content}
-									onChange={(e) => {
-										setContent(e.target.value);
-										requestId.current = null;
-									}}
-									className="block w-full rounded border p-3"
-								/>
 							</label>
+							<textarea
+								id={`comment-${id}`}
+								required
+								maxLength={1000}
+								rows={2}
+								placeholder={t.content}
+								value={content}
+								onChange={(e) => {
+									setContent(e.target.value);
+									requestId.current = null;
+								}}
+								className="block w-full resize-y rounded-md border bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary"
+							/>
 							<Button
 								type="submit"
+								size="sm"
 								disabled={change.isPending || !content.trim()}
+								className="self-end"
 							>
 								{change.isPending ? t.sending : t.comment}
 							</Button>
@@ -286,8 +395,16 @@ export function SocialInteractions({
 					)}
 				</div>
 			)}
-			{change.isError && <p role="alert">{t.error}</p>}
-			{change.isSuccess && <p role="status">{t.updated}</p>}
+			{change.isError && (
+				<p role="alert" className="mt-2 text-[12.5px] text-muted-foreground">
+					{t.error}
+				</p>
+			)}
+			{change.isSuccess && (
+				<p role="status" className="sr-only">
+					{t.updated}
+				</p>
+			)}
 		</section>
 	);
 }
