@@ -27,5 +27,5 @@ export const Route = createFileRoute("/$locale/profile_/edit-user")({
 function Page() {
 	const own = Route.useLoaderData();
 	const { locale } = Route.useRouteContext();
-	return <ProfileForm key={own.id} own={own} locale={locale} editing />;
+	return <ProfileForm key={own.id} own={own} locale={locale} />;
 }

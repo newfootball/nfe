@@ -19,7 +19,12 @@ import {
 	privateResponse,
 } from "./auth-context.server";
 import { publicProfile } from "./profile-contract";
-import type { Onboarding, ProfileEdit, Validated } from "./profile-input";
+import type {
+	Onboarding,
+	ProfileEdit,
+	UserTypeChange,
+	Validated,
+} from "./profile-input";
 export type ProfileError =
 	| "unauthorized"
 	| "forbidden"
@@ -220,6 +225,35 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 		}
 		await writePair(viewer.id, profile, details);
 		return { updated: true as const };
+	});
+}
+// The account type is chosen once during onboarding; afterwards only an admin may change it.
+export function changeUserType(input: Validated<UserTypeChange>) {
+	return boundary(async () => {
+		mutation();
+		const { viewer } = await identity();
+		if (viewer.role !== "admin") throw new AuthFailure("forbidden");
+		if (!input.valid) throw new AuthFailure("invalid");
+		const { id, userType } = input.data;
+		const p = await maybe(
+			new TablesDB(client(configuration())),
+			"profiles",
+			id,
+		);
+		if (!p?.isOnboarded) throw new AuthFailure("forbidden");
+		const db = writer();
+		if (p.userType === userType) return { userType };
+		await transaction(db, async (transactionId) => {
+			await fenceAccounts(transactionId, [viewer.id, id]);
+			await db.updateRow({
+				databaseId: database(),
+				tableId: "profiles",
+				rowId: id,
+				transactionId,
+				data: { userType, updatedAt: new Date().toISOString() },
+			});
+		});
+		return { userType };
 	});
 }
 async function writePair(

@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { ProfileForm } from "../components/profile/profile-form";
+import { OnboardingForm } from "../components/profile/onboarding-form";
 import { getOwnProfile } from "../lib/profile";
 export const Route = createFileRoute("/$locale/onboarding")({
 	loader: async ({ params }) => {
@@ -27,5 +27,5 @@ export const Route = createFileRoute("/$locale/onboarding")({
 function Page() {
 	const own = Route.useLoaderData();
 	const { locale } = Route.useRouteContext();
-	return <ProfileForm own={own} locale={locale} />;
+	return <OnboardingForm own={own} locale={locale} />;
 }

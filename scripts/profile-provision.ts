@@ -40,10 +40,15 @@ export async function provisionProfiles() {
 	}
 	await provisionProfileV2(db, profileDatabase);
 	const directory = resolve(import.meta.dir, "../tools/appwrite-schema");
-	await (await import(`${directory}/home-v1.mts`)).provisionHomeV1(
-		db,
-		profileDatabase,
-	);
+	for (const [file, name] of [
+		["media-v3", "provisionMediaV3"],
+		["messaging", "provisionMessaging"],
+		["notification-v1", "provisionNotificationV1"],
+		["lifecycle-v1", "provisionLifecycleV1"],
+		["account-lifecycle-v1", "provisionAccountLifecycleV1"],
+		["home-v1", "provisionHomeV1"],
+	] as const)
+		await (await import(`${directory}/${file}.mts`))[name](db, profileDatabase);
 	return c;
 }
 if (import.meta.main) {

@@ -1,4 +1,4 @@
-import { chmod, readFile, writeFile } from "node:fs/promises";
+import { chmod, readdir, readFile, writeFile } from "node:fs/promises";
 import {
 	type APIResponse,
 	type Request as BrowserRequest,
@@ -79,6 +79,18 @@ const postCall = (page: Page) =>
 	page.waitForRequest(
 		(r) => r.url().includes("/_serverFn/") && r.method() === "POST",
 	);
+async function rpcUrl(name: string) {
+	const dir = `${import.meta.dirname}/../dist/server/assets`;
+	for (const path of await readdir(dir)) {
+		const match = (await readFile(`${dir}/${path}`, "utf8")).match(
+			new RegExp(
+				`var ${name} = createServerFn\\([\\s\\S]*?createSsrRpc\\("([a-f0-9]+)"`,
+			),
+		);
+		if (match) return `${origin}/_serverFn/${match[1]}`;
+	}
+	throw new Error(`Built RPC missing: ${name}`);
+}
 async function denied(run: () => Promise<unknown>) {
 	let code = 0;
 	try {
@@ -136,6 +148,13 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		secret: string;
 		data: Record<string, unknown>;
 	}[] = [];
+	const label: Record<string, string> = {
+		USER: "Supporter",
+		PLAYER: "Player",
+		COACH: "Coach",
+		RECRUITER: "Recruiter",
+		CLUB: "Club",
+	};
 	for (const type of ["USER", "PLAYER", "COACH", "RECRUITER", "CLUB"]) {
 		await context.clearCookies();
 		await signup(page, type);
@@ -154,12 +173,14 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		await page.getByRole("link", { name: "My profile", exact: true }).click();
 		ownCall = await read;
 		await expect(page).toHaveURL(/\/en\/onboarding$/);
-		const init = postCall(page);
-		await page.getByRole("button", { name: "Start", exact: true }).click();
-		initCall = await init;
 		await expect(
-			page.getByRole("button", { name: "Continue", exact: true }),
+			page.getByRole("heading", { name: "Create my profile" }),
 		).toBeVisible();
+		await page.getByRole("radio", { name: label[type], exact: true }).check();
+		const init = postCall(page);
+		await page.getByRole("button", { name: "Continue", exact: true }).click();
+		initCall = await init;
+		await expect(page.getByLabel("Unique public name")).toBeVisible();
 		const replay = (
 			url: string,
 			data: unknown,
@@ -196,10 +217,6 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 			await denied(() =>
 				actor.getRow({ databaseId, tableId: "profiles", rowId: user.$id }),
 			);
-		await page
-			.getByRole("combobox", { name: "Account type", exact: true })
-			.selectOption(type);
-		await page.getByRole("button", { name: "Continue", exact: true }).click();
 		const name = `Public ${type} ${user.$id}`;
 		await page.getByLabel("Unique public name").fill(name);
 		await page.getByLabel("City", { exact: true }).fill("Paris");
@@ -213,9 +230,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		if (type === "PLAYER") {
 			await page.getByLabel("Striker", { exact: true }).check();
 			await page.getByLabel("Left winger", { exact: true }).check();
-			await page
-				.getByRole("combobox", { name: "Preferred foot", exact: true })
-				.selectOption("BOTH");
+			await page.getByRole("radio", { name: "Both", exact: true }).check();
 			await page
 				.getByLabel("License", { exact: true })
 				.fill("private-license-player");
@@ -499,7 +514,41 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 	});
 	const current = new Account(base().setSession(a.secret));
 	expect((await current.get()).labels).toEqual([]);
+	// The account type is fixed after onboarding; only an admin label may change it.
+	const retypeUrl = await rpcUrl("updateUserType");
+	const retype = (data: unknown) =>
+		request
+			.post(retypeUrl, { headers: headers(a.cookie), data: body(data) })
+			.then(result);
+	const typeOf = async (id: string) =>
+		(await db.getRow({ databaseId, tableId: "profiles", rowId: id })).userType;
+	const bType = await typeOf(b.id);
+	expect(await retype({ id: b.id, userType: "CLUB" })).toEqual({
+		ok: false,
+		error: "forbidden",
+	});
+	expect(await retype({ id: a.id, userType: "CLUB" })).toEqual({
+		ok: false,
+		error: "forbidden",
+	});
+	expect(await typeOf(b.id)).toBe(bType);
 	await users.updateLabels({ userId: a.id, labels: ["admin"] });
+	for (const invalid of [
+		{ id: b.id, userType: "ADMIN" },
+		{ id: b.id, userType: "CLUB", role: "ADMIN" },
+		{ userType: "CLUB" },
+	])
+		expect(await retype(invalid)).toEqual({ ok: false, error: "invalid" });
+	expect(await retype({ id: b.id, userType: "CLUB" })).toEqual({
+		ok: true,
+		value: { userType: "CLUB" },
+	});
+	expect(await typeOf(b.id)).toBe("CLUB");
+	expect(await retype({ id: b.id, userType: bType })).toEqual({
+		ok: true,
+		value: { userType: bType },
+	});
+	expect(await typeOf(b.id)).toBe(bType);
 	const adminDb = new TablesDB(base().setSession(a.secret));
 	expect(
 		(
