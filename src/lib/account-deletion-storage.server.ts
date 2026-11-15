@@ -13,7 +13,7 @@ import { mediaPath } from "./media-contract";
 import { assetTable, databaseId } from "./media-db.server";
 import { storage } from "./media-storage.server";
 import { objectRef } from "./media-upload.server";
-import { assertSyntheticPurge } from "./post-lifecycle-storage.server";
+import { purgeConfig } from "./post-lifecycle-storage.server";
 
 const inventorySchema = z.strictObject({
 	id: FeedIdSchema,
@@ -33,7 +33,7 @@ const forbidden = () => new AuthFailure("forbidden");
 
 function validateInventory(value: AccountAssetInventory) {
 	const inventory = inventorySchema.parse(value);
-	const c = assertSyntheticPurge();
+	const c = purgeConfig();
 	if (
 		inventory.bucket !== c.B2_BUCKET_NAME ||
 		!inventory.objectKey.startsWith(c.START_MEDIA_PREFIX) ||
@@ -129,7 +129,7 @@ export async function inventoryAccountAsset(
 	a: Models.DefaultRow,
 	ownerId: string,
 ): Promise<AccountAssetInventory> {
-	assertSyntheticPurge();
+	purgeConfig();
 	if (a.ownerId !== ownerId) throw forbidden();
 	const location = objectRef(a);
 	const found = await list({

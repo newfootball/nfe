@@ -165,6 +165,16 @@ async function checkpoint(
 	data: Record<string, unknown>,
 	apply?: (tx: string) => Promise<void>,
 ) {
+	if (data.phase === "BLOCKED")
+		console.error(
+			JSON.stringify({
+				accountDeletion: {
+					event: "blocked",
+					operationId: op.$id,
+					phase: data.blockedPhase,
+				},
+			}),
+		);
 	return transaction(db, async (tx) => {
 		const updated = await db.updateRow<Models.DefaultRow>({
 			...ref(databaseId, operations, op.$id, tx),
