@@ -1,6 +1,8 @@
 // Production entry for the built Start app (Refs #64). Listens on HOST:PORT for
 // the container network; TLS, domains and routing belong to the Traefik proxy.
+import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
+import { isInternalPath, startConsumer } from "./consumer";
 import { validateRuntimeEnv } from "./env";
 import {
 	createAppwriteProbe,
@@ -34,6 +36,8 @@ if (!validated.ok) {
 	process.exit(1);
 }
 const config = validated.config;
+const consumerToken = randomBytes(32).toString("base64url");
+process.env.START_INTERNAL_CONSUMER_TOKEN = consumerToken;
 const clientRoot = resolve(import.meta.dir, "../dist/client");
 const handler = await import("../dist/server/server.js")
 	.then(
@@ -86,6 +90,8 @@ async function route(request: Request, url: URL, requestId: string) {
 	if (redirect) return redirect;
 	if (url.pathname === clientErrorPath) return clientError(request);
 	const pathname = decodeURIComponent(url.pathname);
+	if (isInternalPath(pathname))
+		return new Response("Not Found", { status: 404, headers: noStore });
 	const file = await serveStatic(clientRoot, request, pathname);
 	if (file) return file;
 	try {
@@ -141,7 +147,22 @@ const server = Bun.serve({
 		return new Response("Internal Server Error", { status: 500 });
 	},
 });
-const shutdown = installGracefulShutdown(server, { deadlineMs: 10_000, log });
+const shutdown = installGracefulShutdown(server, {
+	deadlineMs: 10_000,
+	log,
+	drain: () => consumer.stop(),
+});
+const consumer = startConsumer({
+	intervalMs: 5_000,
+	emit,
+	run: () =>
+		handler.fetch(
+			new Request(new URL("/internal/consume", config.origin), {
+				method: "POST",
+				headers: { "x-nfe-internal": consumerToken },
+			}),
+		),
+});
 const metricsTimer = setInterval(async () => {
 	const window = metrics.flush();
 	const resources = await readResources();

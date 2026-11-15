@@ -6,7 +6,11 @@ type Stoppable = {
 
 export function installGracefulShutdown(
 	server: Stoppable,
-	options: { deadlineMs?: number; log?: (event: string) => void } = {},
+	options: {
+		deadlineMs?: number;
+		log?: (event: string) => void;
+		drain?: () => Promise<void>;
+	} = {},
 ) {
 	const deadlineMs = options.deadlineMs ?? 10_000;
 	let draining = false;
@@ -18,7 +22,7 @@ export function installGracefulShutdown(
 			void server.stop(true);
 		}, deadlineMs);
 		deadline.unref();
-		await server.stop(false);
+		await Promise.all([server.stop(false), options.drain?.()]);
 		clearTimeout(deadline);
 		options.log?.("stopped");
 		process.exit(0);

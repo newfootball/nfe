@@ -69,6 +69,12 @@ grep -q '"appwrite":"unavailable"' /tmp/nfe-readyz.$$ || fail "/readyz body unex
 grep -q "$placeholder" /tmp/nfe-readyz.$$ && fail "/readyz leaks configuration"
 rm -f /tmp/nfe-readyz.$$
 
+echo "4b. the internal consumer trigger is not public"
+internal_status="$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+	-H "x-forwarded-proto: https" -H "x-forwarded-host: ${canonical_host}" \
+	-H "x-nfe-internal: guess" "${base}/internal/consume")"
+[ "$internal_status" = "404" ] || fail "/internal/consume expected 404, got ${internal_status}"
+
 echo "5. alias host redirects to the canonical origin (308)"
 redirect="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' \
 	-H "x-forwarded-proto: https" -H "x-forwarded-host: www.${canonical_host}" "${base}/fr")"
@@ -110,6 +116,13 @@ logs="$(docker logs "$name" 2>&1)"
 echo "$logs" | grep -q '"event":"client_error"' || fail "client error not logged"
 echo "$logs" | grep -q '"event":"request".*"path":"/fr","status":200' || fail "access log line missing"
 echo "$logs" | grep -qE "smokesig|smoketoken|smokecode" && fail "logs leak query strings or signatures"
+
+echo "8b. the background consumer runs and reports failures by name only"
+for _ in $(seq 1 30); do
+	docker logs "$name" 2>&1 | grep -q '"event":"consumer' && break
+	sleep 0.5
+done
+docker logs "$name" 2>&1 | grep -q '"event":"consumer' || fail "background consumer never reported"
 
 echo "9. runtime is unprivileged and carries no env file or sources"
 [ "$(docker exec "$name" id -u)" != "0" ] || fail "container runs as root"

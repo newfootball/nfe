@@ -71,6 +71,7 @@ export const clientForbiddenEnvNames: readonly string[] = [
 	...googleRuntimeEnv,
 	"START_RECOVERY_INVALIDATION_CONFIRMED",
 	"START_TRUST_PROXY",
+	"START_INTERNAL_CONSUMER_TOKEN",
 ];
 
 export type RuntimeConfig = {

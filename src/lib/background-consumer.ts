@@ -1,0 +1,68 @@
+type DeletionStep = { done: boolean };
+type NotificationBatch = {
+	examined: number;
+	delivered: number;
+	failed: number;
+};
+
+export type BackgroundConsumers = {
+	deletions: () => Promise<DeletionStep[]>;
+	notifications: () => Promise<NotificationBatch>;
+	budgetMs?: number;
+	now?: () => number;
+};
+
+const errorName = (error: unknown) =>
+	error instanceof Error ? error.name : typeof error;
+
+export async function runBackgroundConsumers({
+	deletions,
+	notifications,
+	budgetMs = 8000,
+	now = Date.now,
+}: BackgroundConsumers) {
+	const until = now() + budgetMs;
+	const deletion: { steps: number; done: number; error?: string } = {
+		steps: 0,
+		done: 0,
+	};
+	try {
+		while (now() < until) {
+			const progress = await deletions();
+			if (progress.length === 0) break;
+			deletion.steps += progress.length;
+			deletion.done += progress.filter((step) => step.done).length;
+		}
+	} catch (error) {
+		deletion.error = errorName(error);
+	}
+	let notification: NotificationBatch & { error?: string } = {
+		examined: 0,
+		delivered: 0,
+		failed: 0,
+	};
+	try {
+		const batch = await notifications();
+		notification = {
+			examined: batch.examined,
+			delivered: batch.delivered,
+			failed: batch.failed,
+		};
+	} catch (error) {
+		notification.error = errorName(error);
+	}
+	return { deletions: deletion, notifications: notification };
+}
+
+export function internalConsumerAuthorized(
+	provided: string | null,
+	expected: string | undefined,
+) {
+	if (!expected || expected.length < 32 || !provided) return false;
+	const a = new TextEncoder().encode(provided);
+	const b = new TextEncoder().encode(expected);
+	if (a.length !== b.length) return false;
+	let diff = 0;
+	for (let i = 0; i < a.length; i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+	return diff === 0;
+}

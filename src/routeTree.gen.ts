@@ -52,6 +52,7 @@ import { Route as LocalePublishRouteImport } from './routes/$locale.publish'
 import { Route as LocaleRecoveryRouteImport } from './routes/$locale.recovery'
 import { Route as LocaleSignInRouteImport } from './routes/$locale.sign-in'
 import { Route as AdminSplatRouteImport } from './routes/admin_.$'
+import { Route as InternalConsumeRouteImport } from './routes/internal.consume'
 import { Route as MediaIdRouteImport } from './routes/media.$id'
 import { Route as MessagesIdRouteImport } from './routes/messages_.$id'
 import { Route as OauthCallbackRouteImport } from './routes/oauth.callback'
@@ -296,6 +297,11 @@ const AdminSplatRoute = AdminSplatRouteImport.update({
   path: '/admin/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InternalConsumeRoute = InternalConsumeRouteImport.update({
+  id: '/internal/consume',
+  path: '/internal/consume',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MediaIdRoute = MediaIdRouteImport.update({
   id: '/media/$id',
   path: '/media/$id',
@@ -481,6 +487,7 @@ export interface FileRoutesByFullPath {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin/$': typeof AdminSplatRoute
+  '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
   '/messages/$id': typeof MessagesIdRoute
   '/oauth/callback': typeof OauthCallbackRoute
@@ -553,6 +560,7 @@ export interface FileRoutesByTo {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin/$': typeof AdminSplatRoute
+  '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
   '/messages/$id': typeof MessagesIdRoute
   '/oauth/callback': typeof OauthCallbackRoute
@@ -627,6 +635,7 @@ export interface FileRoutesById {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/admin_/$': typeof AdminSplatRoute
+  '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
   '/messages_/$id': typeof MessagesIdRoute
   '/oauth/callback': typeof OauthCallbackRoute
@@ -702,6 +711,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/sign-in'
     | '/admin/$'
+    | '/internal/consume'
     | '/media/$id'
     | '/messages/$id'
     | '/oauth/callback'
@@ -774,6 +784,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/sign-in'
     | '/admin/$'
+    | '/internal/consume'
     | '/media/$id'
     | '/messages/$id'
     | '/oauth/callback'
@@ -847,6 +858,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/sign-in'
     | '/admin_/$'
+    | '/internal/consume'
     | '/media/$id'
     | '/messages_/$id'
     | '/oauth/callback'
@@ -909,6 +921,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AdminSplatRoute: typeof AdminSplatRoute
+  InternalConsumeRoute: typeof InternalConsumeRoute
   MediaIdRoute: typeof MediaIdRoute
   MessagesIdRoute: typeof MessagesIdRoute
   OauthCallbackRoute: typeof OauthCallbackRoute
@@ -1231,6 +1244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/internal/consume': {
+      id: '/internal/consume'
+      path: '/internal/consume'
+      fullPath: '/internal/consume'
+      preLoaderRoute: typeof InternalConsumeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/media/$id': {
       id: '/media/$id'
       path: '/media/$id'
@@ -1527,6 +1547,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AdminSplatRoute: AdminSplatRoute,
+  InternalConsumeRoute: InternalConsumeRoute,
   MediaIdRoute: MediaIdRoute,
   MessagesIdRoute: MessagesIdRoute,
   OauthCallbackRoute: OauthCallbackRoute,
