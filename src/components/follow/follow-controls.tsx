@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { followOptions, setFollowing } from "../../lib/follow";
 import { optimisticFollow } from "../../lib/follow-contract";
@@ -17,6 +17,7 @@ export function FollowControls({
 	locale: Locale;
 	owner?: ReactNode;
 }) {
+	const navigate = useNavigate();
 	const client = useQueryClient(),
 		t = followMessages[locale];
 	const options = followOptions(id),
@@ -94,6 +95,13 @@ export function FollowControls({
 						following={state.following}
 						pending={change.isPending}
 						onToggle={() => change.mutate(!state.following)}
+						onMessage={async () => {
+							if (!state.following) await change.mutateAsync(true);
+							await navigate({
+								to: "/$locale/messages/$id",
+								params: { locale, id },
+							});
+						}}
 					/>
 				)}
 				<ShareButton locale={locale} />
@@ -182,17 +190,18 @@ function OwnerActions({
 	);
 }
 function ViewerActions({
-	id,
 	locale,
 	following,
 	pending,
 	onToggle,
+	onMessage,
 }: {
 	id: string;
 	locale: Locale;
 	following: boolean;
 	pending: boolean;
 	onToggle: () => void;
+	onMessage: () => Promise<void>;
 }) {
 	const t = followMessages[locale];
 	return (
@@ -209,14 +218,16 @@ function ViewerActions({
 				<Icon name={following ? "check" : "plus"} strokeWidth={1.75} />
 				{following ? t.followed : t.follow}
 			</Button>
-			{following && (
-				<Button asChild variant="outline" size="lg">
-					<Link to="/$locale/messages/$id" params={{ locale, id }}>
-						<Icon name="comment" />
-						{t.message}
-					</Link>
-				</Button>
-			)}
+			<Button
+				variant="outline"
+				size="lg"
+				disabled={pending}
+				title={following ? undefined : t.messageHint}
+				onClick={() => void onMessage().catch(() => {})}
+			>
+				<Icon name="comment" />
+				{t.message}
+			</Button>
 		</>
 	);
 }
