@@ -29,7 +29,7 @@ function Page() {
 		{ locale } = Route.useRouteContext(),
 		t = postTextMessages[locale];
 	return (
-		<section className="max-w-2xl mx-auto">
+		<section>
 			<SettingsHeader eyebrow={t.mine} title={t.edit}>
 				<nav className="mt-3 flex gap-5 text-[13px] text-muted-foreground [&_a]:transition-colors [&_a:hover]:text-primary">
 					<Link

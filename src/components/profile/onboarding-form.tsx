@@ -158,7 +158,7 @@ export function OnboardingForm({
 	}
 
 	return (
-		<section className="mx-auto max-w-xl space-y-6 pb-10">
+		<section className="space-y-6 pb-10">
 			<header className="space-y-2">
 				<p className={label}>
 					{t.step} <span className="font-display tabular-nums">0{step}</span> /

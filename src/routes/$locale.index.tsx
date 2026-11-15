@@ -62,7 +62,7 @@ function Home() {
 	const { signedIn, week, featured, locker, lockerSuggested, canPin } =
 		home.data ?? EMPTY;
 	return (
-		<div className="flex flex-col gap-2 rise -mx-4 sm:mx-auto sm:max-w-xl">
+		<div className="flex flex-col gap-2 rise -mx-4 sm:mx-0">
 			{!signedIn && <JoinPanel locale={locale} reader={reader} />}
 			{week && <WeekPanel week={week} locale={locale} />}
 			{featured && (

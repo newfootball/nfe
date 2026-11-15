@@ -171,13 +171,17 @@ function Layout() {
 					</div>
 				</PageContainer>
 			</header>
-			<PageContainer as="main" className="pt-8 pb-28 sm:pt-12 sm:pb-8">
+			<PageContainer
+				as="main"
+				size="content"
+				className="pt-8 pb-28 sm:pt-12 sm:pb-8"
+			>
 				<Outlet />
 				<nav
 					aria-label={
 						locale === "fr" ? "Navigation secondaire" : "Secondary navigation"
 					}
-					className="flex flex-wrap items-center gap-x-5 gap-y-2 max-w-xl border-t border-hair mx-auto mt-10 pt-4 text-[11.5px]"
+					className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-hair mt-10 pt-4 text-[11.5px]"
 				>
 					<Link to="/$locale/about" params={{ locale }} className={navLink}>
 						{t.about}

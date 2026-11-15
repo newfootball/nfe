@@ -45,7 +45,7 @@ function Page() {
 	const t = profileMessages[locale];
 	const access = recoveryMessages[locale];
 	return (
-		<section className="max-w-2xl mx-auto">
+		<section>
 			<SettingsHeader eyebrow={t.space} title={t.security} />
 			<SettingsSection title={t.email}>
 				<input
