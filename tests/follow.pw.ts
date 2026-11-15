@@ -59,6 +59,18 @@ async function login(page: Page, actor: (typeof fixture.actors)[number]) {
 	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 	await expect(page.getByTestId("identity")).toHaveText(actor.id);
 }
+async function clearPair() {
+	const { rows } = await db.listRows({
+		databaseId,
+		tableId: "follows",
+		queries: [
+			Query.equal("followerId", a.id),
+			Query.equal("followingId", b.id),
+		],
+	});
+	for (const row of rows)
+		await db.deleteRow({ databaseId, tableId: "follows", rowId: row.$id });
+}
 async function pairCount() {
 	return (
 		await db.listRows({
@@ -342,7 +354,10 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 	await page.getByRole("button", { name: "Sign out", exact: true }).click();
 	await expect(page).toHaveURL(/\/en\/sign-in/);
 	await login(page, b);
-	await page.getByRole("link", { name: "My profile", exact: true }).click();
+	await page
+		.getByRole("link", { name: "My profile", exact: true })
+		.first()
+		.click();
 	await page.getByRole("link", { name: "My follows", exact: true }).click();
 	await expect(
 		page.getByRole("link", { name: `Public ${a.id}`, exact: true }),
@@ -359,20 +374,13 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 
 test("profile Message button follows first when needed, then opens the thread", async ({
 	page,
-	context,
 	browser,
 }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (e) => errors.push(e.message));
-	await context.addCookies([
-		{
-			name: "nfe-session-dev",
-			value: a.secret,
-			url: origin,
-			httpOnly: true,
-			sameSite: "Lax",
-		},
-	]);
+	await clearPair();
+	await page.goto("/en/sign-in");
+	await login(page, a);
 	await page.goto(`/en/user/${b.id}`);
 	await expect(page.getByTestId("follow-counts")).toHaveText(
 		"0 Followers 0 Following",
@@ -411,5 +419,6 @@ test("profile Message button follows first when needed, then opens the thread", 
 		guestPage.getByRole("button", { name: "Message", exact: true }),
 	).toHaveCount(0);
 	await guest.close();
+	await clearPair();
 	expect(errors).toEqual([]);
 });
