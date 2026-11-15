@@ -43,6 +43,11 @@ export const profileMessages = {
 		pitch: "Terrain",
 		clubSection: "Club",
 		settings: "Préférences",
+		since: "Sur NFE depuis",
+		editShort: "Modifier le profil",
+		posts: "Publications",
+		noPosts: "Aucune vidéo publiée pour le moment.",
+		noPostsOwn: "Publie ta première action pour te faire repérer.",
 		roleHints: {
 			USER: "Suivre les joueurs, les clubs et le fil.",
 			PLAYER: "Montrer tes actions, ton poste et ton pied fort.",
@@ -113,6 +118,11 @@ export const profileMessages = {
 		pitch: "On the pitch",
 		clubSection: "Club",
 		settings: "Preferences",
+		since: "On NFE since",
+		editShort: "Edit profile",
+		posts: "Posts",
+		noPosts: "No videos posted yet.",
+		noPostsOwn: "Post your first action to get noticed.",
 		roleHints: {
 			USER: "Follow players, clubs and the feed.",
 			PLAYER: "Show your actions, position and strong foot.",

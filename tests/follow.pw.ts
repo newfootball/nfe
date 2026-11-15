@@ -113,7 +113,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 	]);
 	await page.goto(`/en/user/${b.id}`);
 	await expect(page.getByTestId("follow-counts")).toHaveText(
-		"Followers: 0 · Following: 0",
+		"0 Followers 0 Following",
 	);
 	const mutation = page.waitForRequest(
 		(r) => r.url().includes("/_serverFn/") && r.method() === "POST",
@@ -124,7 +124,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 		page.getByRole("button", { name: "Unfollow", exact: true }),
 	).toBeEnabled();
 	await expect(page.getByTestId("follow-counts")).toHaveText(
-		"Followers: 1 · Following: 0",
+		"1 Followers 0 Following",
 	);
 	const call = async (
 		data: unknown,
@@ -227,7 +227,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 	const count = await pairCount();
 	expect(count).toBeLessThanOrEqual(1);
 	await expect(page.getByTestId("follow-counts")).toHaveText(
-		`Followers: ${count} · Following: 0`,
+		`${count} Followers 0 Following`,
 	);
 	await call({ id: b.id, following: false });
 	await page.reload();
@@ -244,7 +244,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 		page.getByRole("button", { name: "Follow", exact: true }),
 	).toBeEnabled();
 	await expect(page.getByTestId("follow-counts")).toHaveText(
-		"Followers: 0 · Following: 0",
+		"0 Followers 0 Following",
 	);
 	expect(await pairCount()).toBe(0);
 	await page.unroute(mutationUrl);
@@ -257,7 +257,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 		page.getByRole("button", { name: "Ne plus suivre", exact: true }),
 	).toBeVisible();
 	await expect(page.getByTestId("follow-counts")).toHaveText(
-		"Abonnés: 1 · Abonnements: 0",
+		"1 Abonnés 0 Abonnements",
 	);
 	// B owns its request identity even when replaying an endpoint captured by A.
 	expect(await call({ id: a.id, following: true }, b.secret)).toMatchObject({
@@ -311,7 +311,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 		guestPage.getByRole("link", { name: "Sign in to follow this profile" }),
 	).toBeVisible();
 	await expect(guestPage.getByTestId("follow-counts")).toHaveText(
-		"Followers: 1 · Following: 1",
+		"1 Followers 1 Following",
 	);
 	await guestPage.goto(`${origin}/en/profile/follows`);
 	await expect(guestPage).toHaveURL(/\/en\/sign-in/);

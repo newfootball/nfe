@@ -1,12 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { type ReactNode, useState } from "react";
 import { followOptions, setFollowing } from "../../lib/follow";
 import { optimisticFollow } from "../../lib/follow-contract";
 import { followMessages } from "../../lib/follow-messages";
 import type { Locale } from "../../lib/messages";
+import { Icon } from "../home/icon";
 import { Button } from "../ui/button";
 
-export function FollowControls({ id, locale }: { id: string; locale: Locale }) {
+export function FollowControls({
+	id,
+	locale,
+	owner,
+}: {
+	id: string;
+	locale: Locale;
+	owner?: ReactNode;
+}) {
 	const client = useQueryClient(),
 		t = followMessages[locale];
 	const options = followOptions(id),
@@ -50,7 +60,12 @@ export function FollowControls({ id, locale }: { id: string; locale: Locale }) {
 			]);
 		},
 	});
-	if (query.isPending) return <p role="status">{t.loading}</p>;
+	if (query.isPending)
+		return (
+			<p role="status" className="text-sm text-muted-foreground">
+				{t.loading}
+			</p>
+		);
 	if (query.isError)
 		return (
 			<p role="alert">
@@ -59,37 +74,149 @@ export function FollowControls({ id, locale }: { id: string; locale: Locale }) {
 		);
 	const state = query.data;
 	return (
-		<section className="space-y-3 my-4" aria-label={t.lists}>
-			<p data-testid="follow-counts">
-				{t.followers}: {state.followers} · {t.following}: {state.followings}
+		<section className="space-y-5" aria-label={t.lists}>
+			<p
+				data-testid="follow-counts"
+				className="flex divide-x divide-hair border-y border-hair"
+			>
+				<Stat value={state.followers} label={t.followers} />{" "}
+				<Stat value={state.followings} label={t.following} />
 			</p>
-			{!state.viewerId ? (
-				<Link
-					to="/$locale/sign-in"
-					params={{ locale }}
-					search={{ returnTo: `/${locale}/user/${id}` }}
-				>
-					{t.signIn}
-				</Link>
-			) : state.viewerId === id ? (
+			<div className="flex flex-wrap items-center gap-2">
+				{!state.viewerId ? (
+					<GuestFollow id={id} locale={locale} />
+				) : state.viewerId === id ? (
+					<OwnerActions locale={locale}>{owner}</OwnerActions>
+				) : (
+					<ViewerActions
+						id={id}
+						locale={locale}
+						following={state.following}
+						pending={change.isPending}
+						onToggle={() => change.mutate(!state.following)}
+					/>
+				)}
+				<ShareButton locale={locale} />
+			</div>
+			{change.isError && <p role="alert">{t.error}</p>}
+			{change.isSuccess && (
+				<p role="status" className="sr-only">
+					{t.updated}
+				</p>
+			)}
+		</section>
+	);
+}
+function Stat({ value, label }: { value: number; label: string }) {
+	return (
+		<span className="flex flex-1 flex-col py-3 pl-4 first:pl-0">
+			<span className="font-display text-[26px] leading-none tabular-nums">
+				{value}
+			</span>{" "}
+			<span className="mt-1.5 font-label tracking-[0.16em] uppercase text-[11px] text-muted-foreground">
+				{label}
+			</span>
+		</span>
+	);
+}
+function ShareButton({ locale }: { locale: Locale }) {
+	const t = followMessages[locale],
+		[copied, setCopied] = useState(false);
+	return (
+		<Button
+			variant="outline"
+			size="icon"
+			className="size-10"
+			aria-label={copied ? t.copied : t.share}
+			title={copied ? t.copied : t.share}
+			onClick={() => {
+				const url = window.location.href;
+				if (navigator.share) void navigator.share({ url }).catch(() => {});
+				else
+					void navigator.clipboard
+						?.writeText(url)
+						.then(() => setCopied(true))
+						.catch(() => {});
+			}}
+		>
+			<Icon name={copied ? "check" : "share"} />
+		</Button>
+	);
+}
+function GuestFollow({ id, locale }: { id: string; locale: Locale }) {
+	const t = followMessages[locale];
+	return (
+		<Button asChild size="lg" className="flex-1 sm:flex-none">
+			<Link
+				to="/$locale/sign-in"
+				params={{ locale }}
+				search={{ returnTo: `/${locale}/user/${id}` }}
+				aria-label={t.signIn}
+			>
+				<Icon name="plus" strokeWidth={1.75} />
+				{t.follow}
+			</Link>
+		</Button>
+	);
+}
+function OwnerActions({
+	locale,
+	children,
+}: {
+	locale: Locale;
+	children?: ReactNode;
+}) {
+	return (
+		<>
+			{children}
+			<Button asChild variant="outline" size="lg">
 				<Link
 					to="/$locale/profile/follows"
 					params={{ locale }}
 					search={{ direction: "following" }}
 				>
-					{t.lists}
+					{followMessages[locale].lists}
 				</Link>
-			) : (
-				<Button
-					disabled={change.isPending}
-					aria-pressed={state.following}
-					onClick={() => change.mutate(!state.following)}
-				>
-					{state.following ? t.unfollow : t.follow}
+			</Button>
+		</>
+	);
+}
+function ViewerActions({
+	id,
+	locale,
+	following,
+	pending,
+	onToggle,
+}: {
+	id: string;
+	locale: Locale;
+	following: boolean;
+	pending: boolean;
+	onToggle: () => void;
+}) {
+	const t = followMessages[locale];
+	return (
+		<>
+			<Button
+				size="lg"
+				variant={following ? "outline" : "default"}
+				className="flex-1 sm:flex-none sm:min-w-36"
+				disabled={pending}
+				aria-pressed={following}
+				aria-label={following ? t.unfollow : t.follow}
+				onClick={onToggle}
+			>
+				<Icon name={following ? "check" : "plus"} strokeWidth={1.75} />
+				{following ? t.followed : t.follow}
+			</Button>
+			{following && (
+				<Button asChild variant="outline" size="lg">
+					<Link to="/$locale/messages/$id" params={{ locale, id }}>
+						<Icon name="comment" />
+						{t.message}
+					</Link>
 				</Button>
 			)}
-			{change.isError && <p role="alert">{t.error}</p>}
-			{change.isSuccess && <p role="status">{t.updated}</p>}
-		</section>
+		</>
 	);
 }

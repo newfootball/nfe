@@ -12,6 +12,10 @@ export const followMessages = {
 		signIn: "Connectez-vous pour suivre ce profil",
 		lists: "Mes abonnements",
 		updated: "Abonnement mis à jour",
+		followed: "Abonné",
+		message: "Message",
+		share: "Partager",
+		copied: "Lien copié",
 	},
 	en: {
 		follow: "Follow",
@@ -26,5 +30,9 @@ export const followMessages = {
 		signIn: "Sign in to follow this profile",
 		lists: "My follows",
 		updated: "Follow updated",
+		followed: "Following",
+		message: "Message",
+		share: "Share",
+		copied: "Link copied",
 	},
 } as const;

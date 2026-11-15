@@ -1,11 +1,12 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { feedOptions } from "../../lib/feed";
 import type { PublicPost } from "../../lib/feed-contract";
 import { feedMessages } from "../../lib/feed-messages";
 import { mediaMessages } from "../../lib/media-messages";
 import type { Locale } from "../../lib/messages";
+import { Icon } from "../home/icon";
 import { BroadcastBug, PostByline } from "../home/stream-post";
 import { SocialInteractions } from "../interactions/social-interactions";
 import { MediaPlayer } from "../media/media-player";
@@ -57,20 +58,38 @@ export function FeedPending({ locale }: { locale: Locale }) {
 export function Posts({
 	locale,
 	authorId,
+	heading,
+	empty,
 }: {
 	locale: Locale;
 	authorId?: string;
+	heading?: string;
+	empty?: ReactNode;
 }) {
 	const t = feedMessages[locale],
 		query = useInfiniteQuery(feedOptions(locale, { authorId }));
 	const posts = query.data?.pages.flatMap((p) => p.posts) ?? [];
 	return (
-		<section aria-label={t.posts} className="mt-8 space-y-5">
-			<Button asChild variant="outline">
-				<Link to="/$locale/publish" params={{ locale }}>
-					{mediaMessages[locale].publish}
-				</Link>
-			</Button>
+		<section
+			aria-label={heading ? undefined : t.posts}
+			aria-labelledby={heading ? "posts-heading" : undefined}
+			className="mt-8 space-y-5"
+		>
+			{heading ? (
+				<h2
+					id="posts-heading"
+					className="flex items-center gap-2 pb-2.5 border-b border-foreground font-display font-medium tracking-[0.14em] uppercase text-[13px]"
+				>
+					<Icon name="video" className="size-4" />
+					{heading}
+				</h2>
+			) : (
+				<Button asChild variant="outline">
+					<Link to="/$locale/publish" params={{ locale }}>
+						{mediaMessages[locale].publish}
+					</Link>
+				</Button>
+			)}
 			{query.isPending && <FeedPending locale={locale} />}
 			{posts.map((post) => (
 				<PostCard key={post.id} post={post} locale={locale} />
@@ -89,9 +108,10 @@ export function Posts({
 					</Button>
 				</div>
 			)}
-			{!query.isPending && !query.isError && posts.length === 0 && (
-				<p>{t.empty}</p>
-			)}
+			{!query.isPending &&
+				!query.isError &&
+				posts.length === 0 &&
+				(empty ?? <p>{t.empty}</p>)}
 			{query.hasNextPage && (
 				<Button
 					disabled={query.isFetchingNextPage}
