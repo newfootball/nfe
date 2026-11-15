@@ -65,8 +65,9 @@ test("hydrates, navigates without document reload, and persists theme", async ({
 		await page.evaluate(() => Reflect.get(window, "navigationWitness")),
 	).toBe("alive");
 	await page.getByRole("link", { name: "English", exact: true }).click();
+	await expect(page).toHaveURL(/\/en\/about$/);
 	await expect(
-		page.getByRole("heading", { name: "Football starts here" }),
+		page.getByRole("heading", { name: "Our playing field" }),
 	).toBeVisible();
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 	await page.getByRole("button", { name: "Change theme" }).click();

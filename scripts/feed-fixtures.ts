@@ -17,6 +17,22 @@ export async function fixtureSetup() {
 	const { provisionProfileV2 } = await import(`${dir}/profile-v2.mts`);
 	await provisionProfileV2(db, databaseId);
 	await (await import(`${dir}/home-v1.mts`)).provisionHomeV1(db, databaseId);
+	await (await import(`${dir}/media-v3.mts`)).provisionMediaV3(db, databaseId);
+	await (await import(`${dir}/messaging.mts`)).provisionMessaging(
+		db,
+		databaseId,
+	);
+	await (await import(`${dir}/notification-v1.mts`)).provisionNotificationV1(
+		db,
+		databaseId,
+	);
+	await (await import(`${dir}/lifecycle-v1.mts`)).provisionLifecycleV1(
+		db,
+		databaseId,
+	);
+	await (
+		await import(`${dir}/account-lifecycle-v1.mts`)
+	).provisionAccountLifecycleV1(db, databaseId);
 	const file = Bun.file(`${state}/fixture.json`);
 	if (await file.exists()) return await file.json();
 	// Fresh project owned by this proof only; finite known probe rows, never source data.

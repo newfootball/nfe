@@ -1,6 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { FeedNav } from "../components/feed/nav";
 import {
 	FeedRouteError,
 	FeedRoutePending,
@@ -40,7 +39,6 @@ function Page() {
 	if (!data) throw notFound();
 	return (
 		<>
-			<FeedNav locale={locale} page="post" id={id} />
 			<PostCard post={data} locale={locale} detail />
 			<ReportForm key={id} postId={id} locale={locale} />
 		</>

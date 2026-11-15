@@ -81,6 +81,7 @@ const env = {
 	START_APPWRITE_SESSION_KEY: c.sessionKey,
 	START_APPWRITE_PROFILE_WRITER_KEY: c.writerKey,
 	START_APPWRITE_FEED_READER_KEY: c.readerKey,
+	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: c.accountKey,
 	START_APPWRITE_DATABASE: databaseId,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 	START_FEED_TRACE: "1",
@@ -88,13 +89,16 @@ const env = {
 	NODE_ENV: "production",
 };
 const log = `${state}/server.log`;
-await Bun.write(log, "");
-await chmod(log, 0o600);
+const errorLog = `${state}/server.err.log`;
+for (const file of [log, errorLog]) {
+	await Bun.write(file, "");
+	await chmod(file, 0o600);
+}
 const server = Bun.spawn(["bun", "server.ts"], {
 	cwd: `${import.meta.dir}/..`,
 	env,
 	stdout: Bun.file(log),
-	stderr: Bun.file(log),
+	stderr: Bun.file(errorLog),
 });
 let code = 1;
 try {
@@ -154,7 +158,10 @@ try {
 		files++;
 	}
 	const logs = await Bun.file(log).text();
-	if (protectedValues.some((s: string) => logs.includes(s)))
+	const errors = await Bun.file(errorLog).text();
+	if (
+		protectedValues.some((s: string) => logs.includes(s) || errors.includes(s))
+	)
 		throw new Error("Server log secret leak");
 	type TraceCall = {
 		trace: string | null;
