@@ -26,10 +26,15 @@ export async function fixtures() {
 		await provision(db, databaseId);
 	}
 	await provisionProfileV2(db, databaseId);
-	await (await import(`${directory}/home-v1.mts`)).provisionHomeV1(
-		db,
-		databaseId,
-	);
+	for (const [file, name] of [
+		["media-v3", "provisionMediaV3"],
+		["messaging", "provisionMessaging"],
+		["notification-v1", "provisionNotificationV1"],
+		["lifecycle-v1", "provisionLifecycleV1"],
+		["account-lifecycle-v1", "provisionAccountLifecycleV1"],
+		["home-v1", "provisionHomeV1"],
+	] as const)
+		await (await import(`${directory}/${file}.mts`))[name](db, databaseId);
 	const file = `${state}/fixture.json`;
 	if (await Bun.file(file).exists())
 		return { c, fixture: await Bun.file(file).json() };

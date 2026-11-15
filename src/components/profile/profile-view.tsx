@@ -1,8 +1,41 @@
+import { Link } from "@tanstack/react-router";
 import { canonicalImage } from "../../lib/media-contract";
+import { mediaMessages } from "../../lib/media-messages";
 import type { Locale } from "../../lib/messages";
 import type { PublicProfile } from "../../lib/profile-contract";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
 import { FollowControls } from "../follow/follow-controls";
+import { Icon, type IconName } from "../home/icon";
+import { Button } from "../ui/button";
+
+function since(value: string, locale: Locale) {
+	const date = new Date(value);
+	if (Number.isNaN(date.getTime())) return null;
+	return new Intl.DateTimeFormat(locale, {
+		month: "long",
+		year: "numeric",
+	}).format(date);
+}
+
+function PitchLines() {
+	return (
+		<svg
+			viewBox="0 0 240 160"
+			aria-hidden="true"
+			className="absolute -top-6 right-0 h-44 w-auto text-foreground/[0.07] pointer-events-none max-sm:hidden"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1"
+		>
+			<path d="M0 .5h239.5v159H0" />
+			<path d="M239.5 40h-36v80h36M239.5 62h-12v36h12" />
+			<path d="M203.5 62a24 24 0 0 0 0 36" />
+			<circle cx="0" cy="80" r="34" />
+			<circle cx="215" cy="80" r="1.5" fill="currentColor" />
+		</svg>
+	);
+}
+
 export function ProfileView({
 	profile,
 	locale,
@@ -11,65 +44,109 @@ export function ProfileView({
 	locale: Locale;
 }) {
 	const t = profileMessages[locale];
-	const meta = [
-		t.types[profile.userType as keyof typeof t.types],
-		profile.localisation,
-	].filter(Boolean);
-	const facts = [
-		{
-			label: t.position,
-			value: profile.position
-				.map(
-					(v) =>
-						positionMessages[locale][v as keyof typeof positionMessages.fr],
-				)
-				.join(" · "),
-		},
-		{
-			label: t.foot,
-			value: profile.foot
-				.map((v) => t.feet[v as keyof typeof t.feet])
-				.join(" / "),
-		},
-	].filter((fact) => fact.value);
+	const role = t.types[profile.userType as keyof typeof t.types];
+	const joined = since(profile.createdAt, locale);
+	const facts = (
+		[
+			{
+				icon: "ball",
+				label: t.position,
+				value: profile.position
+					.map(
+						(v) =>
+							positionMessages[locale][v as keyof typeof positionMessages.fr],
+					)
+					.join(" · "),
+			},
+			{
+				icon: "boot",
+				label: t.foot,
+				value: profile.foot
+					.map((v) => t.feet[v as keyof typeof t.feet])
+					.join(" / "),
+			},
+			{ icon: "location", label: t.city, value: profile.localisation ?? "" },
+		] satisfies { icon: IconName; label: string; value: string }[]
+	).filter((fact) => fact.value);
 	return (
-		<article className="space-y-5">
-			<header className="flex items-center gap-5 pb-5 border-b border-hair">
-				<img
-					src={canonicalImage(profile.image) ?? "/logo.svg"}
-					width="72"
-					height="72"
-					className="object-cover size-18 shrink-0 rounded-full border border-hair"
-					alt={t.avatar}
-				/>
-				<div className="min-w-0">
-					{meta.length > 0 && (
-						<p className="font-label font-medium tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground">
-							{meta.join(" · ")}
+		<article className="space-y-6">
+			<header className="relative flex items-center gap-5 sm:gap-6">
+				<PitchLines />
+				<div className="relative shrink-0 p-[3px] rounded-full border border-primary">
+					<img
+						src={canonicalImage(profile.image) ?? "/logo.svg"}
+						width="104"
+						height="104"
+						className="object-cover size-20 rounded-full sm:size-26"
+						alt={t.avatar}
+					/>
+				</div>
+				<div className="relative min-w-0">
+					{role && (
+						<p className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-primary text-primary-foreground font-label font-semibold tracking-[0.16em] uppercase text-[11px]">
+							{role}
 						</p>
 					)}
 					<h1
-						className="mt-1 font-display font-normal leading-[0.95] uppercase text-[34px] break-words sm:text-[42px]"
+						className="mt-2 font-display font-normal leading-[0.95] uppercase text-[32px] break-words sm:text-[46px]"
 						data-testid="profile-name"
 					>
 						{profile.name}
 					</h1>
+					<p className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[13px] text-muted-foreground">
+						{profile.localisation && (
+							<span className="inline-flex items-center gap-1">
+								<Icon name="location" className="size-4" />
+								{profile.localisation}
+							</span>
+						)}
+						{joined && (
+							<span>
+								{t.since} {joined}
+							</span>
+						)}
+					</p>
 				</div>
 			</header>
-			<FollowControls id={profile.id} locale={locale} />
+			<FollowControls
+				id={profile.id}
+				locale={locale}
+				owner={
+					<>
+						<Button asChild size="lg">
+							<Link to="/$locale/publish" params={{ locale }}>
+								<Icon name="video" />
+								{mediaMessages[locale].publish}
+							</Link>
+						</Button>
+						<Button asChild variant="outline" size="lg">
+							<Link to="/$locale/profile/edit-user" params={{ locale }}>
+								<Icon name="edit" />
+								{t.editShort}
+							</Link>
+						</Button>
+					</>
+				}
+			/>
 			{profile.biography && (
-				<p className="whitespace-pre-wrap leading-relaxed text-[15px]">
+				<p className="pl-4 border-l-2 border-primary whitespace-pre-wrap leading-relaxed text-[15px]">
 					{profile.biography}
 				</p>
 			)}
 			{facts.length > 0 && (
-				<dl className="grid gap-x-8 gap-y-3 pt-4 border-t border-hair sm:grid-cols-2">
+				<dl className="grid border-y border-hair divide-y divide-hair sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
 					{facts.map((fact) => (
-						<div key={fact.label}>
-							<dt className="font-label tracking-[0.16em] uppercase text-[11px] text-muted-foreground">
-								{fact.label}
-							</dt>
-							<dd className="mt-0.5 text-[15px]">{fact.value}</dd>
+						<div
+							key={fact.label}
+							className="flex items-center gap-3 py-3 sm:px-4 sm:first:pl-0"
+						>
+							<Icon name={fact.icon} className="size-5 text-muted-foreground" />
+							<div className="min-w-0">
+								<dt className="font-label tracking-[0.16em] uppercase text-[11px] text-muted-foreground">
+									{fact.label}
+								</dt>
+								<dd className="mt-0.5 text-[15px] truncate">{fact.value}</dd>
+							</div>
 						</div>
 					))}
 				</dl>

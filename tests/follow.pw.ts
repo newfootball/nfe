@@ -59,6 +59,18 @@ async function login(page: Page, actor: (typeof fixture.actors)[number]) {
 	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 	await expect(page.getByTestId("identity")).toHaveText(actor.id);
 }
+async function clearPair() {
+	const { rows } = await db.listRows({
+		databaseId,
+		tableId: "follows",
+		queries: [
+			Query.equal("followerId", a.id),
+			Query.equal("followingId", b.id),
+		],
+	});
+	for (const row of rows)
+		await db.deleteRow({ databaseId, tableId: "follows", rowId: row.$id });
+}
 async function pairCount() {
 	return (
 		await db.listRows({
@@ -113,7 +125,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 	]);
 	await page.goto(`/en/user/${b.id}`);
 	await expect(page.getByTestId("follow-counts")).toHaveText(
-		"Followers: 0 · Following: 0",
+		"0 Followers 0 Following",
 	);
 	const mutation = page.waitForRequest(
 		(r) => r.url().includes("/_serverFn/") && r.method() === "POST",
@@ -124,7 +136,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 		page.getByRole("button", { name: "Unfollow", exact: true }),
 	).toBeEnabled();
 	await expect(page.getByTestId("follow-counts")).toHaveText(
-		"Followers: 1 · Following: 0",
+		"1 Followers 0 Following",
 	);
 	const call = async (
 		data: unknown,
@@ -227,7 +239,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 	const count = await pairCount();
 	expect(count).toBeLessThanOrEqual(1);
 	await expect(page.getByTestId("follow-counts")).toHaveText(
-		`Followers: ${count} · Following: 0`,
+		`${count} Followers 0 Following`,
 	);
 	await call({ id: b.id, following: false });
 	await page.reload();
@@ -244,7 +256,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 		page.getByRole("button", { name: "Follow", exact: true }),
 	).toBeEnabled();
 	await expect(page.getByTestId("follow-counts")).toHaveText(
-		"Followers: 0 · Following: 0",
+		"0 Followers 0 Following",
 	);
 	expect(await pairCount()).toBe(0);
 	await page.unroute(mutationUrl);
@@ -257,7 +269,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 		page.getByRole("button", { name: "Ne plus suivre", exact: true }),
 	).toBeVisible();
 	await expect(page.getByTestId("follow-counts")).toHaveText(
-		"Abonnés: 1 · Abonnements: 0",
+		"1 Abonnés 0 Abonnements",
 	);
 	// B owns its request identity even when replaying an endpoint captured by A.
 	expect(await call({ id: a.id, following: true }, b.secret)).toMatchObject({
@@ -311,7 +323,7 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 		guestPage.getByRole("link", { name: "Sign in to follow this profile" }),
 	).toBeVisible();
 	await expect(guestPage.getByTestId("follow-counts")).toHaveText(
-		"Followers: 1 · Following: 1",
+		"1 Followers 1 Following",
 	);
 	await guestPage.goto(`${origin}/en/profile/follows`);
 	await expect(guestPage).toHaveURL(/\/en\/sign-in/);
@@ -342,7 +354,10 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 	await page.getByRole("button", { name: "Sign out", exact: true }).click();
 	await expect(page).toHaveURL(/\/en\/sign-in/);
 	await login(page, b);
-	await page.getByRole("link", { name: "My profile", exact: true }).click();
+	await page
+		.getByRole("link", { name: "My profile", exact: true })
+		.first()
+		.click();
 	await page.getByRole("link", { name: "My follows", exact: true }).click();
 	await expect(
 		page.getByRole("link", { name: `Public ${a.id}`, exact: true }),
@@ -354,5 +369,56 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 	await expect(
 		page.getByRole("link", { name: `Public ${a.id}`, exact: true }),
 	).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test("profile Message button follows first when needed, then opens the thread", async ({
+	page,
+	browser,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	await clearPair();
+	await page.goto("/en/sign-in");
+	await login(page, a);
+	await page.goto(`/en/user/${b.id}`);
+	await expect(page.getByTestId("follow-counts")).toHaveText(
+		"0 Followers 0 Following",
+	);
+	const message = page.getByRole("button", { name: "Message", exact: true });
+	await expect(message).toHaveAttribute(
+		"title",
+		"You will follow this profile to start the conversation",
+	);
+	await message.click();
+	await expect(page).toHaveURL(new RegExp(`/en/messages/${b.id}$`));
+	expect(await pairCount()).toBe(1);
+
+	await page.goto(`/en/user/${b.id}`);
+	await expect(
+		page.getByRole("button", { name: "Unfollow", exact: true }),
+	).toBeVisible();
+	await expect(message).not.toHaveAttribute("title");
+	await message.click();
+	await expect(page).toHaveURL(new RegExp(`/en/messages/${b.id}$`));
+	expect(await pairCount()).toBe(1);
+
+	await page.goto(`/en/user/${a.id}`);
+	await expect(page.getByTestId("profile-name")).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Message", exact: true }),
+	).toHaveCount(0);
+
+	const guest = await browser.newContext({ baseURL: origin });
+	const guestPage = await guest.newPage();
+	await guestPage.goto(`/en/user/${b.id}`);
+	await expect(
+		guestPage.getByRole("link", { name: "Sign in to follow this profile" }),
+	).toBeVisible();
+	await expect(
+		guestPage.getByRole("button", { name: "Message", exact: true }),
+	).toHaveCount(0);
+	await guest.close();
+	await clearPair();
 	expect(errors).toEqual([]);
 });

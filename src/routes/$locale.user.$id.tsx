@@ -1,9 +1,11 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { FeedNav } from "../components/feed/nav";
 import { Posts } from "../components/feed/posts";
+import { Icon } from "../components/home/icon";
 import { ProfileView } from "../components/profile/profile-view";
 import { feedOptions } from "../lib/feed";
 import { getPublicProfile } from "../lib/profile";
+import { profileMessages } from "../lib/profile-messages";
 import { getPublicPageContext } from "../lib/public-pages";
 import { publicHead } from "../lib/seo";
 export const Route = createFileRoute("/$locale/user/$id")({
@@ -39,7 +41,17 @@ function Page() {
 		<>
 			<FeedNav locale={locale} page="user" id={profile.id} />
 			<ProfileView profile={profile} locale={locale} />
-			<Posts locale={locale} authorId={profile.id} />
+			<Posts
+				locale={locale}
+				authorId={profile.id}
+				heading={profileMessages[locale].posts}
+				empty={
+					<p className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
+						<Icon name="video" className="size-8" />
+						{profileMessages[locale].noPosts}
+					</p>
+				}
+			/>
 		</>
 	);
 }
