@@ -4,6 +4,7 @@ import {
 	consumeAccountDeletions,
 	resumeAccountDeletionOperation,
 } from "../src/lib/account-deletion.server";
+import * as storage from "../src/lib/account-deletion-storage.server";
 
 const saved = { ...process.env };
 afterEach(() => {
@@ -11,7 +12,7 @@ afterEach(() => {
 });
 const operationId = "f8a22f7d-564e-4be3-bf77-6354c8579fb4";
 
-test("ambiguous finalizing upload stays blocked without requiring its deleted login", async () => {
+test("abandoned upload is purged after the grace period without requiring its deleted login", async () => {
 	Object.assign(process.env, {
 		START_APP_ORIGIN: "http://127.0.0.1:3588",
 		START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
@@ -65,8 +66,21 @@ test("ambiguous finalizing upload stays blocked without requiring its deleted lo
 		$id: "asset",
 		state: "FINALIZING",
 		ownerId: "alice",
-		leaseUntil: new Date(Date.now() + 60000).toISOString(),
+		$updatedAt: new Date().toISOString(),
+		leaseUntil: new Date(Date.now() + 60000).toISOString() as string | null,
 	};
+	const inventory = {
+		id: "asset",
+		ownerId: "alice",
+		bucket: "b",
+		objectKey: "k/asset",
+		versions: [],
+		uploads: ["upload"],
+	};
+	const inventoryAsset = spyOn(
+		storage,
+		"inventoryAccountAsset",
+	).mockResolvedValue(inventory);
 	const list = spyOn(TablesDB.prototype, "listRows").mockResolvedValue({
 		rows: [asset],
 		total: 1,
@@ -76,21 +90,24 @@ test("ambiguous finalizing upload stays blocked without requiring its deleted lo
 			phase: "ASSETS",
 			done: false,
 		});
-		asset.leaseUntil = new Date(0).toISOString();
-		expect(await resumeAccountDeletionOperation(operationId)).toEqual({
-			operationId,
-			phase: "BLOCKED",
-			done: false,
-		});
-		expect(op).toMatchObject({
-			phase: "BLOCKED",
-			ownerId: "alice",
-			token: null,
-			leaseUntil: null,
-		});
+		asset.leaseUntil = null;
 		expect(await resumeAccountDeletionOperation(operationId)).toMatchObject({
 			phase: "ASSETS",
 			done: false,
+		});
+		expect(inventoryAsset).not.toHaveBeenCalled();
+		asset.$updatedAt = new Date(Date.now() - 11 * 60_000).toISOString();
+		expect(await resumeAccountDeletionOperation(operationId)).toMatchObject({
+			phase: "ASSETS",
+			done: false,
+		});
+		expect(inventoryAsset).toHaveBeenCalledTimes(1);
+		expect(op).toMatchObject({
+			phase: "ASSETS",
+			currentId: "asset",
+			inventoryJson: JSON.stringify(inventory),
+			token: null,
+			leaseUntil: null,
 		});
 		op.inventoryJson = "{}";
 		op.currentId = "missing";
@@ -101,7 +118,8 @@ test("ambiguous finalizing upload stays blocked without requiring its deleted lo
 		});
 		expect(list).not.toHaveBeenCalled();
 	} finally {
-		for (const spy of [begin, get, update, end, list]) spy.mockRestore();
+		for (const spy of [begin, get, update, end, list, inventoryAsset])
+			spy.mockRestore();
 	}
 });
 
