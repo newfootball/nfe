@@ -48,12 +48,12 @@ export function BroadcastBug({
 		</p>
 	);
 }
-function role(post: PublicPost, locale: Locale) {
+export function authorRole(author: PublicPost["author"], locale: Locale) {
 	const positions = positionMessages[locale] as Record<string, string>,
-		first = post.author.position[0];
+		first = author.position[0];
 	return [
 		first ? positions[first] : null,
-		post.author.club?.name ?? post.author.localisation,
+		author.club?.name ?? author.localisation,
 	]
 		.filter(Boolean)
 		.join(" · ");
@@ -69,7 +69,7 @@ export function StreamPost({
 	now: number;
 	canPin: boolean;
 }) {
-	const by = role(post, locale);
+	const by = authorRole(post.author, locale);
 	return (
 		<article data-post-id={post.id} className="border-t pt-3.5 pb-5">
 			<header className="flex items-center gap-2.5 px-4 pb-2.5 sm:px-0">

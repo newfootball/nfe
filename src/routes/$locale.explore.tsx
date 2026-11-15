@@ -2,14 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { FeedNav } from "../components/feed/nav";
+import {
+	ExplorePostRow,
+	ExploreUserRow,
+} from "../components/feed/explore-results";
 import {
 	FeedPending,
 	FeedRouteError,
 	FeedRoutePending,
-	PostCard,
 } from "../components/feed/posts";
+import { Icon } from "../components/home/icon";
 import { Button } from "../components/ui/button";
+import { exploreSorts, mixExplore } from "../lib/explore-rank";
 import { exploreOptions } from "../lib/feed";
 import { SearchTextSchema } from "../lib/feed-input";
 import { feedMessages } from "../lib/feed-messages";
@@ -18,6 +22,7 @@ import { publicHead, siteSeo } from "../lib/seo";
 export const ExploreSearchSchema = z.object({
 	q: SearchTextSchema.catch("").default(""),
 	tab: z.enum(["top", "users", "posts"]).catch("top").default("top"),
+	sort: z.enum(exploreSorts).optional().catch(undefined),
 });
 export const Route = createFileRoute("/$locale/explore")({
 	validateSearch: (value) => ExploreSearchSchema.parse(value),
@@ -63,60 +68,124 @@ function Page() {
 		}, 400);
 		return () => clearTimeout(timer);
 	}, [text, search, navigate]);
+	const tabs = ["top", "users", "posts"] as const;
+	const data = query.data,
+		now = query.dataUpdatedAt,
+		empty = data && !data.users.length && !data.posts.length,
+		mixed =
+			search.tab === "top" && data
+				? mixExplore(data.users, data.posts, search.sort ?? "for-you", now)
+				: null;
 	return (
-		<>
-			<FeedNav locale={locale} page="explore" q={search.q} tab={search.tab} />
-			<h1 className="text-3xl font-bold">{t.explore}</h1>
-			<label className="block my-6">
-				{t.search}
-				<input
-					type="search"
-					maxLength={128}
-					value={text}
-					onChange={(e) => setText(e.target.value)}
-					className="rounded border ml-3 p-2 bg-background"
-				/>
-			</label>
-			<nav aria-label={t.explore} className="flex gap-6 mb-6">
-				{(["top", "users", "posts"] as const).map((tab) => (
+		<div className="rise -mx-6 sm:max-w-xl sm:mx-auto">
+			<header className="px-4 sm:px-0">
+				<h1 className="font-oswald text-2xl font-bold tracking-wide uppercase">
+					{t.explore}
+				</h1>
+				<label className="relative block mt-5">
+					<span className="sr-only">{t.search}</span>
+					<Icon
+						name="search"
+						className="absolute left-3 top-1/2 -translate-y-1/2 size-[18px] text-muted-foreground pointer-events-none"
+					/>
+					<input
+						type="search"
+						maxLength={128}
+						value={text}
+						placeholder={t.placeholder}
+						onChange={(e) => setText(e.target.value)}
+						className="w-full h-11 rounded-md border border-hair bg-transparent pl-10 pr-3 text-[14px] placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-primary"
+					/>
+				</label>
+			</header>
+			<nav
+				aria-label={t.explore}
+				className="flex gap-6 mt-4 px-4 border-b border-hair sm:px-0"
+			>
+				{tabs.map((tab) => (
 					<Link
 						key={tab}
 						to="/$locale/explore"
 						params={{ locale }}
-						search={{ q: search.q, tab }}
+						search={{ q: search.q, tab, sort: search.sort }}
 						aria-current={search.tab === tab ? "page" : undefined}
+						className="relative -mb-px py-2.5 border-b-2 border-transparent font-label uppercase tracking-[0.16em] text-[12px] text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground"
 					>
 						{t[tab]}
 					</Link>
 				))}
 			</nav>
+			{search.tab === "top" && (
+				<nav
+					aria-label={t.sortBy}
+					className="flex gap-4 px-4 pt-3 pb-1 sm:px-0"
+				>
+					{exploreSorts.map((sort) => (
+						<Link
+							key={sort}
+							to="/$locale/explore"
+							params={{ locale }}
+							search={{
+								...search,
+								sort: sort === "for-you" ? undefined : sort,
+							}}
+							replace
+							aria-current={
+								(search.sort ?? "for-you") === sort ? "true" : undefined
+							}
+							className="text-[12.5px] text-muted-foreground transition-colors hover:text-foreground aria-[current=true]:text-foreground aria-[current=true]:font-semibold"
+						>
+							{t.sorts[sort]}
+						</Link>
+					))}
+				</nav>
+			)}
 			{query.isPending && <FeedPending locale={locale} />}
 			{query.isError && (
-				<div role="alert">
-					<p>{t.error}</p>
-					<Button onClick={() => query.refetch()}>{t.retry}</Button>
+				<div role="alert" className="px-4 py-10 space-y-3 sm:px-0">
+					<p className="text-sm text-muted-foreground">{t.error}</p>
+					<Button variant="outline" onClick={() => query.refetch()}>
+						{t.retry}
+					</Button>
 				</div>
 			)}
-			{query.data && (
-				<div className="space-y-5">
-					{query.data.users.map((user) => (
-						<article key={user.id} className="rounded border p-4">
-							<Link to="/$locale/user/$id" params={{ locale, id: user.id }}>
-								{user.name ?? t.profile}
-							</Link>
-							<p>
-								{t.posts}: {user._count.posts} · {user._count.followeds}
-							</p>
-						</article>
-					))}
-					{query.data.posts.map((post) => (
-						<PostCard key={post.id} post={post} locale={locale} />
-					))}
-					{!query.data.users.length && !query.data.posts.length && (
-						<p>{t.empty}</p>
+			{empty && (
+				<div className="flex flex-col items-center justify-center gap-3 py-20 text-muted-foreground">
+					<Icon name="search" className="size-10" />
+					<p className="text-sm">{t.empty}</p>
+				</div>
+			)}
+			{mixed && mixed.length > 0 && (
+				<div className="divide-y divide-hair border-b border-hair">
+					{mixed.map((item) =>
+						item.kind === "user" ? (
+							<ExploreUserRow key={item.id} user={item.user} locale={locale} />
+						) : (
+							<ExplorePostRow
+								key={item.id}
+								post={item.post}
+								locale={locale}
+								now={now}
+							/>
+						),
 					)}
 				</div>
 			)}
-		</>
+			{!mixed && data && (data.users.length > 0 || data.posts.length > 0) && (
+				<div className="divide-y divide-hair border-b border-hair">
+					{data.users.map((user) => (
+						<ExploreUserRow key={user.id} user={user} locale={locale} />
+					))}
+					{data.posts.map((post) => (
+						<ExplorePostRow
+							key={post.id}
+							post={post}
+							locale={locale}
+							now={now}
+						/>
+					))}
+				</div>
+			)}
+		</div>
 	);
 }
