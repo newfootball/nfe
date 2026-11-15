@@ -23,7 +23,7 @@ Scope: src/**, vite.config.ts, server.ts, scripts/check-client.ts, tests/**
 
 ## This package
 
-- Start 1.169.4 uses the Vite plugin; keep `importProtection.behavior: "error"`.
+- Start 1.169.5 uses the Vite plugin; keep `importProtection.behavior: "error"`.
   The installed `createServerFn` API exposes `.validator(...)`, not the
   `.inputValidator(...)` name seen in some older examples. Validate data with
   the actual runtime schema, not an identity function with a TypeScript type.

@@ -127,7 +127,7 @@ test("production PWA: private pages never cached, logout then offline shows only
 				expect(await page.content()).not.toContain(userId);
 			}
 			const cached = await cacheContents(page);
-			expect(cached.names).toEqual(["nfe-start-public-v1"]);
+			expect(cached.names).toEqual(["nfe-start-public-v2"]);
 			expect(cached.entries.map((e) => new URL(e.url).pathname).sort()).toEqual(
 				publicCache,
 			);

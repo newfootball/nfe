@@ -20,8 +20,14 @@ test("manifest, locale redirects, theme, responsive layout and hydration", async
 		start_url: "/",
 		display: "standalone",
 	});
-	for (const size of [192, 512])
-		expect((await request.get(`/icons/${size}.png`)).status()).toBe(200);
+	for (const icon of [
+		"192",
+		"512",
+		"maskable-192",
+		"maskable-512",
+		"apple-touch-icon",
+	])
+		expect((await request.get(`/icons/${icon}.png`)).status()).toBe(200);
 	const redirect = await request.get("/", {
 		headers: { "Accept-Language": "en-GB,fr;q=0.5" },
 		maxRedirects: 0,
@@ -106,7 +112,7 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 	await page.reload();
 	await expect
 		.poll(() => page.evaluate(() => caches.keys()).catch(() => []))
-		.toEqual(["nfe-start-public-v1"]);
+		.toEqual(["nfe-start-public-v2"]);
 	await expect
 		.poll(() =>
 			page.evaluate(
@@ -130,7 +136,7 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 			await fetch(path).catch(() => null);
 	});
 	const cached = await page.evaluate(async () => {
-		const cache = await caches.open("nfe-start-public-v1");
+		const cache = await caches.open("nfe-start-public-v2");
 		return (await cache.keys())
 			.map((request) => new URL(request.url).pathname)
 			.sort();

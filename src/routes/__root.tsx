@@ -31,9 +31,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 			],
 			links: [
 				{ rel: "stylesheet", href: styles },
-				{ rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+				{
+					rel: "icon",
+					href: "/icons/48.png",
+					type: "image/png",
+					sizes: "48x48",
+				},
 				{ rel: "manifest", href: "/manifest.webmanifest" },
-				{ rel: "apple-touch-icon", href: "/icons/192.png" },
+				{ rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
 			],
 		}),
 		component: Outlet,
