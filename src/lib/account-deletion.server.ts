@@ -31,7 +31,8 @@ import type { Validated } from "./profile-input";
 
 const operations = "account_lifecycle_operations",
 	anchors = "account_lifecycle_anchors",
-	batch = 20;
+	batch = 20,
+	staleUploadMs = 10 * 60_000;
 class AccountLeaseContention extends Error {}
 type Progress = { operationId: string; phase: string; done: boolean };
 function failAt(point: string) {
@@ -413,17 +414,12 @@ export async function resumeAccountDeletionOperation(
 					await checkpoint(db, databaseId, op, token, { phase: "FINALIZE" }),
 				);
 			if (["INITIALIZING", "FINALIZING"].includes(String(asset.state))) {
-				const inFlight =
-					asset.leaseUntil && Date.parse(String(asset.leaseUntil)) > Date.now();
-				return dto(
-					await checkpoint(
-						db,
-						databaseId,
-						op,
-						token,
-						inFlight ? {} : { phase: "BLOCKED", blockedPhase: "ASSETS" },
-					),
+				const settledAt = Math.max(
+					Date.parse(String(asset.leaseUntil ?? "")) || 0,
+					Date.parse(String(asset.$updatedAt ?? "")) || 0,
 				);
+				if (Date.now() - settledAt < staleUploadMs)
+					return dto(await checkpoint(db, databaseId, op, token, {}));
 			}
 			if (!op.inventoryJson) {
 				const inventory = await inventoryAccountAsset(db, asset, ownerId);
