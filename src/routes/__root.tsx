@@ -66,6 +66,7 @@ function RouteError() {
 	);
 }
 function Document({ children }: { children: ReactNode }) {
+	const nonce = useRouter().options.ssr?.nonce;
 	const { path, locale } = useRouterState({
 		select: (state) => ({
 			path: state.location.pathname,
@@ -84,7 +85,9 @@ function Document({ children }: { children: ReactNode }) {
 		>
 			<head>
 				<HeadContent />
-				<script>{themeBootstrap}</script>
+				<script nonce={nonce} suppressHydrationWarning>
+					{themeBootstrap}
+				</script>
 			</head>
 			<body className="bg-background text-foreground">
 				<PlatformTheme>

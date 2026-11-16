@@ -44,6 +44,10 @@ test("hydrates, navigates without document reload, and persists theme", async ({
 }) => {
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
+	page.on("console", (message) => {
+		if (/content security policy/i.test(message.text()))
+			errors.push(message.text());
+	});
 	await context.addCookies([
 		{
 			name: "nfe-shell-reader",
@@ -51,7 +55,22 @@ test("hydrates, navigates without document reload, and persists theme", async ({
 			url: "http://127.0.0.1:3501",
 		},
 	]);
-	await page.goto("/fr");
+	const document = await page.goto("/fr");
+	const headers = document?.headers() ?? {};
+	const nonce = /'nonce-([^']+)'/.exec(
+		headers["content-security-policy"] ?? "",
+	)?.[1];
+	expect(nonce).toBeTruthy();
+	expect(headers["content-security-policy"]).toContain(
+		"frame-ancestors 'none'",
+	);
+	expect(headers["x-frame-options"]).toBe("DENY");
+	expect(headers["x-content-type-options"]).toBe("nosniff");
+	const scripts = ((await document?.text()) ?? "")
+		.match(/<script\b[^>]*>/g)
+		?.filter((tag) => !tag.includes('type="application/ld+json"'));
+	expect(scripts?.length).toBeGreaterThan(0);
+	for (const tag of scripts ?? []) expect(tag).toContain(`nonce="${nonce}"`);
 	await expect(page.getByTestId("reader")).toHaveText("browser-reader");
 	// A value on window disappears on full-document navigation.
 	await page.evaluate(() => {

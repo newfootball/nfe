@@ -17,6 +17,13 @@ import {
 	newRequestId,
 	withRequestId,
 } from "./request";
+import {
+	applySecurityHeaders,
+	createCspNonce,
+	mediaOriginsFrom,
+	type SecurityOptions,
+	withCspNonce,
+} from "./security";
 import { installGracefulShutdown } from "./shutdown";
 import { serveStatic } from "./static";
 import {
@@ -65,6 +72,10 @@ let clientErrorsDropped = 0;
 const metricsIntervalMs = 60_000;
 const clientErrorPath = "/_diag/client-error";
 const noStore = { "Cache-Control": "no-store" };
+const security: SecurityOptions = {
+	https: config.origin.protocol === "https:",
+	mediaOrigins: mediaOriginsFrom(process.env.B2_ENDPOINT),
+};
 
 async function clientError(request: Request) {
 	if (request.method !== "POST")
@@ -87,7 +98,12 @@ async function clientError(request: Request) {
 	return new Response(null, { status: 204, headers: noStore });
 }
 
-async function route(request: Request, url: URL, requestId: string) {
+async function route(
+	request: Request,
+	url: URL,
+	requestId: string,
+	nonce: string,
+) {
 	if (shutdown.isDraining())
 		return new Response("Unavailable", {
 			status: 503,
@@ -104,7 +120,9 @@ async function route(request: Request, url: URL, requestId: string) {
 	const file = await serveStatic(clientRoot, request, pathname);
 	if (file) return file;
 	try {
-		return await handler.fetch(forwardRequest(request, url, requestId));
+		return await handler.fetch(
+			withCspNonce(forwardRequest(request, url, requestId), nonce),
+		);
 	} catch (error) {
 		// Never serialize the error: it may carry upstream bodies or credentials.
 		emit("request_failed", {
@@ -120,41 +138,50 @@ async function route(request: Request, url: URL, requestId: string) {
 	}
 }
 
+async function serve(request: Request, nonce: string) {
+	const url = publicRequestUrl(request, config.trustProxy);
+	const requestId = newRequestId();
+	if (url.pathname === "/healthz")
+		return withRequestId(livenessResponse(shutdown.isDraining()), requestId);
+	if (url.pathname === "/readyz")
+		return withRequestId(
+			readinessResponse(shutdown.isDraining(), await appwriteReady()),
+			requestId,
+		);
+	const started = performance.now();
+	metrics.begin();
+	let status = 500;
+	try {
+		const response = await route(request, url, requestId, nonce);
+		status = response.status;
+		return withRequestId(response, requestId);
+	} finally {
+		const durationMs = Math.round(performance.now() - started);
+		metrics.end(status, durationMs);
+		if (!url.pathname.startsWith("/assets/"))
+			emit("request", {
+				id: requestId,
+				method: request.method,
+				path: logPath(url.pathname),
+				status,
+				ms: durationMs,
+			});
+	}
+}
+
 const server = Bun.serve({
 	hostname: config.host,
 	port: config.port,
 	async fetch(request) {
-		const url = publicRequestUrl(request, config.trustProxy);
-		const requestId = newRequestId();
-		if (url.pathname === "/healthz")
-			return withRequestId(livenessResponse(shutdown.isDraining()), requestId);
-		if (url.pathname === "/readyz")
-			return withRequestId(
-				readinessResponse(shutdown.isDraining(), await appwriteReady()),
-				requestId,
-			);
-		const started = performance.now();
-		metrics.begin();
-		let status = 500;
-		try {
-			const response = await route(request, url, requestId);
-			status = response.status;
-			return withRequestId(response, requestId);
-		} finally {
-			const durationMs = Math.round(performance.now() - started);
-			metrics.end(status, durationMs);
-			if (!url.pathname.startsWith("/assets/"))
-				emit("request", {
-					id: requestId,
-					method: request.method,
-					path: logPath(url.pathname),
-					status,
-					ms: durationMs,
-				});
-		}
+		const nonce = createCspNonce();
+		return applySecurityHeaders(await serve(request, nonce), nonce, security);
 	},
 	error() {
-		return new Response("Internal Server Error", { status: 500 });
+		return applySecurityHeaders(
+			new Response("Internal Server Error", { status: 500 }),
+			createCspNonce(),
+			security,
+		);
 	},
 });
 const shutdown = installGracefulShutdown(server, {

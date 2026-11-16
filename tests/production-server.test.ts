@@ -11,10 +11,19 @@ import {
 import { createAppwriteProbe, readinessResponse } from "../server/health";
 import { canonicalRedirect, publicRequestUrl } from "../server/proxy";
 import {
+	applySecurityHeaders,
+	contentSecurityPolicy,
+	createCspNonce,
+	cspNonceHeader,
+	mediaOriginsFrom,
+	withCspNonce,
+} from "../server/security";
+import {
 	serveStatic,
 	staticCacheControl,
 	staticFilePath,
 } from "../server/static";
+import { cspNonceHeader as routerNonceHeader } from "../src/lib/csp-nonce";
 
 const secret = (name: string) => `value-of-${name.toLowerCase()}-9f3a`;
 function completeEnv(): Record<string, string> {
@@ -273,4 +282,101 @@ test("readiness probes the keyless Appwrite version route, caches and times out"
 	});
 	expect(readinessResponse(false, true).status).toBe(200);
 	expect(readinessResponse(true, true).status).toBe(503);
+});
+
+const security = {
+	https: true,
+	mediaOrigins: mediaOriginsFrom("https://s3.eu-central-003.backblazeb2.com"),
+};
+
+test("every response carries the baseline security headers", async () => {
+	const nonce = createCspNonce();
+	const json = applySecurityHeaders(
+		Response.json({ ok: true }, { status: 201 }),
+		nonce,
+		security,
+	);
+	expect(json.status).toBe(201);
+	expect(await json.json()).toEqual({ ok: true });
+	expect(json.headers.get("x-content-type-options")).toBe("nosniff");
+	expect(json.headers.get("x-frame-options")).toBe("DENY");
+	expect(json.headers.get("referrer-policy")).toBe(
+		"strict-origin-when-cross-origin",
+	);
+	expect(json.headers.get("permissions-policy")).toBe(
+		"camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+	);
+	expect(json.headers.get("strict-transport-security")).toBe(
+		"max-age=63072000",
+	);
+	expect(json.headers.get("content-security-policy")).toBeNull();
+	const redirect = applySecurityHeaders(
+		new Response(null, {
+			status: 307,
+			headers: {
+				Location: "https://b2.example/x",
+				"Referrer-Policy": "no-referrer",
+			},
+		}),
+		nonce,
+		security,
+	);
+	expect(redirect.headers.get("referrer-policy")).toBe("no-referrer");
+	expect(redirect.headers.get("location")).toBe("https://b2.example/x");
+	const local = applySecurityHeaders(
+		Response.redirect("http://127.0.0.1/fr", 308),
+		nonce,
+		{ https: false, mediaOrigins: [] },
+	);
+	expect(local.headers.get("strict-transport-security")).toBeNull();
+	expect(local.headers.get("x-frame-options")).toBe("DENY");
+});
+
+test("HTML responses carry a nonce CSP that forbids framing", () => {
+	const nonce = createCspNonce();
+	expect(nonce).toMatch(/^[A-Za-z0-9+/]{22}==$/);
+	expect(createCspNonce()).not.toBe(nonce);
+	const html = applySecurityHeaders(
+		new Response("<p>x</p>", {
+			headers: { "Content-Type": "text/html; charset=utf-8" },
+		}),
+		nonce,
+		security,
+	);
+	const csp = html.headers.get("content-security-policy") ?? "";
+	const directives = Object.fromEntries(
+		csp.split("; ").map((d) => [d.split(" ")[0], d.split(" ").slice(1)]),
+	);
+	expect(directives["script-src"]).toEqual([
+		"'self'",
+		`'nonce-${nonce}'`,
+		"https://umami.msadawaheri.fr",
+	]);
+	expect(directives["script-src"]).not.toContain("'unsafe-inline'");
+	expect(directives["script-src"]).not.toContain("'unsafe-eval'");
+	expect(directives["frame-ancestors"]).toEqual(["'none'"]);
+	expect(directives["object-src"]).toEqual(["'none'"]);
+	expect(directives["base-uri"]).toEqual(["'none'"]);
+	for (const name of ["img-src", "media-src", "connect-src"])
+		expect(directives[name]).toContain(
+			"https://s3.eu-central-003.backblazeb2.com",
+		);
+	expect(directives["connect-src"]).toContain("https://umami.msadawaheri.fr");
+	expect(directives["form-action"]).toContain("https://accounts.google.com");
+	expect(directives["upgrade-insecure-requests"]).toEqual([]);
+	expect(
+		contentSecurityPolicy(nonce, { https: false, mediaOrigins: [] }),
+	).not.toContain("upgrade-insecure-requests");
+	expect(mediaOriginsFrom("not a url")).toEqual([]);
+	expect(mediaOriginsFrom("javascript:alert(1)")).toEqual([]);
+});
+
+test("the server always overwrites a client-supplied nonce header", () => {
+	expect(routerNonceHeader).toBe(cspNonceHeader);
+	const forged = new Request("http://h/fr", {
+		headers: { [cspNonceHeader]: "attacker", cookie: "a=b" },
+	});
+	const request = withCspNonce(forged, "server-nonce");
+	expect(request.headers.get(cspNonceHeader)).toBe("server-nonce");
+	expect(request.headers.get("cookie")).toBe("a=b");
 });
