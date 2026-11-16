@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { OnboardingForm } from "../components/profile/onboarding-form";
+import { SignOutButton } from "../components/sign-out-button";
 import { getOwnProfile } from "../lib/profile";
 export const Route = createFileRoute("/$locale/onboarding")({
 	loader: async ({ params }) => {
@@ -26,6 +27,11 @@ export const Route = createFileRoute("/$locale/onboarding")({
 });
 function Page() {
 	const own = Route.useLoaderData();
-	const { locale } = Route.useRouteContext();
-	return <OnboardingForm own={own} locale={locale} />;
+	const { locale, queryClient } = Route.useRouteContext();
+	return (
+		<div className="space-y-8">
+			<OnboardingForm own={own} locale={locale} />
+			<SignOutButton locale={locale} queryClient={queryClient} />
+		</div>
+	);
 }

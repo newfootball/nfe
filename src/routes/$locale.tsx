@@ -4,6 +4,7 @@ import {
 	Link,
 	notFound,
 	Outlet,
+	useLocation,
 } from "@tanstack/react-router";
 import { Icon } from "../components/home/icon";
 import { Jersey } from "../components/home/jersey";
@@ -30,13 +31,14 @@ const topLink = `${navLink} data-[status=active]:text-foreground`;
 function ViewerJersey({ locale }: { locale: Locale }) {
 	const query = useQuery(badgeOptions),
 		badge = query.data;
+	const pathname = useLocation({ select: (location) => location.pathname });
 	if (query.isPending) return <span className="size-[30px]" />;
 	if (!badge)
 		return (
 			<Link
 				to="/$locale/sign-in"
 				params={{ locale }}
-				search={{ returnTo: "" }}
+				search={{ returnTo: pathname }}
 				className={buttonVariants({ variant: "link", size: "inline" })}
 			>
 				{homeMessages[locale].signInShort}

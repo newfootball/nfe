@@ -190,6 +190,6 @@ describe("review regression guards", () => {
 			"/en/post/id?next=https://evil.test",
 			"/en/post/id/other",
 		])
-			expect(safeReturnPath(path, "en")).toBe("/en/private");
+			expect(safeReturnPath(path, "en")).toBe("/en/profile");
 	});
 });

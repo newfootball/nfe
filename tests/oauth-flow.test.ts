@@ -526,7 +526,7 @@ const security = (outcome: string) =>
 
 test("sign-in issues a session only for the mapped account", async () => {
 	const known = callback({ intent: "signin", stored: mapped });
-	expect(await known.run()).toBe("/en/private");
+	expect(await known.run()).toBe("/en/profile");
 	expect(known.log).toEqual([
 		"claims",
 		"issue:user-a",
@@ -563,7 +563,7 @@ test("signing in again replaces the previous session before publishing", async (
 		currentId: "user-a",
 		signedIn: true,
 	});
-	expect(await flow.run()).toBe("/en/private");
+	expect(await flow.run()).toBe("/en/profile");
 	expect(flow.log.slice(-2)).toEqual(["end-previous", "publish:user-a"]);
 	const other = callback({
 		intent: "signin",
@@ -637,7 +637,7 @@ test("sign-up issues a session only once the identity is stored", async () => {
 	expect(unstored.log).toEqual(["claims"]);
 	// A known subject signs in; it never creates a second account.
 	const known = callback({ intent: "signup", stored: mapped });
-	expect(await known.run()).toBe("/en/private");
+	expect(await known.run()).toBe("/en/profile");
 	expect(known.log).not.toContain("signup:sub-a");
 });
 

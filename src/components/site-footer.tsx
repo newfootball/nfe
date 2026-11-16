@@ -166,7 +166,7 @@ export function SiteFooter({
 							</li>
 							<li>
 								<Link
-									to="/$locale/private"
+									to="/$locale/profile"
 									params={{ locale }}
 									className={linkClass}
 								>
