@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { continueSplash } from "../lib/public-pages.server";
+import { permanentRedirect } from "../lib/legacy-redirect";
+
 export const Route = createFileRoute("/splash/continue")({
-	server: { handlers: { GET: ({ request }) => continueSplash(request) } },
+	server: { handlers: { GET: () => permanentRedirect("/") } },
 });

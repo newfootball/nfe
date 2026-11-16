@@ -6,7 +6,7 @@ type Counts = {
 	outbox?: { pending?: number; failed?: number; error?: string };
 };
 
-export type OutboxGauge = { pending: number; failed: number };
+type OutboxGauge = { pending: number; failed: number };
 
 // Shutdown budget: stop() must return before the drain deadline (server/shutdown.ts).
 export const consumerStopMs = 6_000;

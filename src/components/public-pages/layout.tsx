@@ -80,7 +80,7 @@ const barCopy = {
 const barLink =
 	"shrink-0 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export function PublicSiteBar({ locale }: PublicPageProps) {
+function PublicSiteBar({ locale }: PublicPageProps) {
 	const t = barCopy[locale];
 	const auth = authMessages[locale];
 	return (

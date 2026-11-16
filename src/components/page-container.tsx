@@ -1,12 +1,12 @@
 import type { ComponentPropsWithoutRef, ElementType } from "react";
 import { cn } from "../lib/utils";
 
-export const pageWidth = {
+const pageWidth = {
 	default: "max-w-4xl",
 	content: "max-w-2xl",
 } as const;
 
-export const pageGutter = "px-4 sm:px-6";
+const pageGutter = "px-4 sm:px-6";
 
 type PageContainerProps<T extends ElementType> = {
 	as?: T;

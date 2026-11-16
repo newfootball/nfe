@@ -1,7 +1,7 @@
 import type { Locale } from "./messages";
 
 export const CANONICAL_ORIGIN = "https://nfe-foot.com";
-export const SITE_NAME = "NFE — Next Football Experience";
+const SITE_NAME = "NFE — Next Football Experience";
 
 /** Only the canonical production host may be indexed; previews and local runs stay hidden. */
 export function isIndexable(origin: string) {
@@ -12,7 +12,7 @@ type JsonLd = Record<string, unknown>;
 
 export type LocaleAlternates = { fr: string; en: string; default: string };
 
-export type ShareImage = {
+type ShareImage = {
 	/** Path on the origin or absolute URL. */
 	url: string;
 	alt: string;
@@ -297,7 +297,6 @@ const PRIVATE_PATHS = [
 	"/forgot-password",
 	"/reset-password",
 	"/verify-email",
-	"/splash",
 	"/offline",
 ];
 

@@ -17,9 +17,9 @@ import {
 } from "./oauth-identity-policy";
 import { GOOGLE_ISSUER } from "./oauth-registry";
 
-export const identitiesTable = "oauth_identities";
-export const identityEventsTable = "oauth_identity_events";
-export type IdentityEvent = "signup" | "link" | "unlink" | "import";
+const identitiesTable = "oauth_identities";
+const identityEventsTable = "oauth_identity_events";
+type IdentityEvent = "signup" | "link" | "unlink" | "import";
 
 /**
  * Dedicated authority (users.write, rows.read, rows.write). It creates Google

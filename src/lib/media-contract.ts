@@ -4,7 +4,7 @@ import { FeedIdSchema } from "./feed-input";
 export const AssetIdSchema = FeedIdSchema;
 export const RequestIdSchema = z.uuid();
 export const AssetKindSchema = z.enum(["video", "thumbnail", "avatar"]);
-export const AssetStateSchema = z.enum([
+const AssetStateSchema = z.enum([
 	"ALLOCATED",
 	"UPLOADING",
 	"FINALIZING",
@@ -47,7 +47,6 @@ export const PublishPostSchema = z.strictObject({
 	),
 });
 export const MEDIA_PART_BYTES = 5 * 1024 * 1024;
-export const MEDIA_READ_TTL_SECONDS = 120;
 export type AssetKind = z.infer<typeof AssetKindSchema>;
 export type AssetState = z.infer<typeof AssetStateSchema>;
 export type AllocateAsset = z.infer<typeof AllocateAssetSchema>;
@@ -77,7 +76,6 @@ export type MediaResult<T> =
 				| "busy"
 				| "limit";
 	  };
-export type MediaRead = { url: string; expiresAt: number; mimetype: string };
 // Public descriptors contain no storage location and never expire.
 export const mediaPath = (assetId: string) =>
 	`/media/${AssetIdSchema.parse(assetId)}`;

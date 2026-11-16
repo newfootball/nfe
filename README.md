@@ -15,6 +15,11 @@ bun run lint && bun run test && bun run build && bun run typecheck
 `bun run local` starts the synthetic local runtime (Docker required).
 End-to-end suites and their commands: [docs/e2e.md](docs/e2e.md).
 
+`bunx knip@5` reports dead files and exports in `src/` and `server/`
+(`knip.json`). Its ignored dependencies are CSS-only imports (`tw-animate-css`,
+`@fontsource/barlow-condensed`) and tool-only packages (`playwright`, `bcryptjs`);
+server functions kept only as RPC probes for end-to-end suites carry `@public`.
+
 ### Google sign-in in the local runtime
 
 Off by default. To enable it, put a Google OAuth client in the gitignored

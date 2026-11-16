@@ -5,7 +5,7 @@ export const SUSPENDED = "SUSPENDED";
 export const SUSPENSIONS_TABLE = "account_suspensions";
 export const SUSPENSION_EVENTS_TABLE = "account_suspension_events";
 /** A fixed-term suspension ends at most this far ahead. */
-export const MAX_SUSPENSION_MS = 5 * 365 * 24 * 60 * 60_000;
+const MAX_SUSPENSION_MS = 5 * 365 * 24 * 60 * 60_000;
 
 const id = ProfileIdSchema.shape.id;
 const reason = z.string().check(z.trim(), z.minLength(3), z.maxLength(500));

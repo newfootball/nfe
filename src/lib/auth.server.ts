@@ -16,7 +16,6 @@ import {
 import type { AuthInput } from "./auth-input";
 import { signInLimit } from "./oauth-state.server";
 
-export type { AuthError, AuthResult, Viewer } from "./auth-context.server";
 export function readSession() {
 	return boundary(async () => {
 		try {

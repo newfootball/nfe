@@ -39,6 +39,7 @@ export const publishPost = createServerFn({ method: "POST" })
 export const replaceAvatar = createServerFn({ method: "POST" })
 	.validator((v: unknown) => AssetRequestSchema.parse(v))
 	.handler(({ data }) => replaceMediaAvatar(data));
+/** @public RPC probe exercised by tests/account-deletion.pw.ts. */
 export const readAsset = createServerFn({ method: "GET" })
 	.validator((v: unknown) => AssetRequestSchema.parse(v))
 	.handler(({ data }) => readMedia(data));

@@ -3,7 +3,8 @@ import { z } from "zod/mini";
 import { readDirectory } from "./directory.server";
 import { DirectorySchema } from "./directory-input";
 import { publicPageContext } from "./public-pages.server";
-export const DirectoryRequestSchema = z.strictObject({
+
+const DirectoryRequestSchema = z.strictObject({
 	locale: z.enum(["fr", "en"]),
 	query: DirectorySchema,
 });

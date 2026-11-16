@@ -5,10 +5,10 @@ import { salesTerms } from "./sales-terms";
 import { terms } from "./terms";
 import type { LegalDocument, Localized } from "./types";
 
-export { LEGAL_UPDATED, legalEntity } from "./entity";
+export { LEGAL_UPDATED } from "./entity";
 export { glossary, glossaryTerm, glossaryTermIds } from "./glossary";
 export { legalLinks } from "./links";
-export type { LegalBlock, LegalDocument, LegalSection } from "./types";
+export type { LegalBlock, LegalDocument } from "./types";
 
 export const legalDocuments = {
 	"/legal-notice": legalNotice,

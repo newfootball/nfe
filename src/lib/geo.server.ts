@@ -14,14 +14,14 @@ const TTL = 24 * 3600_000,
 	MAX_UPSTREAM = 20;
 let calls: number[] = [];
 
-export function photonBase() {
+function photonBase() {
 	const value = process.env.START_PHOTON_URL || "https://photon.komoot.io";
 	const url = new URL(value);
 	if (url.protocol !== "https:" && url.hostname !== "127.0.0.1")
 		throw new Error("Photon endpoint must use https");
 	return url.origin;
 }
-export type CityResult =
+type CityResult =
 	| { ok: true; value: Place[] }
 	| { ok: false; error: "unavailable" };
 // Public proxy: the browser never calls OSM directly. Bounded by cache and a global budget.

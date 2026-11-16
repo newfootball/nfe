@@ -19,7 +19,7 @@ const eyebrow =
 	"font-label font-medium tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground";
 const mono = "font-mono text-[12px] text-muted-foreground break-all";
 
-export const day = (iso: string | null, locale: Locale) =>
+const day = (iso: string | null, locale: Locale) =>
 	iso
 		? new Date(iso).toLocaleDateString(locale, {
 				day: "2-digit",

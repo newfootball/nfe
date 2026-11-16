@@ -458,7 +458,7 @@ async function purgeKey(ref: { Bucket: string; Key: string }) {
 	}
 }
 // Deletes every version, delete marker and pending multipart upload of a discarded asset key.
-export async function purgeDiscarded(id: string) {
+async function purgeDiscarded(id: string) {
 	const db = mediaDB(true),
 		a = await row(db, assetTable, id);
 	if (!discarded.includes(a.state)) throw new AuthFailure("forbidden");

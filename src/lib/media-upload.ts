@@ -41,7 +41,7 @@ export type TransferSnapshot = {
 	error?: string;
 	assetId?: string;
 };
-export class MediaUploadError extends Error {}
+class MediaUploadError extends Error {}
 export function unwrapMedia<T>(result: MediaResult<T>): T {
 	if (!result.ok) throw new MediaUploadError(result.error);
 	return result.value;

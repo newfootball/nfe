@@ -1,7 +1,7 @@
 import type { PublicPost } from "./feed-contract";
 
 const DAY = 86_400_000;
-export const LIKE_WEIGHT = 3;
+const LIKE_WEIGHT = 3;
 export function weekWindow(now = new Date()) {
 	const t = now.getTime(),
 		day = (now.getUTCDay() + 6) % 7,
@@ -44,7 +44,7 @@ const COMPLETION = [
 	"jerseyNumber",
 	"club",
 ] as const;
-export type CompletionField = (typeof COMPLETION)[number];
+type CompletionField = (typeof COMPLETION)[number];
 export function completion(profile: Record<CompletionField, unknown>) {
 	const filled = (v: unknown) =>
 		Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined && v !== "";

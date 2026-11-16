@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSession } from "../../lib/auth";
-import * as media from "../../lib/media";
+import {
+	allocateAsset,
+	cancelAsset,
+	finalizeAsset,
+	resumeAsset,
+	signAssetPart,
+} from "../../lib/media";
 import type { AssetKind } from "../../lib/media-contract";
 import { MediaTransfer, type TransferSnapshot } from "../../lib/media-upload";
 
@@ -39,6 +45,13 @@ export function useIdentityGuard(viewerId: string) {
 	}, [verify]);
 	return { active, verify, error };
 }
+const transferApi = {
+	allocateAsset,
+	resumeAsset,
+	signAssetPart,
+	finalizeAsset,
+	cancelAsset,
+};
 export function useTransfer(file: File | null, kind: AssetKind) {
 	const [snapshot, setSnapshot] = useState<TransferSnapshot>({
 		phase: "idle",
@@ -49,7 +62,7 @@ export function useTransfer(file: File | null, kind: AssetKind) {
 		let mounted = true;
 		setSnapshot({ phase: "idle", progress: 0 });
 		const next = file
-			? new MediaTransfer(file, kind, media, (state) => {
+			? new MediaTransfer(file, kind, transferApi, (state) => {
 					if (mounted) setSnapshot(state);
 				})
 			: null;

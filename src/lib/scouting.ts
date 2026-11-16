@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { readScouting } from "./scouting.server";
 import { type ScoutingRequest, ScoutingRequestSchema } from "./scouting-input";
 
-export const getScouting = createServerFn({ method: "GET" })
+const getScouting = createServerFn({ method: "GET" })
 	.validator((v: unknown) => ScoutingRequestSchema.parse(v))
 	.handler(({ data }) => readScouting(data));
 export const scoutingOptions = (locale: string, input: ScoutingRequest) =>

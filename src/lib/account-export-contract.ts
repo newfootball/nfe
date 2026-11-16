@@ -6,7 +6,7 @@ export const EXPORT_DOWNLOAD_TTL_SECONDS = 60;
 export const EXPORT_MAX_ATTEMPTS = 3;
 export const EXPORT_LEASE_MS = 5 * 60_000;
 export const EXPORT_ROW_CAP = 10_000;
-export const EXPORT_STATES = ["QUEUED", "RUNNING", "READY", "FAILED"] as const;
+const EXPORT_STATES = ["QUEUED", "RUNNING", "READY", "FAILED"] as const;
 export type ExportState = (typeof EXPORT_STATES)[number];
 export type AccountExportStatus = {
 	state: ExportState | "NONE" | "EXPIRED";
@@ -16,7 +16,7 @@ export type AccountExportStatus = {
 	nextAllowedAt: string | null;
 	limited: boolean;
 };
-export type ExportRow = {
+type ExportRow = {
 	$id: string;
 	state?: unknown;
 	requestedAt?: unknown;
@@ -26,7 +26,7 @@ export type ExportRow = {
 const time = (value: unknown) =>
 	typeof value === "string" ? Date.parse(value) : Number.NaN;
 
-export function nextAllowedAt(row: ExportRow | null) {
+function nextAllowedAt(row: ExportRow | null) {
 	const requested = row ? time(row.requestedAt) : Number.NaN;
 	return Number.isFinite(requested)
 		? requested + EXPORT_REQUEST_WINDOW_MS

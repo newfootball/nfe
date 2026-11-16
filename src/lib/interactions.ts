@@ -16,7 +16,8 @@ import {
 	validateInteractionPair,
 	validateInteractionTarget,
 } from "./interactions-input";
-export const getInteractionState = createServerFn({ method: "GET" })
+
+const getInteractionState = createServerFn({ method: "GET" })
 	.validator(validateInteractionTarget)
 	.handler(({ data }) => readInteractionState(data));
 export const setInteraction = createServerFn({ method: "POST" })
@@ -28,10 +29,10 @@ export const addComment = createServerFn({ method: "POST" })
 export const deletePostComment = createServerFn({ method: "POST" })
 	.validator(validateCommentDelete)
 	.handler(({ data }) => removeComment(data));
-export const getComments = createServerFn({ method: "GET" })
+const getComments = createServerFn({ method: "GET" })
 	.validator(validateInteractionPage)
 	.handler(({ data }) => readComments(data));
-export const getFavorites = createServerFn({ method: "GET" })
+const getFavorites = createServerFn({ method: "GET" })
 	.validator(validateFavoritePage)
 	.handler(({ data }) => readFavorites(data));
 export const interactionOptions = (id: string) =>

@@ -28,7 +28,7 @@ export const LEVELS = [
 	"LEISURE",
 ] as const;
 export type Level = (typeof LEVELS)[number];
-export const LEVEL_TYPES = ["PLAYER", "COACH", "CLUB"] as const;
+const LEVEL_TYPES = ["PLAYER", "COACH", "CLUB"] as const;
 export function hasLevel(userType: unknown) {
 	return (LEVEL_TYPES as readonly unknown[]).includes(userType);
 }

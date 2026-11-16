@@ -59,12 +59,6 @@ export const publicPageContent = {
 				"L'envoi est indisponible pour le moment. Écrivez-nous directement par email.",
 			"direct-label": "Ou écrivez-nous directement",
 		},
-		splash: {
-			"get-started": "Commencer",
-			"new-way-to-experience-football":
-				"Une nouvelle façon d'expériencer le football.",
-			title: "New Football Experience",
-		},
 	},
 	en: {
 		"about-us": {
@@ -121,11 +115,6 @@ export const publicPageContent = {
 			"form-unavailable":
 				"Sending is unavailable right now. Please email us directly.",
 			"direct-label": "Or email us directly",
-		},
-		splash: {
-			"get-started": "Get Started",
-			"new-way-to-experience-football": "A new way to experience football.",
-			title: "New Football Experience",
 		},
 	},
 } as const;

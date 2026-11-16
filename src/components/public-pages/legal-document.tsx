@@ -11,7 +11,7 @@ import {
 	publicPageLinkClass,
 } from "./layout";
 
-export function formatLegalDate(locale: PublicPageProps["locale"]) {
+function formatLegalDate(locale: PublicPageProps["locale"]) {
 	return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
 		dateStyle: "long",
 		timeZone: "UTC",

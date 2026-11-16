@@ -20,12 +20,9 @@ import {
 	scoutAccess,
 } from "./scouting-input";
 
-export type ScoutingPage = { users: ExploreUser[]; hasNext: boolean };
+type ScoutingPage = { users: ExploreUser[]; hasNext: boolean };
 type Rows = Awaited<ReturnType<typeof feedList>>;
-export type ScoutingReader = (
-	tableId: string,
-	queries: string[],
-) => Promise<Rows>;
+type ScoutingReader = (tableId: string, queries: string[]) => Promise<Rows>;
 // Coordinates live in profile_locations, readable only with the server reader key.
 // Access is decided before any location is read.
 export async function scoutedPlayerIds(

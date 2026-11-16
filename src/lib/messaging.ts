@@ -14,13 +14,14 @@ import {
 	validateMessageSearch,
 	validateSendMessage,
 } from "./messaging-input";
-export const getMessageHistory = createServerFn({ method: "GET" })
+
+const getMessageHistory = createServerFn({ method: "GET" })
 	.validator(validateMessagePage)
 	.handler(({ data }) => readMessages(data));
-export const getConversations = createServerFn({ method: "GET" })
+const getConversations = createServerFn({ method: "GET" })
 	.validator(validateMessagePage)
 	.handler(({ data }) => readConversations(data));
-export const findMessagePeers = createServerFn({ method: "GET" })
+const findMessagePeers = createServerFn({ method: "GET" })
 	.validator(validateMessageSearch)
 	.handler(({ data }) => searchMessagePeers(data));
 export const sendMessage = createServerFn({ method: "POST" })

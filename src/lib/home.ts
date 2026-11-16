@@ -7,9 +7,7 @@ import { validate } from "./profile-input";
 
 const ViewSchema = z.strictObject({ id: FeedIdSchema });
 const PinSchema = z.strictObject({ id: z.nullable(FeedIdSchema) });
-export const getHome = createServerFn({ method: "GET" }).handler(() =>
-	readHome(),
-);
+const getHome = createServerFn({ method: "GET" }).handler(() => readHome());
 export const markViewed = createServerFn({ method: "POST" })
 	.validator((v: unknown) => validate(ViewSchema, v))
 	.handler(({ data }) => recordView(data));
@@ -30,9 +28,7 @@ export const homeOptions = (locale: string) =>
 		networkMode: "always",
 		refetchOnReconnect: false,
 	});
-export const getBadge = createServerFn({ method: "GET" }).handler(() =>
-	readBadge(),
-);
+const getBadge = createServerFn({ method: "GET" }).handler(() => readBadge());
 // Signed-in identity for the top bar; signed-out readers resolve to null.
 export const badgeOptions = queryOptions({
 	queryKey: ["home-badge"],

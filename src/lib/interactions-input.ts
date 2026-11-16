@@ -6,7 +6,7 @@ const cursor = z._default(
 	z.nullable(z.string().check(z.maxLength(1500))),
 	null,
 );
-export const InteractionTargetSchema = z.strictObject({ id });
+const InteractionTargetSchema = z.strictObject({ id });
 export const InteractionPairSchema = z.strictObject({
 	id,
 	kind: z.enum(["like", "favorite"]),

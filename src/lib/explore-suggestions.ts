@@ -1,4 +1,4 @@
-export type SuggestionSource<Row extends { $id: string }> = {
+type SuggestionSource<Row extends { $id: string }> = {
 	fetchBatch: (pivot: Row | undefined) => Promise<Row[]>;
 	keep: (rows: Row[]) => Promise<Row[]>;
 	batchSize: number;

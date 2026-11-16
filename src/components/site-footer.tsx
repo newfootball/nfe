@@ -180,7 +180,7 @@ export function SiteFooter({
 							</li>
 							<li>
 								<Link
-									to="/$locale/about"
+									to="/$locale/about-us"
 									params={{ locale }}
 									className={linkClass}
 								>

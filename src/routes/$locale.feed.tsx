@@ -1,25 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import {
-	FeedRouteError,
-	FeedRoutePending,
-	Posts,
-} from "../components/feed/posts";
-import { feedOptions } from "../lib/feed";
-import { feedMessages } from "../lib/feed-messages";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+
 export const Route = createFileRoute("/$locale/feed")({
-	loader: ({ context }) =>
-		context.queryClient.ensureInfiniteQueryData(feedOptions(context.locale)),
-	headers: () => ({ "Cache-Control": "private, no-store" }),
-	pendingComponent: FeedRoutePending,
-	errorComponent: FeedRouteError,
-	component: Page,
+	beforeLoad: ({ params }) => {
+		throw redirect({
+			to: "/$locale",
+			params: { locale: params.locale },
+			statusCode: 301,
+		});
+	},
 });
-function Page() {
-	const { locale } = Route.useRouteContext();
-	return (
-		<>
-			<h1 className="text-3xl font-bold">{feedMessages[locale].feed}</h1>
-			<Posts locale={locale} />
-		</>
-	);
-}

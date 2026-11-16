@@ -1,6 +1,6 @@
 import type { Locale } from "../../lib/messages";
 
-export const scoutStatusMessages = {
+const scoutStatusMessages = {
 	fr: {
 		pending: {
 			title: "Vérification en cours",

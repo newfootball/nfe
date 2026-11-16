@@ -3,8 +3,7 @@ import { randomBytes } from "node:crypto";
 // The router reads the per-request nonce from this header; the server always
 // overwrites it so a client can never choose the nonce.
 export const cspNonceHeader = "x-nfe-csp-nonce";
-export const umamiOrigin = "https://umami.msadawaheri.fr";
-const imageOrigins = ["https://images.unsplash.com"];
+const umamiOrigin = "https://umami.msadawaheri.fr";
 const formOrigins = ["https://accounts.google.com"];
 
 export type SecurityOptions = {
@@ -33,7 +32,7 @@ export function contentSecurityPolicy(
 		"default-src 'self'",
 		`script-src 'self' 'nonce-${nonce}' ${umamiOrigin}`,
 		"style-src 'self' 'unsafe-inline'",
-		`img-src 'self' data: blob: ${[...imageOrigins, media].join(" ")}`.trim(),
+		`img-src 'self' data: blob: ${media}`.trim(),
 		`media-src 'self' blob: ${media}`.trim(),
 		"font-src 'self'",
 		`connect-src 'self' ${umamiOrigin} ${media} ${reports}`

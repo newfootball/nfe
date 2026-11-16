@@ -9,7 +9,8 @@ import {
 import { publicReadConnection } from "./feed.server";
 import { glossaryTermIds } from "./legal";
 import { isIndexable, type LocaleAlternates } from "./seo";
-export function escapeXml(value: string) {
+
+function escapeXml(value: string) {
 	return value.replace(
 		/[<>&"']/g,
 		(char) =>
@@ -22,13 +23,13 @@ export function escapeXml(value: string) {
 			})[char] ?? char,
 	);
 }
-export type SitemapEntry = {
+type SitemapEntry = {
 	paths: string[];
 	alternates?: LocaleAlternates;
 	lastmod?: unknown;
 };
 /** One URL per locale, each listing the twin and the un-prefixed x-default. */
-export function localizedEntry(
+function localizedEntry(
 	path: string,
 	lastmod?: unknown,
 	alternates: LocaleAlternates = {

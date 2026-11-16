@@ -35,7 +35,7 @@ const EventSchema = z.strictObject({
 // Capped exponential backoff with jitter: failures 1..11 wait 2 s doubling up to
 // 5 min, so retries span about 23 min (at least 18 min) before FAILED.
 export const OUTBOX_ATTEMPTS = 12;
-export const OUTBOX_BASE_DELAY_MS = 2_000;
+const OUTBOX_BASE_DELAY_MS = 2_000;
 export const OUTBOX_MAX_DELAY_MS = 300_000;
 export function outboxRetryDelayMs(attempts: number, random = Math.random) {
 	const capped = Math.min(
@@ -50,7 +50,7 @@ class NotificationContention extends AppwriteException {
 	}
 }
 // Internal operator/test-runner callbacks only; no RPC or environment switch.
-export type NotificationDeliveryHooks = {
+type NotificationDeliveryHooks = {
 	afterClaim?: (row: Models.DefaultRow) => Promise<void>;
 	afterFence?: (row: Models.DefaultRow, transactionId: string) => Promise<void>;
 	beforeAck?: (row: Models.DefaultRow, transactionId: string) => Promise<void>;

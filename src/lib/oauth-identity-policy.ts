@@ -5,7 +5,7 @@ export const GOOGLE_PROVIDER = "google";
 export const googleIntents = ["signin", "signup", "link"] as const;
 export type GoogleIntent = (typeof googleIntents)[number];
 export type LinkedIdentity = { userId: string; subject: string };
-export type RefusalReason =
+type RefusalReason =
 	| "unknown"
 	| "mismatch"
 	| "session"
@@ -20,7 +20,7 @@ export class IdentityRefusal extends Error {
 		super("Identity unavailable");
 	}
 }
-export type CallbackDecision =
+type CallbackDecision =
 	| { action: "session"; userId: string }
 	| { action: "signup" }
 	| { action: "link"; userId: string }

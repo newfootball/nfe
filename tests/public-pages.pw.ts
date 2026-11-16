@@ -63,17 +63,18 @@ test("historical pages expose localized content and metadata without JavaScript"
 			expect(redirect.headers().location).toBe(`/${locale}/${legacy}`);
 		}
 		expect((await page.goto(`${baseURL}/de/about-us`))?.status()).toBe(404);
-		expect((await page.goto(`${baseURL}/splash`))?.status()).toBe(200);
-		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-			"href",
-			`${baseURL}/splash`,
-		);
-		await page.locator('a[href="/splash/continue"]').click();
-		expect(
-			(await context.cookies()).find((cookie) => cookie.name === "seen_splash")
-				?.value,
-		).toBe("true");
-		await expect(page).toHaveURL(new RegExp(`/${locale}$`));
+		for (const [legacy, target] of [
+			["about", "/about-us"],
+			["feed", ""],
+			["post/new", "/publish"],
+		]) {
+			const moved = await context.request.get(
+				`${baseURL}/${locale}/${legacy}`,
+				{ maxRedirects: 0 },
+			);
+			expect(moved.status()).toBe(301);
+			expect(moved.headers().location).toBe(`/${locale}${target}`);
+		}
 		await page.goto(`${baseURL}/${locale}/about-us`);
 		const signupResponse = page.waitForResponse(
 			(response) =>
@@ -103,29 +104,14 @@ test("historical pages expose localized content and metadata without JavaScript"
 	}
 });
 
-test("splash hydrates and continues automatically; robots deny indexing", async ({
-	page,
+test("legacy splash redirects permanently; robots deny indexing", async ({
 	request,
-	baseURL,
 }) => {
-	await page.context().addCookies([
-		{
-			name: "NEXT_LOCALE",
-			value: "fr",
-			url: baseURL ?? "http://127.0.0.1:3501",
-		},
-	]);
-	const errors: string[] = [];
-	page.on("pageerror", (error) => errors.push(error.message));
-	await page.goto("/splash");
-	// Observe the real 10-second timer, including hydration, on slower CI hosts.
-	await expect(page).toHaveURL(/\/fr$/, { timeout: 20_000 });
-	expect(
-		(await page.context().cookies()).some(
-			(cookie) => cookie.name === "seen_splash",
-		),
-	).toBe(true);
-	expect(errors).toEqual([]);
+	for (const path of ["/splash", "/splash/continue"]) {
+		const moved = await request.get(path, { maxRedirects: 0 });
+		expect(moved.status()).toBe(301);
+		expect(moved.headers().location).toBe("/");
+	}
 	const robots = await request.get("/robots.txt");
 	expect(await robots.text()).toBe("User-agent: *\nDisallow: /\n");
 });
@@ -251,12 +237,12 @@ test("legacy /private lands on the profile hub and header sign-in keeps the curr
 		expect(legacy.status()).toBeGreaterThanOrEqual(300);
 		expect(legacy.status()).toBeLessThan(400);
 		expect(legacy.headers().location).toBe(`/${locale}/profile`);
-		await page.goto(`${baseURL}/${locale}/about`);
+		await page.goto(`${baseURL}/${locale}/missing`);
 		await expect(
 			page.locator(`header a[href^="/${locale}/sign-in"]`),
 		).toHaveAttribute(
 			"href",
-			`/${locale}/sign-in?returnTo=%2F${locale}%2Fabout`,
+			`/${locale}/sign-in?returnTo=%2F${locale}%2Fmissing`,
 		);
 	}
 	await expect(page.locator('a[href$="/private"]')).toHaveCount(0);

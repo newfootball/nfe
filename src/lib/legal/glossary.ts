@@ -1,13 +1,13 @@
 import type { Localized } from "./types";
 
-export type GlossaryEntry = {
+type GlossaryEntry = {
 	id: string;
 	term: string;
 	definition: string;
 	href?: string;
 };
 
-export type Glossary = {
+type Glossary = {
 	title: string;
 	description: string;
 	intro: string;
@@ -419,7 +419,7 @@ export const glossary: Localized<Glossary> = {
 	},
 };
 
-export type GlossaryTerm = {
+type GlossaryTerm = {
 	entry: GlossaryEntry;
 	group: string;
 	related: readonly GlossaryEntry[];

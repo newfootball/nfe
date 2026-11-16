@@ -18,12 +18,8 @@ export const POST_STATUSES = [
 	"REJECTED",
 	"ARCHIVED",
 ] as const;
-export const ADMIN_LISTS = ["reports", "posts", "users"] as const;
-export const ADMIN_VIEWS = [
-	...ADMIN_LISTS,
-	"verifications",
-	"accounts",
-] as const;
+const ADMIN_LISTS = ["reports", "posts", "users"] as const;
+const ADMIN_VIEWS = [...ADMIN_LISTS, "verifications", "accounts"] as const;
 export const ReportSchema = z.strictObject({
 	postId: id,
 	reason: z.enum(SIGNAL_REASONS),

@@ -8,13 +8,14 @@ import {
 	type FeedRequest,
 	FeedRequestSchema,
 } from "./feed-input";
-export const getFeed = createServerFn({ method: "GET" })
+
+const getFeed = createServerFn({ method: "GET" })
 	.validator((v: unknown) => FeedRequestSchema.parse(v))
 	.handler(({ data }) => readFeed(data));
-export const getPost = createServerFn({ method: "GET" })
+const getPost = createServerFn({ method: "GET" })
 	.validator((v: unknown) => DetailRequestSchema.parse(v))
 	.handler(({ data }) => readPost(data.id));
-export const getExplore = createServerFn({ method: "GET" })
+const getExplore = createServerFn({ method: "GET" })
 	.validator((v: unknown) => ExploreRequestSchema.parse(v))
 	.handler(({ data }) => readExplore(data));
 export function feedOptions(locale: string, input: Partial<FeedRequest> = {}) {

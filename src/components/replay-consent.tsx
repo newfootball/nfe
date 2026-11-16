@@ -49,7 +49,7 @@ function loadRecorder() {
 	document.head.append(script);
 }
 
-export function openReplayConsent() {
+function openReplayConsent() {
 	window.dispatchEvent(new Event(OPEN_EVENT));
 }
 

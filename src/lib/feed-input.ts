@@ -30,8 +30,8 @@ const CursorSchema = z.strictObject({
 	time: z.nullable(z.iso.datetime({ precision: 3 })),
 	id: FeedIdSchema,
 });
-export type FeedCursor = z.infer<typeof CursorSchema>;
-export function filterIdentity(input: FeedRequest) {
+type FeedCursor = z.infer<typeof CursorSchema>;
+function filterIdentity(input: FeedRequest) {
 	return JSON.stringify([
 		"PUBLISHED",
 		input.authorId ?? null,
