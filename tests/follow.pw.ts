@@ -2,9 +2,12 @@ import { readFile } from "node:fs/promises";
 import { type APIResponse, expect, type Page, test } from "@playwright/test";
 import { Client, Permission, Query, Role, TablesDB } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
-import { endpoint, state } from "../scripts/follow-local";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 import type { FollowChange, FollowPage } from "../src/lib/follow-contract";
 import { expectSignedInAs } from "./signed-in";
+
+const { endpoint, state } = localStacks.follow;
 
 const databaseId = "follow-proof";
 if (process.env.START_APPWRITE_DATABASE !== databaseId)
@@ -21,7 +24,7 @@ function actor(index: number) {
 const a = actor(0),
 	b = actor(1),
 	admin = actor(2);
-const origin = "http://127.0.0.1:3570";
+const origin = suiteOrigin("follow");
 const base = () => new Client().setEndpoint(endpoint).setProject(c.project);
 const db = new TablesDB(base().setKey(c.proofKey));
 const secrets = [

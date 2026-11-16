@@ -10,8 +10,10 @@ import {
 	Users,
 } from "node-appwrite";
 import { stripMp4Metadata } from "../src/lib/media-metadata";
+import { localStacks } from "./local-stacks";
 import { bootstrap } from "./media-bootstrap";
-import { endpoint, state } from "./media-local";
+
+const { endpoint, state } = localStacks.media;
 
 export const databaseId = "media-proof";
 export async function removeFixtureRows(

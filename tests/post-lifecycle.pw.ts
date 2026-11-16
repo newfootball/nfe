@@ -14,8 +14,9 @@ import {
 } from "@playwright/test";
 import { Client, Permission, Query, Role, TablesDB } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 import { databaseId } from "../scripts/post-lifecycle-fixtures";
-import { endpoint, state } from "../scripts/post-lifecycle-local";
 import type { UploadAsset } from "../src/lib/media-contract";
 import { storage } from "../src/lib/media-storage.server";
 import type { LifecycleProgress } from "../src/lib/post-lifecycle-contract";
@@ -25,8 +26,10 @@ import {
 } from "../src/lib/post-lifecycle-db.server";
 import type { OwnPost, PostTextResult } from "../src/lib/post-text-contract";
 
+const { endpoint, state } = localStacks["post-lifecycle"];
+
 const root = dirname(fileURLToPath(import.meta.url)),
-	origin = "http://127.0.0.1:3556";
+	origin = suiteOrigin("post-lifecycle");
 const c = JSON.parse(await readFile(`${state}/credentials.json`, "utf8"));
 const fixture = JSON.parse(await readFile(`${state}/fixture.json`, "utf8"));
 const db = new TablesDB(

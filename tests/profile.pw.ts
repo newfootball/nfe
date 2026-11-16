@@ -16,13 +16,16 @@ import {
 	Users,
 } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
-import { endpoint, state } from "../scripts/profile-local";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 import { expectOnboarding } from "./signed-in";
+
+const { endpoint, state } = localStacks.profile;
 
 const databaseId = process.env.START_APPWRITE_DATABASE;
 if (!databaseId) throw new Error("Isolated profile database required");
 
-const origin = "http://127.0.0.1:3513";
+const origin = suiteOrigin("profile");
 const config = JSON.parse(
 	await readFile(`${state}/credentials.json`, "utf8"),
 ) as {

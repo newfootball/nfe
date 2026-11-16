@@ -4,9 +4,12 @@ import { expect, type Page, test } from "@playwright/test";
 import { Account, Client, Users } from "node-appwrite";
 import { createClient } from "redis";
 import { fromCrossJSON, toJSON } from "seroval";
-import { endpoint, state } from "../scripts/recovery-local";
+import { suiteOrigin, suitePort } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 
-const origin = "http://127.0.0.1:3522";
+const { endpoint, state } = localStacks.recovery;
+
+const origin = suiteOrigin("recovery");
 const config = JSON.parse(
 	await readFile(`${state}/credentials.json`, "utf8"),
 ) as {
@@ -206,7 +209,7 @@ test("production UI recovery absent/existing/OAuth-only, SMTP FR/EN, password ch
 	expect(Boolean(rpcUrl)).toBe(true);
 	for (const headers of [
 		{ Origin: "https://attacker.test" },
-		{ Origin: "http://localhost:3522" },
+		{ Origin: `http://localhost:${suitePort("recovery")}` },
 	]) {
 		const result = await request.post(rpcUrl, {
 			headers: {

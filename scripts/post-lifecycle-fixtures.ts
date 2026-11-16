@@ -10,8 +10,10 @@ import {
 	Users,
 } from "node-appwrite";
 import { stripMp4Metadata } from "../src/lib/media-metadata";
+import { localStacks } from "./local-stacks";
 import { bootstrap } from "./post-lifecycle-bootstrap";
-import { endpoint, state } from "./post-lifecycle-local";
+
+const { endpoint, state } = localStacks["post-lifecycle"];
 
 export const databaseId = "lifecycle-proof";
 export async function removeFixtureRows(

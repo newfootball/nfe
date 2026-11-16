@@ -2,9 +2,12 @@ import { chmod, readFile, writeFile } from "node:fs/promises";
 import { type APIResponse, expect, type Page, test } from "@playwright/test";
 import { Client, Query, Users } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
-import { endpoint, state } from "../scripts/auth-local";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 
-const origin = "http://127.0.0.1:3511";
+const { endpoint, state } = localStacks.auth;
+
+const origin = suiteOrigin("auth");
 const config = JSON.parse(
 	await readFile(`${state}/credentials.json`, "utf8"),
 ) as {

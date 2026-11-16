@@ -1,8 +1,10 @@
 import { chmod } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Client, TablesDB, Users } from "node-appwrite";
+import { localStacks } from "./local-stacks";
 import { bootstrap } from "./post-text-bootstrap";
-import { endpoint, state } from "./post-text-local";
+
+const { endpoint, state } = localStacks["post-text"];
 export const databaseId = "post-text-proof";
 export const timestamp = "2026-01-15T12:34:56.123Z";
 export async function fixtures() {

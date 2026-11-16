@@ -5,8 +5,9 @@ import { fileURLToPath } from "node:url";
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { Client, Permission, Query, Role, TablesDB } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
+import { suiteOrigin } from "../scripts/e2e-suites";
 import { databaseId } from "../scripts/feed-capabilities";
-import { endpoint, state } from "../scripts/feed-local";
+import { localStacks } from "../scripts/local-stacks";
 import type {
 	ExploreResult,
 	FeedPage,
@@ -15,8 +16,10 @@ import type {
 } from "../src/lib/feed-contract";
 import { expectSignedInAs } from "./signed-in";
 
+const { endpoint, state } = localStacks.feed;
+
 const testRoot = dirname(fileURLToPath(import.meta.url));
-const origin = "http://127.0.0.1:3554";
+const origin = suiteOrigin("feed");
 const config = JSON.parse(await readFile(`${state}/credentials.json`, "utf8"));
 const fixture = JSON.parse(await readFile(`${state}/fixture.json`, "utf8")) as {
 	actors: { id: string; secret: string; password: string; type: string }[];

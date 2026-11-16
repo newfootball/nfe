@@ -1,15 +1,18 @@
 import { chmod, mkdir } from "node:fs/promises";
-import { endpoint, state } from "./profile-local";
+import { suiteOrigin, suitePort } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
 import {
 	profileDatabase,
 	provisionProfiles,
 	verifyProfileSchemaRerun,
 } from "./profile-provision";
 
+const { endpoint, state } = localStacks.profile;
+
 const credentials = await provisionProfiles();
 const env = {
 	...process.env,
-	START_APP_ORIGIN: "http://127.0.0.1:3513",
+	START_APP_ORIGIN: suiteOrigin("profile"),
 	START_APPWRITE_ENDPOINT: endpoint,
 	START_APPWRITE_PROJECT: credentials.project,
 	START_APPWRITE_SESSION_KEY: credentials.sessionKey,
@@ -17,7 +20,7 @@ const env = {
 	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: credentials.accountKey,
 	START_APPWRITE_DATABASE: profileDatabase,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
-	PORT: "3513",
+	PORT: String(suitePort("profile")),
 	NODE_ENV: "production",
 };
 const log = `${state}/server.log`;
@@ -40,15 +43,7 @@ try {
 		await Bun.sleep(250);
 	}
 	const test = Bun.spawn(
-		[
-			"bun",
-			"x",
-			"--no-install",
-			"playwright",
-			"test",
-			"--config",
-			"playwright.profile.config.ts",
-		],
+		["bun", "x", "--no-install", "playwright", "test", "--project", "profile"],
 		{ cwd: `${import.meta.dir}/..`, env, stdout: "pipe", stderr: "pipe" },
 	);
 	const [out, err, code] = await Promise.all([

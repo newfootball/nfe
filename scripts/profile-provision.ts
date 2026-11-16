@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { Client, Query, TablesDB } from "node-appwrite";
+import { localStacks } from "./local-stacks";
 import { bootstrap } from "./profile-bootstrap";
-import { endpoint } from "./profile-local";
+
+const { endpoint } = localStacks.profile;
 // Optional tooling has its own dependency installation and TypeScript checks.
 // Keep it outside Start's compilation graph, and load only for the synthetic proof.
 export async function loadSchemaProvisioners() {

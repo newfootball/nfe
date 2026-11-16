@@ -8,13 +8,16 @@ import {
 } from "@playwright/test";
 import { Client, Query, TablesDB } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
-import { endpoint, state } from "../scripts/media-local";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 import type { MediaResult, UploadAsset } from "../src/lib/media-contract";
 import { MEDIA_PART_BYTES } from "../src/lib/media-contract";
 import { claim, fencedPatch } from "../src/lib/media-db.server";
 import { storage } from "../src/lib/media-storage.server";
 
-const origin = "http://127.0.0.1:3555",
+const { endpoint, state } = localStacks.media;
+
+const origin = suiteOrigin("media"),
 	databaseId = "media-proof";
 const config = await Bun.file(`${state}/credentials.json`).json();
 const fixture = await Bun.file(`${state}/fixture.json`).json();

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { chmod } from "node:fs/promises";
-import { endpoint, state } from "./follow-local";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.follow;
 
 export async function bootstrap() {
 	if (

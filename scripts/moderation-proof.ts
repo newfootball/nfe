@@ -1,13 +1,16 @@
 import { chmod, mkdir } from "node:fs/promises";
+import { suiteOrigin, suitePort } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
 import { databaseId, fixtures } from "./moderation-fixtures";
-import { endpoint, state } from "./moderation-local";
 import { proofProxy } from "./moderation-proxy";
+
+const { endpoint, state } = localStacks.moderation;
 
 const { c, fixture } = await fixtures();
 const proxy = proofProxy(endpoint, c.writerKey);
 const env = {
 	...process.env,
-	START_APP_ORIGIN: "http://127.0.0.1:3574",
+	START_APP_ORIGIN: suiteOrigin("moderation"),
 	START_APPWRITE_ENDPOINT: proxy.endpoint,
 	NFE_MODERATION_PROXY_CONTROL: proxy.control,
 	NFE_MODERATION_PROXY_TOKEN: proxy.token,
@@ -29,7 +32,7 @@ const env = {
 	B2_REGION: "us-west-004",
 	B2_ENDPOINT: "https://s3.us-west-004.backblazeb2.com",
 	START_MEDIA_PREFIX: "moderation-proof/",
-	PORT: "3574",
+	PORT: String(suitePort("moderation")),
 	NODE_ENV: "production",
 };
 const secrets = [
@@ -77,8 +80,8 @@ try {
 			"--no-install",
 			"playwright",
 			"test",
-			"--config",
-			"playwright.moderation.config.ts",
+			"--project",
+			"moderation",
 		],
 		{ cwd: `${import.meta.dir}/..`, env, stdout: "pipe", stderr: "pipe" },
 	);

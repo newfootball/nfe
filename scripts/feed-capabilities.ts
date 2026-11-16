@@ -3,7 +3,9 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Client, Query, TablesDB } from "node-appwrite";
 import { bootstrap } from "./feed-bootstrap";
-import { endpoint } from "./feed-local";
+import { localStacks } from "./local-stacks";
+
+const { endpoint } = localStacks.feed;
 
 export const databaseId = "feed-proof";
 export async function setup() {

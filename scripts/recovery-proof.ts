@@ -1,8 +1,11 @@
 import { chmod, mkdir } from "node:fs/promises";
 import { Client, Users } from "node-appwrite";
 import { createClient } from "redis";
+import { suiteOrigin, suitePort } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
 import { bootstrapRecovery } from "./recovery-bootstrap";
-import { endpoint, state } from "./recovery-local";
+
+const { endpoint, state } = localStacks.recovery;
 
 const credentials = await bootstrapRecovery();
 const fixtures = new Users(
@@ -13,8 +16,13 @@ const fixtures = new Users(
 );
 for (const user of (await fixtures.list()).users)
 	await fixtures.delete({ userId: user.$id });
-await fetch("http://127.0.0.1:18052/api/v1/messages", { method: "DELETE" });
-const isolatedRedis = createClient({ url: "redis://127.0.0.1:19652" });
+await fetch(
+	`http://127.0.0.1:${localStacks.recovery.mailUiPort}/api/v1/messages`,
+	{ method: "DELETE" },
+);
+const isolatedRedis = createClient({
+	url: `redis://127.0.0.1:${localStacks.recovery.authStatePort}`,
+});
 await isolatedRedis.connect();
 try {
 	const keys = await isolatedRedis.keys("nfe:auth52:*");
@@ -24,12 +32,12 @@ try {
 }
 const env = {
 	...process.env,
-	START_APP_ORIGIN: "http://127.0.0.1:3522",
+	START_APP_ORIGIN: suiteOrigin("recovery"),
 	START_APPWRITE_ENDPOINT: endpoint,
 	START_APPWRITE_PROJECT: credentials.project,
 	START_APPWRITE_SESSION_KEY: credentials.sessionKey,
 	START_OAUTH_BROKER_KEY: credentials.brokerKey,
-	START_OAUTH_REDIS_URL: "redis://127.0.0.1:19652",
+	START_OAUTH_REDIS_URL: `redis://127.0.0.1:${localStacks.recovery.authStatePort}`,
 	// This stack has no database: the proof covers the start and refused
 	// callbacks only, which never reach the identity tables.
 	START_APPWRITE_DATABASE: "recovery-proof-unused",
@@ -41,7 +49,7 @@ const env = {
 	START_GOOGLE_CLIENT_SECRET: "synthetic-never-exchanged-secret",
 	START_RECOVERY_INVALIDATION_CONFIRMED: "2.6.2",
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
-	PORT: "3522",
+	PORT: String(suitePort("recovery")),
 	NODE_ENV: "production",
 };
 const log = `${state}/server.log`;
@@ -73,15 +81,7 @@ try {
 		await Bun.sleep(250);
 	}
 	const run = Bun.spawn(
-		[
-			"bun",
-			"x",
-			"--no-install",
-			"playwright",
-			"test",
-			"--config",
-			"playwright.recovery.config.ts",
-		],
+		["bun", "x", "--no-install", "playwright", "test", "--project", "recovery"],
 		{ cwd: `${import.meta.dir}/..`, env, stdout: "pipe", stderr: "pipe" },
 	);
 	const [out, err, code] = await Promise.all([

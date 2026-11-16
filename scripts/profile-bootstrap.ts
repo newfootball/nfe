@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { chmod } from "node:fs/promises";
-import { endpoint, state } from "./profile-local";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.profile;
 
 export async function bootstrap() {
 	if (

@@ -11,12 +11,15 @@ import {
 	Users,
 } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
-import { endpoint, state } from "../scripts/moderation-local";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 import type { AdminPage, ReportDTO } from "../src/lib/moderation-contract";
+
+const { endpoint, state } = localStacks.moderation;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const databaseId = "moderation-proof",
-	origin = "http://127.0.0.1:3574",
+	origin = suiteOrigin("moderation"),
 	postId = "social-public";
 if (process.env.START_APPWRITE_DATABASE !== databaseId)
 	throw new Error("Dedicated synthetic moderation database required");
