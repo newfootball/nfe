@@ -45,6 +45,8 @@ export function readScouting(input: ScoutingRequest) {
 		];
 		if (input.position)
 			queries.push(Query.contains("position", [input.position]));
+		if (input.level) queries.push(Query.equal("level", input.level));
+		if (input.open) queries.push(Query.equal("isOpen", true));
 		const rows = await feedList(c, c.publicDB, "profiles", queries);
 		const page = rows.slice(0, SCOUTING_PAGE_SIZE);
 		const active = await Promise.all(page.map((r) => isAccountActive(r.$id)));

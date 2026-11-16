@@ -10,8 +10,8 @@ import { Button } from "../components/ui/button";
 import { type Place, PlaceIdSchema, SCOUTING_RADII } from "../lib/geo-contract";
 import { geoMessages } from "../lib/geo-messages";
 import { getOwnProfile } from "../lib/profile";
-import { POSITIONS } from "../lib/profile-contract";
-import { positionMessages } from "../lib/profile-messages";
+import { LEVELS, POSITIONS } from "../lib/profile-contract";
+import { positionMessages, profileMessages } from "../lib/profile-messages";
 import { scoutingOptions } from "../lib/scouting";
 import {
 	canScout,
@@ -30,6 +30,8 @@ const ScoutingSearchSchema = z.object({
 		.optional()
 		.catch(undefined),
 	position: z.enum(POSITIONS).optional().catch(undefined),
+	level: z.enum(LEVELS).optional().catch(undefined),
+	open: z.boolean().optional().catch(undefined),
 	page: z.coerce.number().int().min(1).max(50).optional().catch(undefined),
 });
 type ScoutingSearch = z.infer<typeof ScoutingSearchSchema>;
@@ -51,6 +53,8 @@ function request(search: ScoutingSearch, place: Place): ScoutingRequest {
 		lat: place.lat,
 		radius: search.radius ?? 50,
 		position: search.position,
+		level: search.level,
+		open: search.open ? true : undefined,
 		page: search.page ?? 1,
 	};
 }
@@ -91,6 +95,8 @@ const text = {
 		forbidden: "Réservé aux recruteurs et aux clubs.",
 		position: "Poste",
 		anyPosition: "Tous les postes",
+		anyLevel: "Tous les niveaux",
+		openOnly: "Ouverts aux opportunités uniquement",
 		pickCity: "Choisissez une ville pour lancer la recherche.",
 		empty: "Aucun joueur dans cette zone.",
 		error: "Recherche indisponible.",
@@ -103,6 +109,8 @@ const text = {
 		forbidden: "Reserved to recruiters and clubs.",
 		position: "Position",
 		anyPosition: "All positions",
+		anyLevel: "All levels",
+		openOnly: "Open to opportunities only",
 		pickCity: "Pick a city to start searching.",
 		empty: "No player in this area.",
 		error: "Search unavailable.",
@@ -119,7 +127,8 @@ function Page() {
 	const search = Route.useSearch(),
 		navigate = Route.useNavigate();
 	const t = text[locale],
-		g = geoMessages[locale];
+		g = geoMessages[locale],
+		pm = profileMessages[locale];
 	const [cleared, setCleared] = useState(false);
 	const place = center(search, own);
 	const input = place && !cleared ? request(search, place) : null;
@@ -197,6 +206,36 @@ function Page() {
 								</option>
 							))}
 						</select>
+					</label>
+					<label className="block text-[12px] text-muted-foreground">
+						{pm.level}
+						<select
+							className={`${control} mt-1 text-foreground`}
+							value={search.level ?? ""}
+							onChange={(e) =>
+								go({
+									level: (e.target.value || undefined) as
+										| ScoutingSearch["level"]
+										| undefined,
+								})
+							}
+						>
+							<option value="">{t.anyLevel}</option>
+							{LEVELS.map((l) => (
+								<option key={l} value={l}>
+									{pm.levels[l]}
+								</option>
+							))}
+						</select>
+					</label>
+					<label className="flex items-end gap-2 pb-2.5 text-[13px]">
+						<input
+							type="checkbox"
+							className="size-4 accent-primary"
+							checked={search.open === true}
+							onChange={(e) => go({ open: e.target.checked || undefined })}
+						/>
+						{t.openOnly}
 					</label>
 				</div>
 			</header>

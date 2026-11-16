@@ -34,6 +34,10 @@ export async function fixtures() {
 		db,
 		databaseId,
 	);
+	await (await import(`${directory}/scout-v1.mts`)).provisionScoutV1(
+		db,
+		databaseId,
+	);
 	const file = `${state}/fixture.json`;
 	if (await Bun.file(file).exists()) {
 		const fixture = (await Bun.file(file).json()) as {

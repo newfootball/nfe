@@ -20,6 +20,23 @@ export const POSITIONS = [
 	"CENTRE_FORWARD",
 	"STRIKER",
 ] as const;
+export const LEVELS = [
+	"PRO",
+	"NATIONAL",
+	"REGIONAL",
+	"DISTRICT",
+	"LEISURE",
+] as const;
+export type Level = (typeof LEVELS)[number];
+export const LEVEL_TYPES = ["PLAYER", "COACH", "CLUB"] as const;
+export function hasLevel(userType: unknown) {
+	return (LEVEL_TYPES as readonly unknown[]).includes(userType);
+}
+function level(value: unknown): Level | null {
+	return (LEVELS as readonly unknown[]).includes(value)
+		? (value as Level)
+		: null;
+}
 export function publicProfile(row: Record<string, unknown>) {
 	return {
 		id: String(row.$id),
@@ -30,6 +47,8 @@ export function publicProfile(row: Record<string, unknown>) {
 		foot: row.foot as string[],
 		localisation: row.localisation as string | null,
 		userType: String(row.userType),
+		level: level(row.level),
+		isOpen: row.isOpen === true,
 		isOnboarded: row.isOnboarded === true,
 		createdAt: String(row.createdAt),
 		updatedAt: row.updatedAt as string | null,

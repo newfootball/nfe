@@ -19,7 +19,7 @@ import {
 	privateResponse,
 } from "./auth-context.server";
 import type { Place } from "./geo-contract";
-import { publicProfile } from "./profile-contract";
+import { hasLevel, publicProfile } from "./profile-contract";
 import type {
 	Onboarding,
 	ProfileEdit,
@@ -235,6 +235,9 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 			userType: data.userType,
 			isOnboarded: true,
 			updatedAt: new Date().toISOString(),
+			...(data.userType === "COACH" || data.userType === "RECRUITER"
+				? await clubLink(data.clubName)
+				: {}),
 			position: data.userType === "PLAYER" ? data.position : [],
 			foot:
 				data.userType === "PLAYER"
@@ -246,7 +249,7 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 		const details: Record<string, unknown> = {};
 		if ("birthDate" in data)
 			details.birthday = `${data.birthDate}T00:00:00.000Z`;
-		if ("clubName" in data) details.fullName = data.clubName;
+		if (data.userType === "CLUB") details.fullName = data.clubName;
 		if ("license" in data) details.license = data.license || null;
 		if (data.userType === "CLUB") {
 			details.clubSize = data.clubSize;
@@ -321,9 +324,10 @@ export function editProfile(input: Validated<ProfileEdit>) {
 		if (!p?.isOnboarded || !d) throw new AuthFailure("forbidden");
 		const v = input.data;
 		if (
-			p.userType !== "CLUB"
+			(p.userType !== "CLUB"
 				? v.clubSize !== null || v.clubPosition !== null
-				: !!v.club
+				: !!v.club) ||
+			(!hasLevel(p.userType) && (!!v.level || v.isOpen === true))
 		)
 			throw new AuthFailure("invalid");
 		await writePair(
@@ -358,6 +362,8 @@ async function identityPatch(v: ProfileEdit) {
 	return {
 		...(v.jerseyNumber === undefined ? {} : { jerseyNumber: v.jerseyNumber }),
 		...(v.club === undefined ? {} : await clubLink(v.club)),
+		...(v.level === undefined ? {} : { level: v.level }),
+		...(v.isOpen === undefined ? {} : { isOpen: v.isOpen }),
 	};
 }
 // A typed club name links to the matching onboarded CLUB profile when exactly one exists.

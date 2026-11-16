@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { canonicalImage } from "../../lib/media-contract";
 import { mediaMessages } from "../../lib/media-messages";
 import type { Locale } from "../../lib/messages";
-import type { PublicProfile } from "../../lib/profile-contract";
+import { hasLevel, type PublicProfile } from "../../lib/profile-contract";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
 import { FollowControls } from "../follow/follow-controls";
 import { Icon, type IconName } from "../home/icon";
@@ -46,6 +46,12 @@ export function ProfileView({
 	const t = profileMessages[locale];
 	const role = t.types[profile.userType as keyof typeof t.types];
 	const joined = since(profile.createdAt, locale);
+	const open =
+		profile.isOpen && hasLevel(profile.userType)
+			? profile.userType === "CLUB"
+				? t.recruiting
+				: t.open
+			: null;
 	const facts = (
 		[
 			{
@@ -65,6 +71,11 @@ export function ProfileView({
 					.map((v) => t.feet[v as keyof typeof t.feet])
 					.join(" / "),
 			},
+			{
+				icon: "info",
+				label: t.level,
+				value: profile.level ? t.levels[profile.level] : "",
+			},
 			{ icon: "location", label: t.city, value: profile.localisation ?? "" },
 		] satisfies { icon: IconName; label: string; value: string }[]
 	).filter((fact) => fact.value);
@@ -82,11 +93,22 @@ export function ProfileView({
 					/>
 				</div>
 				<div className="relative min-w-0">
-					{role && (
-						<p className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-primary text-primary-foreground font-label font-semibold tracking-[0.16em] uppercase text-[11px]">
-							{role}
-						</p>
-					)}
+					<div className="flex flex-wrap items-center gap-2">
+						{role && (
+							<p className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-primary text-primary-foreground font-label font-semibold tracking-[0.16em] uppercase text-[11px]">
+								{role}
+							</p>
+						)}
+						{open && (
+							<p className="inline-flex items-center gap-1.5 px-2 py-0.5 border border-primary text-primary font-label font-semibold tracking-[0.16em] uppercase text-[11px]">
+								<span
+									aria-hidden="true"
+									className="size-1.5 rounded-full bg-primary"
+								/>
+								{open}
+							</p>
+						)}
+					</div>
 					<h1
 						className="mt-2 font-display font-normal leading-[0.95] uppercase text-[32px] break-words sm:text-[46px]"
 						data-testid="profile-name"
@@ -134,7 +156,7 @@ export function ProfileView({
 				</p>
 			)}
 			{facts.length > 0 && (
-				<dl className="grid border-y border-hair divide-y divide-hair sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
+				<dl className="grid border-y border-hair divide-y divide-hair sm:grid-flow-col sm:auto-cols-fr sm:divide-y-0 sm:divide-x">
 					{facts.map((fact) => (
 						<div
 							key={fact.label}

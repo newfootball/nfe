@@ -18,6 +18,7 @@ export async function fixtureSetup() {
 	await provisionProfileV2(db, databaseId);
 	await (await import(`${dir}/home-v1.mts`)).provisionHomeV1(db, databaseId);
 	await (await import(`${dir}/geo-v1.mts`)).provisionGeoV1(db, databaseId);
+	await (await import(`${dir}/scout-v1.mts`)).provisionScoutV1(db, databaseId);
 	await (await import(`${dir}/media-v3.mts`)).provisionMediaV3(db, databaseId);
 	await (await import(`${dir}/messaging.mts`)).provisionMessaging(
 		db,

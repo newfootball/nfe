@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { detectLocale } from "../src/lib/locale-policy";
-import { POSITIONS, publicProfile } from "../src/lib/profile-contract";
+import {
+	LEVELS,
+	POSITIONS,
+	type PublicProfile,
+	publicProfile,
+} from "../src/lib/profile-contract";
 import {
 	EditProfileSchema,
 	OnboardingSchema,
@@ -117,6 +122,14 @@ describe("strict onboarding contract", () => {
 		expect(
 			EditProfileSchema.safeParse({ ...valid, foot: ["LEFT", "LEFT"] }).success,
 		).toBe(false);
+		for (const level of [...LEVELS, null])
+			expect(
+				EditProfileSchema.safeParse({ ...valid, level, isOpen: true }).success,
+			).toBe(true);
+		for (const patch of [{ level: "WORLD" }, { isOpen: "yes" }])
+			expect(EditProfileSchema.safeParse({ ...valid, ...patch }).success).toBe(
+				false,
+			);
 	});
 	test("public allowlist exactly matches v1; club v2 stays private", () => {
 		const row = {
@@ -131,7 +144,7 @@ describe("strict onboarding contract", () => {
 			clubSize: 20,
 			clubPosition: "secret",
 		};
-		expect(publicProfile(row)).toEqual(schemaDTO(row));
+		expect(publicProfile(row)).toEqual(schemaDTO(row) as PublicProfile);
 		expect(Object.keys(publicProfile(row))).toEqual([
 			"id",
 			"name",
@@ -141,6 +154,8 @@ describe("strict onboarding contract", () => {
 			"foot",
 			"localisation",
 			"userType",
+			"level",
+			"isOpen",
 			"isOnboarded",
 			"createdAt",
 			"updatedAt",
