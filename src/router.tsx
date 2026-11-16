@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+import { RouteError, RoutePending } from "./components/route-states";
 import { readCspNonce } from "./lib/csp-nonce";
 import { routeTree } from "./routeTree.gen";
 
@@ -15,6 +16,8 @@ export function getRouter() {
 		defaultPreloadStaleTime: 0,
 		scrollRestoration: true,
 		ssr: { nonce: readCspNonce() },
+		defaultErrorComponent: RouteError,
+		defaultPendingComponent: RoutePending,
 	});
 	setupRouterSsrQueryIntegration({ router, queryClient });
 	return router;

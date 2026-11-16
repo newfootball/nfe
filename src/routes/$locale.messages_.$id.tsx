@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { MessageThread } from "../components/messaging/messaging";
+import { RouteNotFound } from "../components/route-states";
 import { getSession } from "../lib/auth";
 import { MessagingIdSchema } from "../lib/messaging-input";
 export const Route = createFileRoute("/$locale/messages_/$id")({
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/$locale/messages_/$id")({
 	},
 	staleTime: 0,
 	gcTime: 0,
+	notFoundComponent: RouteNotFound,
 	component: Page,
 });
 function Page() {

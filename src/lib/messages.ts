@@ -8,8 +8,12 @@ export const messages = {
 		aboutText: "Retrouvez bientôt la communauté Next Football Experience.",
 		theme: "Changer le thème",
 		missing: "Page introuvable",
+		missingText: "Cette page n'existe pas ou n'est plus disponible.",
 		error: "Une erreur est survenue",
+		errorText: "Le contenu n'a pas pu être chargé. Réessayez dans un instant.",
 		retry: "Réessayer",
+		backHome: "Retour à l'accueil",
+		loading: "Chargement…",
 	},
 	en: {
 		home: "Home",
@@ -20,8 +24,12 @@ export const messages = {
 		aboutText: "The Next Football Experience community is coming soon.",
 		theme: "Change theme",
 		missing: "Page not found",
+		missingText: "This page does not exist or is no longer available.",
 		error: "Something went wrong",
+		errorText: "The content could not be loaded. Try again in a moment.",
 		retry: "Try again",
+		backHome: "Back to home",
+		loading: "Loading…",
 	},
 };
 export type Locale = keyof typeof messages;

@@ -6,6 +6,7 @@ import {
 	PostCard,
 } from "../components/feed/posts";
 import { ReportForm } from "../components/moderation/report-form";
+import { RouteNotFound } from "../components/route-states";
 import { postOptions } from "../lib/feed";
 import { getPublicPageContext } from "../lib/public-pages";
 import { publicHead } from "../lib/seo";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/$locale/post/$id")({
 	headers: () => ({ "Cache-Control": "private, no-store" }),
 	pendingComponent: FeedRoutePending,
 	errorComponent: FeedRouteError,
+	notFoundComponent: RouteNotFound,
 	component: Page,
 });
 function Page() {

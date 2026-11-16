@@ -2,7 +2,6 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
 	createRootRouteWithContext,
 	HeadContent,
-	Link,
 	Outlet,
 	Scripts,
 	useRouter,
@@ -13,8 +12,7 @@ import { ClientDiagnostics } from "../components/client-diagnostics";
 import { PageContainer } from "../components/page-container";
 import { PlatformRegistration } from "../components/platform-registration";
 import { ReplayConsent } from "../components/replay-consent";
-import { Button } from "../components/ui/button";
-import { messages } from "../lib/messages";
+import { RouteError, RouteNotFound } from "../components/route-states";
 import { PlatformTheme, themeBootstrap } from "../lib/platform-theme";
 import styles from "../styles.css?url";
 
@@ -48,21 +46,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 		}),
 		component: Outlet,
 		shellComponent: Document,
-		notFoundComponent: NotFound,
-		errorComponent: RouteError,
+		notFoundComponent: RootNotFound,
+		errorComponent: RootError,
 	},
 );
-function RouteError() {
-	const router = useRouter();
+function RootError() {
 	return (
-		<main className="p-8">
-			<h1>
-				{messages.fr.error} / {messages.en.error}
-			</h1>
-			<Button onClick={() => router.invalidate()}>
-				{messages.fr.retry} / {messages.en.retry}
-			</Button>
-		</main>
+		<PageContainer as="main" className="py-8">
+			<RouteError />
+		</PageContainer>
 	);
 }
 function Document({ children }: { children: ReactNode }) {
@@ -107,15 +99,10 @@ function Document({ children }: { children: ReactNode }) {
 		</html>
 	);
 }
-function NotFound() {
+function RootNotFound() {
 	return (
 		<PageContainer as="main" className="py-8">
-			<h1>
-				{messages.fr.missing} / {messages.en.missing}
-			</h1>
-			<Link to="/$locale" params={{ locale: "fr" }}>
-				{messages.fr.home}
-			</Link>
+			<RouteNotFound />
 		</PageContainer>
 	);
 }

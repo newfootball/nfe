@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Posts } from "../components/feed/posts";
 import { Icon } from "../components/home/icon";
 import { ProfileView } from "../components/profile/profile-view";
+import { RouteNotFound } from "../components/route-states";
 import { feedOptions } from "../lib/feed";
 import { getPublicProfile } from "../lib/profile";
 import { profileMessages } from "../lib/profile-messages";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/$locale/user/$id")({
 				)
 			: {},
 	staleTime: 0,
+	notFoundComponent: RouteNotFound,
 	component: Page,
 });
 function Page() {
