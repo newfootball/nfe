@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+	iphoneMp4,
+	PHONE_LOCATION,
+	phoneWebp,
+} from "../../../tests/phone-media-fixtures";
+import {
 	type AllocateAsset,
 	MEDIA_PART_BYTES,
 	type UploadAsset,
@@ -309,5 +314,49 @@ describe("client media transfers", () => {
 		} finally {
 			globalThis.XMLHttpRequest = Original;
 		}
+	});
+	test("phone media uploads without location metadata and is accepted", async () => {
+		for (const [file, kind] of [
+			[iphoneMp4(), "video"],
+			[phoneWebp(), "avatar"],
+		] as const) {
+			const f = fixture(file),
+				sent: Blob[] = [];
+			const transfer = new MediaTransfer(
+				file,
+				kind,
+				f.api,
+				() => {},
+				async (_url, blob) => {
+					sent.push(blob);
+				},
+			);
+			expect(await transfer.start()).toBe(f.asset.id);
+			const uploaded = new Blob(sent);
+			const body = new TextDecoder("latin1").decode(
+				await uploaded.arrayBuffer(),
+			);
+			expect(body).not.toContain(PHONE_LOCATION);
+			expect(body).not.toContain("48.8566");
+			expect(f.allocations[0]?.byteSize).toBe(uploaded.size);
+			expect(f.allocations[0]?.sha256).toBe(await fingerprint(uploaded));
+			expect(f.finalized).toBe(1);
+		}
+	});
+	test("a file whose metadata cannot be removed fails with a dedicated error", async () => {
+		const f = fixture(
+			new File([new Uint8Array(16)], "broken.mp4", { type: "video/mp4" }),
+		);
+		const states: TransferSnapshot[] = [];
+		const transfer = new MediaTransfer(
+			f.file,
+			"video",
+			f.api,
+			(state) => states.push(state),
+			async () => {},
+		);
+		expect(await transfer.start()).toBeUndefined();
+		expect(states.at(-1)?.error).toBe("metadata");
+		expect(f.allocations).toHaveLength(0);
 	});
 });

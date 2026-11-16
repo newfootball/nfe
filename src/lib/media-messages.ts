@@ -61,6 +61,8 @@ export const mediaMessages = {
 			busy: "La vérification d’un autre de vos fichiers est en cours ou le serveur est occupé. Réessayez dans quelques secondes.",
 			limit:
 				"Vous avez atteint la limite d’envois. Réessayez plus tard ou finalisez vos envois en cours.",
+			metadata:
+				"Impossible de retirer la localisation et les métadonnées de ce fichier. Exportez-le à nouveau depuis votre galerie, puis réessayez.",
 		},
 	},
 	en: {
@@ -124,6 +126,8 @@ export const mediaMessages = {
 			busy: "Another of your files is being checked or the server is busy. Try again in a few seconds.",
 			limit:
 				"You have reached the upload limit. Try again later or finish your pending uploads.",
+			metadata:
+				"We could not remove the location and metadata from this file. Export it again from your gallery, then retry.",
 		},
 	},
 };

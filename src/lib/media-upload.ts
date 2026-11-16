@@ -7,7 +7,7 @@ import {
 	type PartRequest,
 	type UploadAsset,
 } from "./media-contract";
-import { stripMp4Metadata } from "./media-metadata";
+import { stripMp4Metadata, stripWebpMetadata } from "./media-metadata";
 
 export type TransferApi = {
 	allocateAsset: (input: {
@@ -147,7 +147,7 @@ export class MediaTransfer {
 	private emit(phase: TransferPhase, bytes = 0) {
 		this.update({
 			phase,
-			progress: Math.round((bytes / this.file.size) * 100),
+			progress: Math.round((bytes / this.bytes) * 100),
 			assetId: this.asset?.id,
 		});
 	}
@@ -169,7 +169,7 @@ export class MediaTransfer {
 						data: {
 							requestId: this.requestId,
 							kind: this.kind,
-							byteSize: this.file.size,
+							byteSize: this.bytes,
 							sha256: this.sha256,
 							mimetype: this.kind === "video" ? "video/mp4" : "image/webp",
 						},
@@ -179,7 +179,7 @@ export class MediaTransfer {
 		const asset = this.asset;
 		if (
 			asset.sha256 !== this.sha256 ||
-			asset.byteSize !== this.file.size ||
+			asset.byteSize !== this.bytes ||
 			asset.kind !== this.kind ||
 			asset.partBytes !== MEDIA_PART_BYTES
 		)
@@ -189,20 +189,24 @@ export class MediaTransfer {
 			throw new MediaUploadError("conflict");
 		return asset;
 	}
-	// Location and other user metadata never leave the device; images are canvas re-encoded.
+	// Location and other user metadata never leave the device.
 	private async prepare(): Promise<Blob> {
-		if (this.kind !== "video") return this.file;
 		try {
-			return await stripMp4Metadata(this.file);
+			return this.kind === "video"
+				? await stripMp4Metadata(this.file)
+				: await stripWebpMetadata(this.file);
 		} catch {
-			throw new MediaUploadError("invalid");
+			throw new MediaUploadError("metadata");
 		}
+	}
+	private get bytes() {
+		return (this.source ?? this.file).size;
 	}
 	private async uploadParts(asset: UploadAsset, signal: AbortSignal) {
 		let completed = uploadedBytes(asset);
 		for (
 			let offset = 0, partNumber = 1;
-			offset < this.file.size;
+			offset < this.bytes;
 			offset += MEDIA_PART_BYTES, partNumber++
 		) {
 			signal.throwIfAborted();
@@ -244,20 +248,20 @@ export class MediaTransfer {
 				else if (asset.state !== "FINALIZING")
 					throw new MediaUploadError("unavailable");
 				signal.throwIfAborted();
-				this.emit("validating", this.file.size);
+				this.emit("validating", this.bytes);
 				this.asset = unwrapMedia(
 					await this.api.finalizeAsset({ data: { assetId: asset.id } }),
 				);
 				signal.throwIfAborted();
 				this.assertReady(this.asset);
 			}
-			this.emit("ready", this.file.size);
+			this.emit("ready", this.bytes);
 			return asset.id;
 		} catch (error) {
 			this.update({
 				phase: signal.aborted ? "paused" : "error",
 				progress: this.asset
-					? Math.round((uploadedBytes(this.asset) / this.file.size) * 100)
+					? Math.round((uploadedBytes(this.asset) / this.bytes) * 100)
 					: 0,
 				assetId: this.asset?.id,
 				error:

@@ -11,6 +11,7 @@ import {
 	MediaMetadataError,
 	mp4MetadataBoxes,
 	stripMp4Metadata,
+	stripWebpMetadata,
 	webpMetadataChunks,
 } from "../src/lib/media-metadata";
 import {
@@ -22,6 +23,14 @@ import {
 	ValidationSlots,
 	withinDailyQuota,
 } from "../src/lib/media-policy";
+import {
+	androidMp4,
+	iphoneMp4,
+	PHONE_LOCATION,
+	PHONE_SAMPLES,
+	phoneWebp,
+	WEBP_IMAGE,
+} from "./phone-media-fixtures";
 
 test("private bucket proof fails closed on public, group, foreign and ambiguous ACLs", () => {
 	const owner = { Owner: { ID: "fixture-owner" } };
@@ -380,12 +389,10 @@ describe("published media carry no location or EXIF metadata", () => {
 		);
 		const before = new Uint8Array(await file.arrayBuffer()),
 			after = new Uint8Array(await stripped.arrayBuffer());
-		const changed = before.reduce(
-			(n, byte, i) => n + (byte === after[i] ? 0 : 1),
-			0,
-		);
-		expect(changed).toBeLessThanOrEqual(16);
-		expect(after.slice(-32)).toEqual(before.slice(-32));
+		expect(new TextDecoder().decode(after)).not.toContain("+48.8566");
+		expect(new TextDecoder().decode(after)).not.toContain("ISO6709");
+		expect(after.slice(-40)).toEqual(before.slice(-40));
+		expect(after.slice(0, 16)).toEqual(before.slice(0, 16));
 		const clean = mp4(box("moov", box("mvhd")), box("mdat"));
 		expect(await stripMp4Metadata(clean)).toBe(clean);
 	});
@@ -438,5 +445,55 @@ describe("published media carry no location or EXIF metadata", () => {
 		const truncated = webp(chunk("VP8 ", 11));
 		new DataView(truncated.buffer).setUint32(16, 999, true);
 		expect(() => webpMetadataChunks(truncated)).toThrow(MediaMetadataError);
+	});
+});
+
+const text = async (f: Blob) =>
+	new TextDecoder("latin1").decode(await f.arrayBuffer());
+describe("phone uploads are stripped and accepted, not refused", () => {
+	for (const [name, make] of [
+		["iPhone", iphoneMp4],
+		["Android", androidMp4],
+	] as const)
+		test(`${name} MP4 with a location atom`, async () => {
+			const file = make();
+			expect(await text(file)).toContain(PHONE_LOCATION);
+			expect(
+				(await mp4MetadataBoxes(readFile(file), file.size)).length,
+			).toBeGreaterThan(0);
+			const stripped = await stripMp4Metadata(file);
+			expect(stripped.size).toBe(file.size);
+			expect(await mp4MetadataBoxes(readFile(stripped), stripped.size)).toEqual(
+				[],
+			);
+			const out = await text(stripped);
+			expect(out).not.toContain(PHONE_LOCATION);
+			expect(out).not.toContain("ISO6709");
+			expect(out).toContain(new TextDecoder("latin1").decode(PHONE_SAMPLES));
+			expect(out).toContain("trak");
+		});
+	test("WebP with EXIF GPS and XMP", async () => {
+		const file = phoneWebp();
+		expect(await text(file)).toContain("GPS 48.8566");
+		const stripped = await stripWebpMetadata(file);
+		const bytes = new Uint8Array(await stripped.arrayBuffer());
+		expect(webpMetadataChunks(bytes)).toEqual([]);
+		const view = new DataView(bytes.buffer);
+		expect(view.getUint32(4, true)).toBe(bytes.byteLength - 8);
+		expect((bytes[20] ?? 0xff) & 0x0c).toBe(0);
+		const out = await text(stripped);
+		expect(out).not.toContain("48.8566");
+		expect(out).toContain(new TextDecoder("latin1").decode(WEBP_IMAGE));
+		expect(stripped.type).toBe("image/webp");
+		const clean = new File([bytes], "clean.webp", { type: "image/webp" });
+		expect(await stripWebpMetadata(clean)).toBe(clean);
+	});
+	test("unrewritable files are refused before upload", async () => {
+		await expect(
+			stripMp4Metadata(mp4(box("mdat", new Uint8Array(8)))),
+		).rejects.toBeInstanceOf(MediaMetadataError);
+		await expect(
+			stripWebpMetadata(new File([ascii("RIFF0000WAVE")], "x.webp")),
+		).rejects.toBeInstanceOf(MediaMetadataError);
 	});
 });

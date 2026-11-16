@@ -1,5 +1,10 @@
 export type ReadRange = (offset: number, length: number) => Promise<Uint8Array>;
-export type MetadataBox = { offset: number; type: string };
+export type MetadataBox = {
+	offset: number;
+	type: string;
+	size: number;
+	header: number;
+};
 
 const METADATA_BOXES = new Set(["udta", "meta", "uuid"]);
 const CONTAINER_BOXES = new Set(["moov", "trak", "mdia", "minf"]);
@@ -54,7 +59,12 @@ function walk(
 		)
 			fail();
 		if (METADATA_BOXES.has(box.type))
-			found.push({ offset: base + at, type: box.type });
+			found.push({
+				offset: base + at,
+				type: box.type,
+				size: box.size,
+				header: box.header,
+			});
 		else if (CONTAINER_BOXES.has(box.type))
 			walk(
 				b.subarray(at + box.header, at + box.size),
@@ -93,7 +103,12 @@ export async function mp4MetadataBoxes(read: ReadRange, size: number) {
 		const box = boxHeader(head, 0, head.byteLength, true);
 		const length = topLength(box, at, size);
 		if (METADATA_BOXES.has(box.type))
-			found.push({ offset: at, type: box.type });
+			found.push({
+				offset: at,
+				type: box.type,
+				size: length,
+				header: box.header,
+			});
 		else if (box.type === "moov") {
 			if (moov || length > MAX_MOOV_BYTES) fail();
 			moov = true;
@@ -119,7 +134,8 @@ export function webpMetadataChunks(b: Uint8Array) {
 		const type = fourcc(b, at),
 			length = view.getUint32(at + 4, true);
 		if (at + 8 + length > end) fail();
-		if (type === "EXIF" || type === "XMP ") found.push({ offset: at, type });
+		if (type === "EXIF" || type === "XMP ")
+			found.push({ offset: at, type, size: 8 + length, header: 8 });
 		at += 8 + length + (length % 2);
 	}
 	return found;
@@ -130,18 +146,53 @@ const blobReader =
 	async (offset, length) =>
 		new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
 
-// Renames metadata boxes to `free` in place: offsets, sizes and media samples are unchanged.
+// Turns metadata boxes into zero-filled `free` boxes: offsets, sizes and media samples are unchanged.
 export async function stripMp4Metadata(file: File): Promise<File> {
 	const boxes = await mp4MetadataBoxes(blobReader(file), file.size);
 	if (!boxes.length) return file;
 	const parts: BlobPart[] = [];
 	let cursor = 0;
 	for (const box of boxes.sort((a, b) => a.offset - b.offset)) {
-		parts.push(file.slice(cursor, box.offset + 4), FREE);
-		cursor = box.offset + 8;
+		parts.push(
+			file.slice(cursor, box.offset + 4),
+			FREE,
+			file.slice(box.offset + 8, box.offset + box.header),
+			new Uint8Array(box.size - box.header),
+		);
+		cursor = box.offset + box.size;
 	}
 	parts.push(file.slice(cursor));
 	return new File(parts, file.name, {
+		type: file.type,
+		lastModified: file.lastModified,
+	});
+}
+
+// Drops EXIF/XMP chunks and their VP8X flags; image data chunks are copied byte for byte.
+export async function stripWebpMetadata(file: File): Promise<File> {
+	const bytes = new Uint8Array(await file.arrayBuffer());
+	const chunks = webpMetadataChunks(bytes);
+	if (!chunks.length) return file;
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	const end = Math.min(bytes.byteLength, 8 + view.getUint32(4, true));
+	const drop = new Set(chunks.map((c) => c.offset));
+	const parts: Uint8Array[] = [bytes.slice(0, 12)];
+	let at = 12;
+	while (at < end) {
+		const length = view.getUint32(at + 4, true),
+			next = Math.min(end, at + 8 + length + (length % 2));
+		if (!drop.has(at)) {
+			const chunk = bytes.slice(at, next);
+			if (fourcc(chunk, 0) === "VP8X" && chunk.byteLength > 8)
+				chunk[8] = (chunk[8] ?? 0) & ~0x0c;
+			parts.push(chunk);
+		}
+		at = next;
+	}
+	const total = parts.reduce((n, p) => n + p.byteLength, 0);
+	const head = parts[0] as Uint8Array;
+	new DataView(head.buffer).setUint32(4, total - 8, true);
+	return new File(parts as BlobPart[], file.name, {
 		type: file.type,
 		lastModified: file.lastModified,
 	});
