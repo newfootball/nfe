@@ -43,6 +43,19 @@ const CITY_LABELS: Record<DirectoryCity, string> = {
 	bordeaux: "Bordeaux",
 	lille: "Lille",
 };
+// OpenStreetMap ids as returned by the city search (Photon), stored in profiles.cityId.
+export const CITY_PLACE_IDS: Record<DirectoryCity, string> = {
+	paris: "R71525",
+	marseille: "R76469",
+	lyon: "R120965",
+	toulouse: "R35738",
+	nice: "R170100",
+	nantes: "R59874",
+	strasbourg: "R71033",
+	montpellier: "R28722",
+	bordeaux: "R105270",
+	lille: "R58404",
+};
 /** Display name of a directory city; slugs are not names (accents, hyphens). */
 export function cityLabel(city: DirectoryCity) {
 	return CITY_LABELS[city];

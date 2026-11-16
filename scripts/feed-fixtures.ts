@@ -25,6 +25,10 @@ export async function fixtureSetup() {
 		db,
 		databaseId,
 	);
+	await (await import(`${dir}/scouting-v2.mts`)).provisionScoutingV2(
+		db,
+		databaseId,
+	);
 	await (await import(`${dir}/media-v3.mts`)).provisionMediaV3(db, databaseId);
 	await (await import(`${dir}/messaging.mts`)).provisionMessaging(
 		db,

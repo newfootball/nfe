@@ -41,6 +41,10 @@ export async function fixtures() {
 		db,
 		databaseId,
 	);
+	await (await import(`${dir}/scouting-v2.mts`)).provisionScoutingV2(
+		db,
+		databaseId,
+	);
 	const saved = Bun.file(`${state}/fixture.json`);
 	if (await saved.exists()) return await saved.json();
 

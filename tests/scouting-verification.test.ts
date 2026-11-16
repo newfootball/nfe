@@ -58,6 +58,23 @@ describe("scouting access", () => {
 		});
 		expect(r.tables.at(-1)).toBe("profile_locations");
 	});
+	test("foot and age filters query the location row", async () => {
+		const queries: string[][] = [];
+		const read = async (tableId: string, q: string[]) => {
+			if (tableId === "profile_locations") queries.push(q);
+			return tableId === "profiles" ? [{ $id: "me", userType: "CLUB" }] : [];
+		};
+		await scoutedPlayerIds(
+			{ ...member, role: "admin" },
+			{ ...input, foot: "LEFT", minAge: 18, maxAge: 21 },
+			read as never,
+		);
+		const year = new Date().getUTCFullYear();
+		const sent = queries[0]?.join("\n") ?? "";
+		expect(sent).toContain('"attribute":"foot"');
+		expect(sent).toContain(`"values":[${year - 22}]`);
+		expect(sent).toContain(`"values":[${year - 18}]`);
+	});
 	test("admins scout without a verification row", async () => {
 		const r = reader("PLAYER", null);
 		await scoutedPlayerIds({ ...member, role: "admin" }, input, r.read);
@@ -122,6 +139,8 @@ describe("scouting migration", () => {
 			position: ["STRIKER"],
 			level: "NATIONAL",
 			isOpen: true,
+			foot: ["LEFT"],
+			birthYear: 2004,
 			createdAt: "2026-01-01T00:00:00.000Z",
 		};
 		const data = migration.locationData(profile);
@@ -131,6 +150,8 @@ describe("scouting migration", () => {
 			position: ["STRIKER"],
 			level: "NATIONAL",
 			isOpen: true,
+			foot: ["LEFT"],
+			birthYear: 2004,
 			createdAt: "2026-01-01T00:00:00.000Z",
 		});
 		expect(migration.locationData({ $id: "u2", cityLocation: null })).toBe(
@@ -144,6 +165,9 @@ describe("scouting migration", () => {
 				{ $id: "u1", ...data, userType: "COACH" },
 				data as never,
 			),
+		).toBe(false);
+		expect(
+			migration.sameLocation({ $id: "u1", ...data, foot: [] }, data as never),
 		).toBe(false);
 	});
 	test("existing recruiters and clubs default to pending", () => {

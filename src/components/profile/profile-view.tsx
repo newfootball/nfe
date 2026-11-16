@@ -4,6 +4,7 @@ import { mediaMessages } from "../../lib/media-messages";
 import type { Locale } from "../../lib/messages";
 import { hasLevel, type PublicProfile } from "../../lib/profile-contract";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
+import { ageOf } from "../../lib/profile-visibility";
 import { FollowControls } from "../follow/follow-controls";
 import { Icon, type IconName } from "../home/icon";
 import { Button } from "../ui/button";
@@ -75,6 +76,24 @@ export function ProfileView({
 				icon: "info",
 				label: t.level,
 				value: profile.level ? t.levels[profile.level] : "",
+			},
+			{
+				icon: "user",
+				label: t.birthYear,
+				value:
+					profile.birthYear === null
+						? ""
+						: t.bornIn(profile.birthYear, ageOf(profile.birthYear)),
+			},
+			{
+				icon: "shield",
+				label: t.club,
+				value: profile.club ?? "",
+			},
+			{
+				icon: "flag",
+				label: t.jerseyNumber,
+				value: profile.jerseyNumber === null ? "" : `#${profile.jerseyNumber}`,
 			},
 			{ icon: "location", label: t.city, value: profile.localisation ?? "" },
 		] satisfies { icon: IconName; label: string; value: string }[]

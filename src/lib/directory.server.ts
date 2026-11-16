@@ -1,6 +1,7 @@
 import { isAccountActive } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
 import { Query } from "node-appwrite";
+import { CITY_PLACE_IDS } from "./directory-catalog";
 import type { DirectoryInput } from "./directory-input";
 import { publicReadConnection } from "./feed.server";
 import { authorDTO } from "./feed-contract";
@@ -36,7 +37,8 @@ export async function readDirectory(input: DirectoryInput) {
 				input.position.replaceAll("-", "_").toUpperCase(),
 			]),
 		);
-	if (input.city) queries.push(Query.contains("localisation", [input.city]));
+	if (input.city)
+		queries.push(Query.equal("cityId", CITY_PLACE_IDS[input.city]));
 	const result = await c.publicDB.listRows({
 		databaseId: c.databaseId,
 		tableId: "profiles",

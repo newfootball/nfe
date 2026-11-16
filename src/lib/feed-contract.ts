@@ -104,7 +104,11 @@ export type FeedPage = { posts: PublicPost[]; nextCursor: string | null };
 export type ExploreUser = ReturnType<typeof authorDTO> & {
 	_count: { posts: number; followeds: number };
 };
-export type ExploreResult = { users: ExploreUser[]; posts: PublicPost[] };
+export type ExploreResult = {
+	users: ExploreUser[];
+	posts: PublicPost[];
+	nextCursor: string | null;
+};
 export type FeedResult<T> =
 	| { ok: true; value: T }
 	| { ok: false; error: "invalid" | "unavailable" };

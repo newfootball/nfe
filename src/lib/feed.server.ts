@@ -37,8 +37,10 @@ import {
 } from "./feed-db.server";
 import {
 	decodeCursor,
+	decodePeopleCursor,
 	type ExploreRequest,
 	encodeCursor,
+	encodePeopleCursor,
 	type FeedRequest,
 } from "./feed-input";
 
@@ -126,9 +128,11 @@ async function optionalViewer() {
 }
 async function users(
 	c: Connection,
-	q: string,
-	city?: string,
-): Promise<ExploreUser[]> {
+	input: ExploreRequest,
+	paged: boolean,
+): Promise<{ users: ExploreUser[]; nextCursor: string | null }> {
+	const { q, city } = input;
+	const start = paged ? decodePeopleCursor(input) : null;
 	const viewer = q || city ? null : await optionalViewer();
 	// Bounded candidate batches avoid downloading all follow edges. A capacity
 	// failure is unavailable, not a false empty result. No browser join/filter.
@@ -146,14 +150,13 @@ async function users(
 			];
 			if (q) query.push(Query.contains("nameFolded", [q]));
 			if (city) query.push(Query.equal("cityId", city));
-			if (pivot)
-				query.push(
-					seek(
-						"createdAt",
-						new Date(String(pivot.createdAt)).toISOString(),
-						pivot.$id,
-					),
-				);
+			const after = pivot
+				? {
+						time: new Date(String(pivot.createdAt)).toISOString(),
+						id: pivot.$id,
+					}
+				: start;
+			if (after) query.push(seek("createdAt", after.time, after.id));
 			if (viewer) query.push(Query.notEqual("$id", viewer.viewer.id));
 			return list(c, c.publicDB, "profiles", query);
 		},
@@ -179,7 +182,17 @@ async function users(
 			return candidates.filter((r) => !followed.has(r.$id));
 		},
 	});
-	if (!results.length) return [];
+	if (!results.length) return { users: [], nextCursor: null };
+	const last = results.at(-1)!;
+	// A full page may have more behind it; the next request resumes after its last row.
+	const nextCursor =
+		paged && results.length === 10
+			? encodePeopleCursor(
+					input,
+					new Date(String(last.createdAt)).toISOString(),
+					last.$id,
+				)
+			: null;
 	const ids = results.map((r) => r.$id);
 	const [posts, followers] = await Promise.all([
 		counts(c, c.publicDB, "posts", "userId", ids, [
@@ -187,10 +200,16 @@ async function users(
 		]),
 		counts(c, c.publicDB, "follows", "followingId", ids),
 	]);
-	return results.map((row) => ({
-		...authorDTO(row),
-		_count: { posts: posts.get(row.$id)!, followeds: followers.get(row.$id)! },
-	}));
+	return {
+		users: results.map((row) => ({
+			...authorDTO(row),
+			_count: {
+				posts: posts.get(row.$id)!,
+				followeds: followers.get(row.$id)!,
+			},
+		})),
+		nextCursor,
+	};
 }
 export function readExplore(
 	input: ExploreRequest,
@@ -198,17 +217,33 @@ export function readExplore(
 	return boundary(async () => {
 		const c = connection();
 		setResponseHeader("Vary", "Cookie");
+		// Only the single-kind tabs page; "top" mixes one page of each.
 		const [people, posts] = await Promise.all([
 			input.tab === "posts"
-				? Promise.resolve([])
-				: users(c, input.q, input.tab === "users" ? input.city : undefined),
-			input.tab === "users"
-				? Promise.resolve([])
-				: feed(c, { q: input.q, limit: input.q ? 10 : 20, cursor: null }).then(
-						(r) => r.posts,
+				? { users: [], nextCursor: null }
+				: users(
+						c,
+						{ ...input, city: input.tab === "users" ? input.city : undefined },
+						input.tab === "users",
 					),
+			input.tab === "users"
+				? { posts: [], nextCursor: null }
+				: feed(c, {
+						q: input.q,
+						limit: input.q ? 10 : 20,
+						cursor: input.tab === "posts" ? input.cursor : null,
+					}),
 		]);
-		return { users: people, posts };
+		return {
+			users: people.users,
+			posts: posts.posts,
+			nextCursor:
+				input.tab === "users"
+					? people.nextCursor
+					: input.tab === "posts"
+						? posts.nextCursor
+						: null,
+		};
 	});
 }
 

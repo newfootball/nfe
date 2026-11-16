@@ -46,6 +46,10 @@ export async function fixtures(): Promise<Fixture> {
 		db,
 		databaseId,
 	);
+	await (await import(`${dir}/scouting-v2.mts`)).provisionScoutingV2(
+		db,
+		databaseId,
+	);
 	await provisionMessaging(db, databaseId);
 	await provisionMessaging(db, databaseId);
 	await provisionNotificationV1(db, databaseId);

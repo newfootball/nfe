@@ -498,6 +498,7 @@ test("search: NFC, case, internal substrings, union, nullable dates, bounded sug
 	expect(await explore(request, { q: "zzzzz", tab: "top" })).toEqual({
 		users: [],
 		posts: [],
+		nextCursor: null,
 	});
 	const users = await explore(
 		request,
@@ -533,6 +534,27 @@ test("search: NFC, case, internal substrings, union, nullable dates, bounded sug
 	expect(b.users.map((u) => u.id)).not.toEqual(
 		suggestions.users.map((u) => u.id),
 	);
+	// The users tab pages without repeating a profile.
+	const first = await explore(request, { q: "suggestion", tab: "users" });
+	expect(first.users).toHaveLength(10);
+	expect(first.nextCursor).toEqual(expect.any(String));
+	const second = await explore(request, {
+		q: "suggestion",
+		tab: "users",
+		cursor: first.nextCursor,
+	});
+	const firstIds = new Set(first.users.map((u) => u.id));
+	expect(second.users.length).toBeGreaterThan(0);
+	expect(second.users.some((u) => firstIds.has(u.id))).toBe(false);
+	expect(
+		(
+			await call(request, "getExplore", {
+				q: "other",
+				tab: "users",
+				cursor: first.nextCursor,
+			})
+		).result.ok,
+	).toBe(false);
 	// Invalid request controls never become private Prisma/Appwrite filters.
 	for (const input of [
 		{ limit: 21 },

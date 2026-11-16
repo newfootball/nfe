@@ -44,6 +44,10 @@ export async function fixtures() {
 		db,
 		databaseId,
 	);
+	await (await import(`${directory}/scouting-v2.mts`)).provisionScoutingV2(
+		db,
+		databaseId,
+	);
 	const { provisionMediaV3 } = await import(`${directory}/media-v3.mts`);
 	await provisionMediaV3(db, databaseId);
 	// Session checks require the account lifecycle anchors and their prerequisites.

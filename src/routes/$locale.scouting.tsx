@@ -6,6 +6,10 @@ import { ExploreUserRow } from "../components/feed/explore-results";
 import { FeedPending } from "../components/feed/posts";
 import { CityField } from "../components/geo/city-field";
 import { Icon } from "../components/home/icon";
+import {
+	ScoutLists,
+	ShortlistToggle,
+} from "../components/scouting/scout-lists";
 import { ScoutStatus } from "../components/scouting/scout-status";
 import { Button } from "../components/ui/button";
 import { type Place, PlaceIdSchema, SCOUTING_RADII } from "../lib/geo-contract";
@@ -16,6 +20,9 @@ import { LEVELS, POSITIONS } from "../lib/profile-contract";
 import { positionMessages, profileMessages } from "../lib/profile-messages";
 import { scoutingOptions } from "../lib/scouting";
 import {
+	type SavedSearchQuery,
+	SCOUTING_MAX_AGE,
+	SCOUTING_MIN_AGE,
 	ScoutingRadiusSchema,
 	type ScoutingRequest,
 	scoutAccess,
@@ -24,6 +31,13 @@ import { scoutingMessages } from "../lib/scouting-messages";
 
 const optional = <T extends z.core.SomeType>(schema: T) =>
 	z.catch(z.optional(schema), undefined);
+const ageSchema = z
+	.int()
+	.check(z.gte(SCOUTING_MIN_AGE), z.lte(SCOUTING_MAX_AGE));
+const AGES = Array.from(
+	{ length: SCOUTING_MAX_AGE - SCOUTING_MIN_AGE + 1 },
+	(_v, i) => SCOUTING_MIN_AGE + i,
+);
 const ScoutingSearchSchema = z.object({
 	city: optional(PlaceIdSchema),
 	label: optional(z.string().check(z.trim(), z.maxLength(255))),
@@ -33,6 +47,9 @@ const ScoutingSearchSchema = z.object({
 	position: optional(z.enum(POSITIONS)),
 	level: optional(z.enum(LEVELS)),
 	open: optional(z.boolean()),
+	foot: optional(z.enum(["LEFT", "RIGHT"])),
+	minAge: optional(z.pipe(z.coerce.number(), ageSchema)),
+	maxAge: optional(z.pipe(z.coerce.number(), ageSchema)),
 	page: optional(z.pipe(z.coerce.number(), z.int().check(z.gte(1), z.lte(50)))),
 });
 type ScoutingSearch = z.infer<typeof ScoutingSearchSchema>;
@@ -56,8 +73,21 @@ function request(search: ScoutingSearch, place: Place): ScoutingRequest {
 		position: search.position,
 		level: search.level,
 		open: search.open ? true : undefined,
+		...ages(search),
+		foot: search.foot,
 		page: search.page ?? 1,
 	};
+}
+// An inverted range from a hand-edited URL keeps only the lower bound.
+function ages(search: ScoutingSearch) {
+	const { minAge, maxAge } = search;
+	return minAge !== undefined && maxAge !== undefined && minAge > maxAge
+		? { minAge, maxAge: undefined }
+		: { minAge, maxAge };
+}
+function saved(input: ScoutingRequest, place: Place): SavedSearchQuery {
+	const { page: _page, ...filters } = input;
+	return { ...filters, label: place.label };
 }
 export const Route = createFileRoute("/$locale/scouting")({
 	validateSearch: ScoutingSearchSchema,
@@ -209,6 +239,27 @@ function Page() {
 							))}
 						</select>
 					</label>
+					<label className="block text-[12px] text-muted-foreground">
+						{t.foot}
+						<select
+							className={`${control} mt-1 text-foreground`}
+							value={search.foot ?? ""}
+							onChange={(e) =>
+								go({
+									foot: (e.target.value || undefined) as
+										| ScoutingSearch["foot"]
+										| undefined,
+								})
+							}
+						>
+							<option value="">{t.anyFoot}</option>
+							{(["LEFT", "RIGHT"] as const).map((f) => (
+								<option key={f} value={f}>
+									{pm.feet[f]}
+								</option>
+							))}
+						</select>
+					</label>
 					<label className="flex items-end gap-2 pb-2.5 text-[13px]">
 						<input
 							type="checkbox"
@@ -218,7 +269,34 @@ function Page() {
 						/>
 						{t.openOnly}
 					</label>
+					{(["minAge", "maxAge"] as const).map((key) => (
+						<label
+							key={key}
+							className="block text-[12px] text-muted-foreground"
+						>
+							{t[key]}
+							<select
+								className={`${control} mt-1 text-foreground`}
+								value={search[key] ?? ""}
+								onChange={(e) =>
+									go({
+										[key]: e.target.value ? Number(e.target.value) : undefined,
+									})
+								}
+							>
+								<option value="">{t.anyAge}</option>
+								{AGES.map((a) => (
+									<option key={a} value={a}>
+										{a}
+									</option>
+								))}
+							</select>
+						</label>
+					))}
 				</div>
+				{(search.minAge !== undefined || search.maxAge !== undefined) && (
+					<p className="text-[12px] text-muted-foreground">{t.ageHint}</p>
+				)}
 			</header>
 			{!input && (
 				<p className="px-4 py-16 text-center text-sm text-muted-foreground sm:px-0">
@@ -226,6 +304,10 @@ function Page() {
 				</p>
 			)}
 			{input && <Results locale={locale} input={input} search={search} />}
+			<ScoutLists
+				locale={locale}
+				current={input && place ? saved(input, place) : null}
+			/>
 		</div>
 	);
 }
@@ -262,7 +344,12 @@ function Results({
 			{data && data.users.length > 0 && (
 				<div className="divide-y divide-hair border-y border-hair mt-4">
 					{data.users.map((user) => (
-						<ExploreUserRow key={user.id} user={user} locale={locale} />
+						<ExploreUserRow
+							key={user.id}
+							user={user}
+							locale={locale}
+							action={<ShortlistToggle playerId={user.id} locale={locale} />}
+						/>
 					))}
 				</div>
 			)}

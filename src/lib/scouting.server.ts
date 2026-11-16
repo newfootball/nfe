@@ -14,6 +14,7 @@ import {
 	publicReadConnection,
 } from "./feed.server";
 import { authorDTO, type ExploreUser } from "./feed-contract";
+import { birthYearRange } from "./profile-visibility";
 import {
 	SCOUTING_PAGE_SIZE,
 	type ScoutingRequest,
@@ -22,14 +23,13 @@ import {
 
 type ScoutingPage = { users: ExploreUser[]; hasNext: boolean };
 type Rows = Awaited<ReturnType<typeof feedList>>;
-type ScoutingReader = (tableId: string, queries: string[]) => Promise<Rows>;
+export type ScoutingReader = (
+	tableId: string,
+	queries: string[],
+) => Promise<Rows>;
 // Coordinates live in profile_locations, readable only with the server reader key.
 // Access is decided before any location is read.
-export async function scoutedPlayerIds(
-	viewer: Viewer,
-	input: ScoutingRequest,
-	read: ScoutingReader,
-) {
+export async function requireScout(viewer: Viewer, read: ScoutingReader) {
 	const admin = viewer.role === "admin";
 	const [[own], [details]] = await Promise.all([
 		read("profiles", [
@@ -49,6 +49,13 @@ export async function scoutedPlayerIds(
 		scoutAccess(own?.userType, details?.scoutVerification, admin) !== "allowed"
 	)
 		throw new AuthFailure("forbidden");
+}
+export async function scoutedPlayerIds(
+	viewer: Viewer,
+	input: ScoutingRequest,
+	read: ScoutingReader,
+) {
+	await requireScout(viewer, read);
 	const queries = [
 		Query.equal("userType", "PLAYER"),
 		Query.distanceLessThan(
@@ -68,51 +75,62 @@ export async function scoutedPlayerIds(
 		queries.push(Query.contains("position", [input.position]));
 	if (input.level) queries.push(Query.equal("level", input.level));
 	if (input.open) queries.push(Query.equal("isOpen", true));
+	if (input.foot) queries.push(Query.contains("foot", [input.foot]));
+	// Players hiding their age carry no birth year and drop out of age searches.
+	const born = birthYearRange(input.minAge, input.maxAge);
+	if (born.from !== undefined)
+		queries.push(Query.greaterThanEqual("birthYear", born.from));
+	if (born.to !== undefined)
+		queries.push(Query.lessThanEqual("birthYear", born.to));
 	const located = await read("profile_locations", queries);
 	return {
 		ids: located.slice(0, SCOUTING_PAGE_SIZE).map((r) => r.$id),
 		hasNext: located.length > SCOUTING_PAGE_SIZE,
 	};
 }
+// Public player rows in the given order, active accounts only, with their counts.
+export async function scoutedUsers(
+	c: ReturnType<typeof publicReadConnection>,
+	pageIds: string[],
+): Promise<ExploreUser[]> {
+	const rows = pageIds.length
+		? await feedList(c, c.publicDB, "profiles", [
+				Query.equal("$id", pageIds),
+				Query.equal("isOnboarded", true),
+				Query.equal("userType", "PLAYER"),
+				Query.limit(pageIds.length),
+				Query.select(authorFields),
+			])
+		: [];
+	const byId = new Map(rows.map((r) => [r.$id, r]));
+	const page = pageIds.flatMap((id) => byId.get(id) ?? []);
+	const active = await Promise.all(page.map((r) => isAccountActive(r.$id)));
+	const kept = page.filter((_r, i) => active[i]);
+	const ids = kept.map((r) => r.$id);
+	const [posts, followers] = await Promise.all([
+		feedCounts(c, c.publicDB, "posts", "userId", ids, [
+			Query.equal("status", "PUBLISHED"),
+		]),
+		feedCounts(c, c.publicDB, "follows", "followingId", ids),
+	]);
+	return kept.map((row) => ({
+		...authorDTO(row),
+		_count: {
+			posts: posts.get(row.$id) ?? 0,
+			followeds: followers.get(row.$id) ?? 0,
+		},
+	}));
+}
 export function readScouting(input: ScoutingRequest) {
 	return boundary(async (): Promise<ScoutingPage> => {
 		const { viewer } = await identity();
 		const c = publicReadConnection();
 		const reader = c.reader();
-		const { ids: pageIds, hasNext } = await scoutedPlayerIds(
+		const { ids, hasNext } = await scoutedPlayerIds(
 			viewer,
 			input,
 			(tableId, queries) => feedList(c, reader, tableId, queries),
 		);
-		const rows = pageIds.length
-			? await feedList(c, c.publicDB, "profiles", [
-					Query.equal("$id", pageIds),
-					Query.equal("isOnboarded", true),
-					Query.equal("userType", "PLAYER"),
-					Query.limit(pageIds.length),
-					Query.select(authorFields),
-				])
-			: [];
-		const byId = new Map(rows.map((r) => [r.$id, r]));
-		const page = pageIds.flatMap((id) => byId.get(id) ?? []);
-		const active = await Promise.all(page.map((r) => isAccountActive(r.$id)));
-		const kept = page.filter((_r, i) => active[i]);
-		const ids = kept.map((r) => r.$id);
-		const [posts, followers] = await Promise.all([
-			feedCounts(c, c.publicDB, "posts", "userId", ids, [
-				Query.equal("status", "PUBLISHED"),
-			]),
-			feedCounts(c, c.publicDB, "follows", "followingId", ids),
-		]);
-		return {
-			users: kept.map((row) => ({
-				...authorDTO(row),
-				_count: {
-					posts: posts.get(row.$id) ?? 0,
-					followeds: followers.get(row.$id) ?? 0,
-				},
-			})),
-			hasNext,
-		};
+		return { users: await scoutedUsers(c, ids), hasNext };
 	});
 }

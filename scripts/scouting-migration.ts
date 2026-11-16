@@ -1,8 +1,9 @@
 // Operator tool for scouting verification (issue #43). Prints counts only, never a
 // profile id or a coordinate. Dry run unless `--apply` is given; every phase is idempotent.
-//   provision        apply the additive scouting-v1 schema (requires geo-v1)
+//   provision        apply the additive scouting-v1 and scouting-v2 schemas (requires geo-v1)
 //   copy [--apply]   copy profile coordinates to owner/admin-only profile_locations rows,
 //                    drop stale location rows, set RECRUITER/CLUB without a status to PENDING.
+//                    Also backfills the scouting-v2 foot and published birth-year filters.
 //                    Run before deploying the app, and again right before `scrub`.
 //   scrub [--apply]  copy again, then null the world-readable profiles.cityLocation.
 //                    Run after the new app is deployed.
@@ -33,6 +34,8 @@ export function locationData(profile: Row) {
 		position: Array.isArray(profile.position) ? profile.position : [],
 		level: typeof profile.level === "string" ? profile.level : null,
 		isOpen: typeof profile.isOpen === "boolean" ? profile.isOpen : null,
+		foot: Array.isArray(profile.foot) ? profile.foot : [],
+		birthYear: typeof profile.birthYear === "number" ? profile.birthYear : null,
 		createdAt: profile.createdAt,
 	};
 }
@@ -47,6 +50,8 @@ export function sameLocation(
 		JSON.stringify(row.position) === JSON.stringify(data.position) &&
 		(row.level ?? null) === data.level &&
 		(row.isOpen ?? null) === data.isOpen &&
+		JSON.stringify(row.foot ?? []) === JSON.stringify(data.foot) &&
+		(row.birthYear ?? null) === data.birthYear &&
 		row.createdAt === data.createdAt
 	);
 }
@@ -106,7 +111,11 @@ async function provision() {
 		db,
 		databaseId,
 	);
-	process.stdout.write("scouting-v1 schema ready.\n");
+	await (await import(`${directory}/scouting-v2.mts`)).provisionScoutingV2(
+		db,
+		databaseId,
+	);
+	process.stdout.write("scouting-v1 and scouting-v2 schemas ready.\n");
 }
 async function copy(db: TablesDB, databaseId: string, apply: boolean) {
 	const counts = {

@@ -12,6 +12,7 @@ import {
 } from "../../lib/profile-contract";
 import type { ProfileEdit } from "../../lib/profile-input";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
+import { PUBLIC_FIELDS, type PublicField } from "../../lib/profile-visibility";
 import { CityField, readCityText, readPlace } from "../geo/city-field";
 import { AvatarEditor } from "../media/avatar-editor";
 import { Button } from "../ui/button";
@@ -46,6 +47,10 @@ export function ProfileForm({
 	const hasBirth = isPlayer || type === "COACH" || type === "RECRUITER";
 	const hasClub = hasBirth;
 	const showLevel = hasLevel(type);
+	const shareable = PUBLIC_FIELDS.filter((v) =>
+		v === "AGE" ? hasBirth : v === "CLUB" ? hasClub : isPlayer,
+	);
+	const shown = own.identity?.publicFields ?? [];
 	const tabs: Tab[] = [
 		"identity",
 		...(isPlayer ? (["pitch"] as const) : []),
@@ -220,6 +225,14 @@ export function ProfileForm({
 								? (nullable("level") as Level | null)
 								: undefined,
 							isOpen: showLevel ? f.has("isOpen") : undefined,
+							publicFields:
+								shareable.length > 0
+									? PUBLIC_FIELDS.filter((v) =>
+											shareable.includes(v)
+												? f.getAll("publicFields").includes(v)
+												: shown.includes(v),
+										)
+									: undefined,
 						};
 						const result = await saveProfile({ data });
 						if (!result.ok) {
@@ -285,6 +298,17 @@ export function ProfileForm({
 							{!isClub &&
 								field("fullName", t.fullName, d?.fullName ?? "", "text", false)}
 						</div>
+					)}
+					{shareable.length > 0 && (
+						<ChipGroup
+							legend={t.publicFields}
+							name="publicFields"
+							options={shareable.map((v: PublicField) => [
+								v,
+								t.publicFieldLabels[v],
+							])}
+							checked={shown}
+						/>
 					)}
 				</Panel>
 				{isPlayer && (

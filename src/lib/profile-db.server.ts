@@ -77,6 +77,9 @@ export async function syncLocation(
 		position: profile.position,
 		level: profile.level ?? null,
 		isOpen: profile.isOpen ?? null,
+		// Scouting filters; birthYear is only set while the owner shows their age.
+		foot: Array.isArray(profile.foot) ? profile.foot : [],
+		birthYear: typeof profile.birthYear === "number" ? profile.birthYear : null,
 		createdAt: profile.createdAt,
 	};
 	if (existing) await db.updateRow({ ...ref, data });
