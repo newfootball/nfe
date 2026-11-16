@@ -1,12 +1,5 @@
 import "@tanstack/react-start/server-only";
-import {
-	AppwriteException,
-	ID,
-	type Models,
-	Query,
-	type TablesDB,
-	Users,
-} from "node-appwrite";
+import { ID, type Models, Query, type TablesDB, Users } from "node-appwrite";
 import {
 	accountLifecycleConnection,
 	lapsedSuspensionsWith,
@@ -26,7 +19,9 @@ import {
 	client,
 	configuration,
 	identity,
+	isAppwrite,
 	mutation,
+	withTransaction,
 } from "./auth-context.server";
 import type { Validated } from "./profile-input";
 import { reportUnexpected } from "./server-failure.server";
@@ -61,22 +56,8 @@ async function optional(
 	try {
 		return await db.getRow<Models.DefaultRow>({ databaseId, tableId, rowId });
 	} catch (e) {
-		if (e instanceof AppwriteException && e.code === 404) return null;
+		if (isAppwrite(e, 404)) return null;
 		throw e;
-	}
-}
-
-async function inTransaction<T>(db: Db, run: (tx: string) => Promise<T>) {
-	const tx = (await db.createTransaction({ ttl: 60 })).$id;
-	try {
-		const value = await run(tx);
-		await db.updateTransaction({ transactionId: tx, commit: true });
-		return value;
-	} catch (error) {
-		try {
-			await db.updateTransaction({ transactionId: tx, rollback: true });
-		} catch {}
-		throw error;
 	}
 }
 
@@ -146,7 +127,7 @@ export async function suspendWith(
 		throw new AuthFailure("forbidden");
 	const at = new Date(now).toISOString();
 	const eventId = ID.unique();
-	await inTransaction(s.db, async (tx) => {
+	await withTransaction(s.db, async (tx) => {
 		await writeAnchor(s, tx, data.userId, before, {
 			state: SUSPENDED,
 			operationId: eventId,
@@ -199,7 +180,7 @@ export async function reinstateWith(
 	const before = await optional(s.db, s.databaseId, anchors, data.userId);
 	if (before?.state !== SUSPENDED) throw new AuthFailure("forbidden");
 	const at = new Date(s.now()).toISOString();
-	await inTransaction(s.db, async (tx) => {
+	await withTransaction(s.db, async (tx) => {
 		await writeAnchor(s, tx, data.userId, before, {
 			state: "ACTIVE",
 			operationId: null,
@@ -300,10 +281,14 @@ function services(): SuspensionServices {
 	};
 }
 export function suspendAccount(input: Validated<SuspendInput>) {
-	return boundary(() => suspendWith(input, services()), "account-suspension");
+	return boundary(() => suspendWith(input, services()), {
+		module: "account-suspension",
+	});
 }
 export function reinstateAccount(input: Validated<ReinstateInput>) {
-	return boundary(() => reinstateWith(input, services()), "account-suspension");
+	return boundary(() => reinstateWith(input, services()), {
+		module: "account-suspension",
+	});
 }
 export function accountSuspensions(userIds: readonly string[]) {
 	const { db, databaseId } = accountLifecycleConnection();

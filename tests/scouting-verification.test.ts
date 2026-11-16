@@ -4,7 +4,7 @@ mock.module("@tanstack/react-start/server-only", () => ({}));
 const { AuthFailure } = await import("../src/lib/auth-context.server");
 const { scoutedPlayerIds } = await import("../src/lib/scouting.server");
 const { geoPatch, locationPermissions } = await import(
-	"../src/lib/profile.server"
+	"../src/lib/profile-db.server"
 );
 const { publicProfile } = await import("../src/lib/profile-contract");
 const { scoutAccess } = await import("../src/lib/scouting-input");

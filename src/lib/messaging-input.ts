@@ -1,5 +1,5 @@
 import { z } from "zod/mini";
-import { validate } from "./profile-input";
+import { makeCursor, validate } from "./input";
 
 export const MessagingIdSchema = z
 	.string()
@@ -39,33 +39,29 @@ export const validateSendMessage = (v: unknown) =>
 export const validateMarkRead = (v: unknown) => validate(MarkReadSchema, v);
 export const validateMessageSearch = (v: unknown) =>
 	validate(MessageSearchSchema, v);
+const cursor = makeCursor(
+	CursorSchema,
+	(c, { input, owner }: { input: MessagePageInput; owner: string }) =>
+		c.owner === owner &&
+		c.peerId === input.peerId &&
+		c.q === input.q &&
+		c.limit === input.limit,
+);
 export function messageCursor(
 	input: MessagePageInput,
 	owner: string,
 	time: string,
 	id: string,
 ) {
-	return encodeURIComponent(
-		JSON.stringify({
-			v: 1,
-			owner,
-			peerId: input.peerId,
-			q: input.q,
-			limit: input.limit,
-			time,
-			id,
-		}),
-	);
+	return cursor.encode({
+		v: 1,
+		owner,
+		peerId: input.peerId,
+		q: input.q,
+		limit: input.limit,
+		time,
+		id,
+	});
 }
-export function parseMessageCursor(input: MessagePageInput, owner: string) {
-	if (!input.cursor) return null;
-	const c = CursorSchema.parse(JSON.parse(decodeURIComponent(input.cursor)));
-	if (
-		c.owner !== owner ||
-		c.peerId !== input.peerId ||
-		c.q !== input.q ||
-		c.limit !== input.limit
-	)
-		throw new Error("Invalid cursor");
-	return c;
-}
+export const parseMessageCursor = (input: MessagePageInput, owner: string) =>
+	cursor.decode(input.cursor, { input, owner });

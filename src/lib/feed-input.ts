@@ -1,5 +1,6 @@
 import { z } from "zod/mini";
 import { PlaceIdSchema } from "./geo-contract";
+import { makeCursor } from "./input";
 
 export const FeedIdSchema = z
 	.string()
@@ -30,7 +31,6 @@ const CursorSchema = z.strictObject({
 	time: z.nullable(z.iso.datetime({ precision: 3 })),
 	id: FeedIdSchema,
 });
-type FeedCursor = z.infer<typeof CursorSchema>;
 function filterIdentity(input: FeedRequest) {
 	return JSON.stringify([
 		"PUBLISHED",
@@ -40,24 +40,18 @@ function filterIdentity(input: FeedRequest) {
 		input.limit,
 	]);
 }
+const feedCursor = makeCursor(
+	CursorSchema,
+	(cursor, input: FeedRequest) =>
+		cursor.filter === filterIdentity(input) &&
+		(Boolean(input.q) || cursor.time !== null),
+);
 export function encodeCursor(
 	input: FeedRequest,
 	time: string | null,
 	id: string,
 ) {
-	return encodeURIComponent(
-		JSON.stringify({ v: 1, filter: filterIdentity(input), time, id }),
-	);
+	return feedCursor.encode({ v: 1, filter: filterIdentity(input), time, id });
 }
-export function decodeCursor(input: FeedRequest): FeedCursor | null {
-	if (!input.cursor) return null;
-	const cursor = CursorSchema.parse(
-		JSON.parse(decodeURIComponent(input.cursor)),
-	);
-	if (
-		cursor.filter !== filterIdentity(input) ||
-		(!input.q && cursor.time === null)
-	)
-		throw new Error("Invalid cursor filter");
-	return cursor;
-}
+export const decodeCursor = (input: FeedRequest) =>
+	feedCursor.decode(input.cursor, input);

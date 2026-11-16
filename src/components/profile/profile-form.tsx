@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { setPreferredLocale } from "../../lib/locale";
 import type { Locale } from "../../lib/messages";
 import { saveProfile } from "../../lib/profile";
@@ -15,37 +15,15 @@ import { positionMessages, profileMessages } from "../../lib/profile-messages";
 import { CityField, readCityText, readPlace } from "../geo/city-field";
 import { AvatarEditor } from "../media/avatar-editor";
 import { Button } from "../ui/button";
-
-const inputClass =
-	"block w-full rounded-md border border-hair bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring read-only:cursor-default read-only:bg-muted/40 read-only:text-muted-foreground";
-const labelClass = "text-sm font-medium";
-const chip =
-	"relative cursor-pointer rounded-full border border-hair px-3 py-1.5 text-sm transition-colors hover:border-foreground has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
-
-type Tab = "identity" | "pitch" | "clubSection" | "settings";
-
-function Panel({
-	id,
-	active,
-	children,
-}: {
-	id: Tab;
-	active: Tab;
-	children: ReactNode;
-}) {
-	return (
-		<div
-			role="tabpanel"
-			id={`panel-${id}`}
-			aria-labelledby={`tab-${id}`}
-			data-tab={id}
-			hidden={active !== id}
-			className="space-y-4"
-		>
-			{children}
-		</div>
-	);
-}
+import {
+	ChipGroup,
+	chip,
+	inputClass,
+	labelClass,
+	Panel,
+	SettingsPanel,
+	type Tab,
+} from "./profile-form-fields";
 
 export function ProfileForm({
 	own,
@@ -311,40 +289,18 @@ export function ProfileForm({
 				</Panel>
 				{isPlayer && (
 					<Panel id="pitch" active={tab}>
-						<fieldset className="space-y-2">
-							<legend className={`${labelClass} mb-2`}>{t.position}</legend>
-							<div className="flex flex-wrap gap-2">
-								{POSITIONS.map((v) => (
-									<label key={v} className={chip}>
-										<input
-											type="checkbox"
-											name="position"
-											value={v}
-											defaultChecked={p?.position.includes(v)}
-											className="absolute inset-0 opacity-0 cursor-pointer"
-										/>
-										{positionMessages[locale][v]}
-									</label>
-								))}
-							</div>
-						</fieldset>
-						<fieldset className="space-y-2">
-							<legend className={`${labelClass} mb-2`}>{t.foot}</legend>
-							<div className="flex flex-wrap gap-2">
-								{(["LEFT", "RIGHT"] as const).map((v) => (
-									<label key={v} className={chip}>
-										<input
-											type="checkbox"
-											name="foot"
-											value={v}
-											defaultChecked={p?.foot.includes(v)}
-											className="absolute inset-0 opacity-0 cursor-pointer"
-										/>
-										{t.feet[v]}
-									</label>
-								))}
-							</div>
-						</fieldset>
+						<ChipGroup
+							legend={t.position}
+							name="position"
+							options={POSITIONS.map((v) => [v, positionMessages[locale][v]])}
+							checked={p?.position}
+						/>
+						<ChipGroup
+							legend={t.foot}
+							name="foot"
+							options={(["LEFT", "RIGHT"] as const).map((v) => [v, t.feet[v]])}
+							checked={p?.foot}
+						/>
 						{field("license", t.license, d?.license ?? "", "text", false)}
 						{scout}
 					</Panel>
@@ -400,34 +356,7 @@ export function ProfileForm({
 						{!isPlayer && scout}
 					</Panel>
 				)}
-				<Panel id="settings" active={tab}>
-					<label className="block space-y-1.5">
-						<span className={labelClass}>{t.locale}</span>
-						<select className={inputClass} name="locale" defaultValue={locale}>
-							<option value="fr">Français</option>
-							<option value="en">English</option>
-						</select>
-					</label>
-					<label className="block space-y-1.5">
-						<span className={labelClass}>{t.email}</span>
-						<input
-							className={inputClass}
-							type="email"
-							value={own.email}
-							readOnly
-						/>
-					</label>
-					<p className="text-sm text-muted-foreground">
-						{t.emailReadonly}{" "}
-						<Link
-							className="underline text-foreground underline-offset-4"
-							to="/$locale/profile/account-security"
-							params={{ locale }}
-						>
-							{t.security}
-						</Link>
-					</p>
-				</Panel>
+				<SettingsPanel active={tab} locale={locale} email={own.email} />
 				<div className="space-y-2 border-t border-hair pt-5">
 					{error && (
 						<p role="alert" className="text-sm text-destructive">

@@ -1,16 +1,14 @@
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
-import {
-	AppwriteException,
-	type Models,
-	Permission,
-	Role,
-} from "node-appwrite";
+import { type Models, Permission, Role } from "node-appwrite";
 import {
 	AuthFailure,
+	boundary as guard,
 	identity,
+	isAppwrite,
 	mutation,
-	privateResponse,
+	viewerReason,
+	withTransaction,
 } from "./auth-context.server";
 import { assetTable, privateACL, publicACL } from "./media-db.server";
 import {
@@ -28,7 +26,6 @@ import {
 	fencedLifecycleCheckpoint,
 	LifecycleConflict,
 	lifecycleDB,
-	lifecycleTransaction,
 	lockTable,
 	operationTable,
 	optionalRow,
@@ -43,29 +40,22 @@ import {
 import { postRevision } from "./post-text.server";
 import type { PostTextResult } from "./post-text-contract";
 import type { Validated } from "./profile-input";
-import { reportUnexpected } from "./server-failure.server";
 
 const Conflict = LifecycleConflict;
-async function boundary<T>(run: () => Promise<T>): Promise<PostTextResult<T>> {
-	privateResponse();
-	try {
-		mutation();
-		return { ok: true, value: await run() };
-	} catch (e) {
-		if (
-			e instanceof Conflict ||
-			(e instanceof AppwriteException && e.code === 409)
-		)
-			return { ok: false, error: "conflict" };
-		if (e instanceof AuthFailure)
-			return {
-				ok: false,
-				error: e.reason === "credentials" ? "unauthorized" : e.reason,
-			};
-		reportUnexpected("post-lifecycle", e);
-		return { ok: false, error: "unavailable" };
-	}
-}
+const boundary = <T>(run: () => Promise<T>): Promise<PostTextResult<T>> =>
+	guard(
+		async () => {
+			mutation();
+			return run();
+		},
+		{
+			module: "post-lifecycle",
+			mapError: (e) =>
+				e instanceof Conflict || isAppwrite(e, 409)
+					? "conflict"
+					: viewerReason(e),
+		},
+	);
 async function actor<T>(input: Validated<T>) {
 	const { viewer } = await identity();
 	if (!input.valid) throw new AuthFailure("invalid");
@@ -95,7 +85,7 @@ export function transitionPost(input: Validated<PostTransition>) {
 		if (postRevision(before) !== v.expectedRevision) throw new Conflict();
 		if (!permitsTransition(before.status, v.target))
 			throw new AuthFailure("forbidden");
-		return lifecycleTransaction(db, async (tx) => {
+		return withTransaction(db, async (tx) => {
 			await fenceAccounts(tx, [owner]);
 			await unlocked(db, v.id, tx);
 			const p = await db.updateRow({
@@ -184,7 +174,7 @@ async function start(
 			newIds.some((id) => assets.some((a) => a.$id === id)))
 	)
 		throw new AuthFailure("invalid");
-	return lifecycleTransaction(db, async (tx) => {
+	return withTransaction(db, async (tx) => {
 		await fenceAccounts(tx, [owner]);
 		await unlocked(db, v.id, tx);
 		// Same parent write anchor as57; status and ACL commit together for deletion.
@@ -405,25 +395,19 @@ export function resumePostLifecycle(input: Validated<{ operationId: string }>) {
 	});
 }
 
-export async function readPostLifecycle(
+export function readPostLifecycle(
 	input: Validated<{ id: string }>,
 ): Promise<PostTextResult<LifecycleProgress | null>> {
-	privateResponse();
-	try {
-		const { owner, data: v, db } = await actor(input);
-		await owned(db, v.id, owner);
-		const lock = await optionalRow(db, lockTable, v.id);
-		if (!lock) return { ok: true, value: null };
-		const op = await db.getRow(ref(operationTable, lock.operationId));
-		if (op.ownerId !== owner) throw new AuthFailure("forbidden");
-		return { ok: true, value: operationDTO(op) };
-	} catch (e) {
-		if (e instanceof AuthFailure)
-			return {
-				ok: false,
-				error: e.reason === "credentials" ? "unauthorized" : e.reason,
-			};
-		reportUnexpected("post-lifecycle", e);
-		return { ok: false, error: "unavailable" };
-	}
+	return guard(
+		async () => {
+			const { owner, data: v, db } = await actor(input);
+			await owned(db, v.id, owner);
+			const lock = await optionalRow(db, lockTable, v.id);
+			if (!lock) return null;
+			const op = await db.getRow(ref(operationTable, lock.operationId));
+			if (op.ownerId !== owner) throw new AuthFailure("forbidden");
+			return operationDTO(op);
+		},
+		{ module: "post-lifecycle", mapError: viewerReason },
+	);
 }

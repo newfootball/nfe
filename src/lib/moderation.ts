@@ -4,13 +4,8 @@ import {
 	validateReinstate,
 	validateSuspend,
 } from "./account-suspension-contract";
-import {
-	createReport,
-	dashboard,
-	decidePost,
-	decideReport,
-	listAdmin,
-} from "./moderation.server";
+import { createReport, decidePost, decideReport } from "./moderation.server";
+import { dashboard, listAdmin } from "./moderation-admin.server";
 import {
 	validateAdminPage,
 	validateDecision,

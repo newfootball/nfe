@@ -8,10 +8,15 @@ import {
 	getCookie,
 	setCookie,
 } from "@tanstack/react-start/server";
-import { Account, AppwriteException, ID, Users } from "node-appwrite";
+import { Account, ID, Users } from "node-appwrite";
 import * as oidc from "openid-client";
 import { z } from "zod";
-import { client, configuration, identity } from "./auth-context.server";
+import {
+	client,
+	configuration,
+	identity,
+	isAppwrite,
+} from "./auth-context.server";
 import {
 	completeCallback,
 	linkIdentity,
@@ -218,8 +223,7 @@ export async function completeGoogle(url: URL) {
 						await users.delete({ userId });
 					} catch (error) {
 						// Already gone, for instance after a lost answer: nothing left.
-						if (!(error instanceof AppwriteException && error.code === 404))
-							throw error;
+						if (!isAppwrite(error, 404)) throw error;
 					}
 				},
 				wait: (attempt) =>

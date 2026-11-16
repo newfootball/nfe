@@ -1,48 +1,28 @@
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
-import {
-	AppwriteException,
-	type Models,
-	Permission,
-	Role,
-	TablesDB,
-} from "node-appwrite";
+import { type Models, Permission, Role, TablesDB } from "node-appwrite";
 import {
 	AuthFailure,
-	client,
-	configuration,
+	appwriteDatabaseId,
 	identity,
+	isAppwrite,
+	roleDB,
+	withTransaction,
 } from "./auth-context.server";
 import type { UploadAsset } from "./media-contract";
 import { acceptsOperationResult } from "./media-policy";
 
 export const assetTable = "media_assets";
-export function databaseId() {
-	const id = process.env.START_APPWRITE_DATABASE;
-	if (!id) throw new AuthFailure("unavailable");
-	return id;
-}
+export const databaseId = appwriteDatabaseId;
 export function mediaDB(write = false) {
-	const key =
-		process.env[
-			write
-				? "START_APPWRITE_MEDIA_WRITER_KEY"
-				: "START_APPWRITE_MEDIA_READER_KEY"
-		];
-	if (
-		!key ||
-		[
-			process.env.START_APPWRITE_SESSION_KEY,
-			process.env.START_APPWRITE_PROFILE_WRITER_KEY,
-			process.env[
-				write
-					? "START_APPWRITE_MEDIA_READER_KEY"
-					: "START_APPWRITE_MEDIA_WRITER_KEY"
-			],
-		].includes(key)
-	)
-		throw new AuthFailure("unavailable");
-	return new TablesDB(client(configuration()).setKey(key));
+	const reader = "START_APPWRITE_MEDIA_READER_KEY",
+		writer = "START_APPWRITE_MEDIA_WRITER_KEY";
+	return roleDB(write ? writer : reader, {
+		distinctFrom: [
+			"START_APPWRITE_PROFILE_WRITER_KEY",
+			write ? reader : writer,
+		],
+	});
 }
 export const privateACL = (id: string) => [Permission.read(Role.user(id))];
 export const publicACL = [Permission.read(Role.any())];
@@ -58,7 +38,7 @@ export async function maybeRow(db: TablesDB, tableId: string, rowId: string) {
 	try {
 		return await row(db, tableId, rowId);
 	} catch (e) {
-		if (e instanceof AppwriteException && e.code === 404) return null;
+		if (isAppwrite(e, 404)) return null;
 		throw e;
 	}
 }
@@ -97,18 +77,8 @@ export async function patch(
 export async function transaction<T>(
 	run: (db: TablesDB, transactionId: string) => Promise<T>,
 ) {
-	const db = mediaDB(true),
-		tx = await db.createTransaction({ ttl: 60 });
-	try {
-		const value = await run(db, tx.$id);
-		await db.updateTransaction({ transactionId: tx.$id, commit: true });
-		return value;
-	} catch (e) {
-		try {
-			await db.updateTransaction({ transactionId: tx.$id, rollback: true });
-		} catch {}
-		throw e;
-	}
+	const db = mediaDB(true);
+	return withTransaction(db, (transactionId) => run(db, transactionId));
 }
 export function uploadDTO(
 	a: Models.DefaultRow,

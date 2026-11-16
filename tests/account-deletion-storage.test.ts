@@ -32,7 +32,7 @@ mock.module("../src/lib/post-lifecycle-storage.server", () => ({
 		START_MEDIA_PREFIX: "prefix/",
 	}),
 }));
-mock.module("../src/lib/media-upload.server", () => ({
+mock.module("../src/lib/media-storage.server", () => ({
 	objectRef: (a: Models.DefaultRow) => {
 		if (
 			a.provider !== "B2" ||
@@ -43,24 +43,6 @@ mock.module("../src/lib/media-upload.server", () => ({
 			throw new Error("foreign");
 		return { Bucket: a.bucket, Key: a.objectKey };
 	},
-	...Object.fromEntries(
-		[
-			"allocate",
-			"resume",
-			"signPart",
-			"finalize",
-			"cancel",
-			"purgeDiscarded",
-			"consumeMediaPurges",
-		].map((name) => [
-			name,
-			() => {
-				throw new Error(`${name} is not mocked`);
-			},
-		]),
-	),
-}));
-mock.module("../src/lib/media-storage.server", () => ({
 	storage: () => ({
 		s3: {
 			destroy() {},

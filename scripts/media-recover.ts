@@ -15,8 +15,7 @@ import {
 	row,
 	transaction,
 } from "../src/lib/media-db.server";
-import { storage } from "../src/lib/media-storage.server";
-import { objectRef } from "../src/lib/media-upload.server";
+import { objectRef, storage } from "../src/lib/media-storage.server";
 
 const { values } = parseArgs({
 	args: Bun.argv.slice(2),

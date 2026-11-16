@@ -1,208 +1,44 @@
 import "@tanstack/react-start/server-only";
-import { createHash } from "node:crypto";
-import {
-	AppwriteException,
-	type Models,
-	Permission,
-	Query,
-	Role,
-	TablesDB,
-} from "node-appwrite";
+import { type Models, Permission, Query, Role, TablesDB } from "node-appwrite";
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
 import {
-	AuthFailure,
-	client,
-	configuration,
 	identity,
+	isAppwrite,
 	mutation,
-	privateResponse,
+	withTransaction,
 } from "./auth-context.server";
 import { foldSearch } from "./feed-input";
 import {
 	type ConversationPage,
 	type MessagePage,
-	type MessagePeer,
-	type MessagingError,
-	type MessagingResult,
 	messageDTO,
 	messageEvent,
 } from "./messaging-contract";
 import {
+	allowed,
+	boundary,
+	byId,
+	conversationId,
+	databaseId,
+	Failure,
+	fields,
+	hash,
+	list,
+	optional,
+	pageQueries,
+	pairQueries,
+	ref,
+	writer,
+} from "./messaging-db.server";
+import {
 	type MessagePageInput,
 	messageCursor,
-	parseMessageCursor,
 	type SendMessageInput,
 } from "./messaging-input";
 import { messageNotification } from "./notification-contract";
-import { stageNotification } from "./notification-outbox.server";
+import { stageNotification } from "./notification-staging.server";
 import type { Validated } from "./profile-input";
-import { reportUnexpected } from "./server-failure.server";
 
-const fields = [
-	"$id",
-	"fromUserId",
-	"toUserId",
-	"content",
-	"readAt",
-	"createdAt",
-	"updatedAt",
-];
-class Failure extends Error {
-	constructor(readonly reason: MessagingError) {
-		super(reason);
-	}
-}
-async function boundary<T>(run: () => Promise<T>): Promise<MessagingResult<T>> {
-	privateResponse();
-	try {
-		return { ok: true, value: await run() };
-	} catch (e) {
-		if (e instanceof Failure) return { ok: false, error: e.reason };
-		if (e instanceof AuthFailure)
-			return {
-				ok: false,
-				error: e.reason === "credentials" ? "unauthorized" : e.reason,
-			};
-		reportUnexpected("messaging", e);
-		return { ok: false, error: "unavailable" };
-	}
-}
-function databaseId() {
-	const id = process.env.START_APPWRITE_DATABASE;
-	if (!id) throw new Failure("unavailable");
-	return id;
-}
-function writer() {
-	const c = configuration(),
-		key = process.env.START_APPWRITE_MESSAGING_WRITER_KEY;
-	if (
-		!key ||
-		[
-			c.key,
-			process.env.START_APPWRITE_PROFILE_WRITER_KEY,
-			process.env.START_APPWRITE_FEED_READER_KEY,
-			process.env.START_APPWRITE_FOLLOW_WRITER_KEY,
-			process.env.START_APPWRITE_POST_TEXT_WRITER_KEY,
-		].includes(key)
-	)
-		throw new Failure("unavailable");
-	return new TablesDB(client(c).setKey(key));
-}
-function ref(tableId: string, rowId: string) {
-	return { databaseId: databaseId(), tableId, rowId };
-}
-async function optional(db: TablesDB, tableId: string, rowId: string) {
-	try {
-		return await db.getRow(ref(tableId, rowId));
-	} catch (e) {
-		if (e instanceof AppwriteException && [401, 403, 404].includes(e.code))
-			return null;
-		throw e;
-	}
-}
-async function byId(
-	db: TablesDB,
-	tableId: string,
-	ids: string[],
-	queries: string[] = [],
-) {
-	const unique = [...new Set(ids)],
-		rows = new Map<string, Models.DefaultRow>();
-	if (!unique.length) return rows;
-	try {
-		const result = await list(db, tableId, [
-			Query.equal("$id", unique),
-			Query.limit(unique.length),
-			...queries,
-		]);
-		for (const row of result.rows) rows.set(row.$id, row);
-	} catch (e) {
-		if (!(e instanceof AppwriteException && [401, 403, 404].includes(e.code)))
-			throw e;
-	}
-	return rows;
-}
-function hash(...values: string[]) {
-	return createHash("sha256")
-		.update(JSON.stringify(values))
-		.digest("hex")
-		.slice(0, 36);
-}
-function conversationId(a: string, b: string) {
-	return hash("conversation", ...[a, b].sort());
-}
-async function peer(db: TablesDB, id: string): Promise<MessagePeer> {
-	const row = await optional(db, "profiles", id);
-	if (!row || !row.isOnboarded) throw new Failure("forbidden");
-	return { id, name: row.name, image: row.image };
-}
-function pairQueries(a: string, b: string) {
-	return Query.or([
-		Query.and([Query.equal("fromUserId", a), Query.equal("toUserId", b)]),
-		Query.and([Query.equal("fromUserId", b), Query.equal("toUserId", a)]),
-	]);
-}
-async function list(db: TablesDB, tableId: string, queries: string[]) {
-	return db.listRows({
-		databaseId: databaseId(),
-		tableId,
-		queries,
-		total: false,
-	});
-}
-async function allowed(db: TablesDB, actor: string, target: string) {
-	if (actor === target) throw new Failure("forbidden");
-	await Promise.all([peer(db, actor), peer(db, target)]);
-	const prior = await list(db, "messages", [
-		pairQueries(actor, target),
-		Query.select(["$id"]),
-		Query.limit(1),
-	]);
-	if (prior.rows.length) return;
-	const follows = await list(db, "follows", [
-		Query.or([
-			Query.and([
-				Query.equal("followerId", actor),
-				Query.equal("followingId", target),
-			]),
-			Query.and([
-				Query.equal("followerId", target),
-				Query.equal("followingId", actor),
-			]),
-		]),
-		Query.limit(1),
-		Query.select(["$id"]),
-	]);
-	if (!follows.rows.length) throw new Failure("forbidden");
-}
-function pageQueries(
-	input: MessagePageInput,
-	owner: string,
-	dateField: string,
-) {
-	let cursor: ReturnType<typeof parseMessageCursor>;
-	try {
-		cursor = parseMessageCursor(input, owner);
-	} catch {
-		throw new Failure("invalid");
-	}
-	const queries = [
-		Query.orderDesc(dateField),
-		Query.orderDesc("$id"),
-		Query.limit(input.limit + 1),
-	];
-	if (cursor)
-		queries.push(
-			Query.or([
-				Query.lessThan(dateField, cursor.time),
-				Query.and([
-					Query.equal(dateField, cursor.time),
-					Query.lessThan("$id", cursor.id),
-				]),
-			]),
-		);
-	return queries;
-}
 export function readMessages(input: Validated<MessagePageInput>) {
 	return boundary(async (): Promise<MessagePage> => {
 		const { viewer, sessionClient } = await identity();
@@ -368,86 +204,91 @@ export function sendPrivateMessage(input: Validated<SendMessageInput>) {
 				optional(db, "message_conversations", conversation),
 			]);
 			if (quota && Number(quota.count) >= 20) throw new Failure("rateLimited");
-			const tx = await write.createTransaction({ ttl: 60 }),
-				transactionId = tx.$id;
 			try {
-				await fenceAccounts(transactionId, [viewer.id, v.toUserId]);
-				const quotaData = {
-					senderId: viewer.id,
-					window,
-					count: Number(quota?.count ?? 0) + 1,
-				};
-				if (quota)
-					await write.updateRow({
-						...ref("message_limits", quotaId),
-						data: quotaData,
-						transactionId,
-					});
-				else
-					await write.createRow({
-						...ref("message_limits", quotaId),
-						data: quotaData,
-						permissions: [],
-						transactionId,
-					});
-				// Anchor write BEFORE live recheck; commit conflicts cover later writers.
-				const liveQuota = await optional(write, "message_limits", quotaId);
-				if (Number(liveQuota?.count ?? 0) !== Number(quota?.count ?? 0))
-					throw new Failure("conflict");
-				const at = new Date(
-					Math.max(
-						Date.now(),
-						Date.parse(String(previous?.latestAt ?? "1970-01-01")) + 1,
-					),
-				).toISOString();
-				const permissions = [
-					Permission.read(Role.user(viewer.id)),
-					Permission.read(Role.user(v.toUserId)),
-				];
-				const row = await write.createRow({
-					...ref("messages", id),
-					data: {
-						fromUserId: viewer.id,
-						toUserId: v.toUserId,
-						content: v.content,
-						readAt: null,
-						createdAt: at,
-						updatedAt: at,
-					},
-					permissions,
-					transactionId,
-				});
-				const [participantA, participantB] = [viewer.id, v.toUserId].sort();
-				const data = { participantA, participantB, latestAt: at, latestId: id };
-				if (previous)
-					await write.updateRow({
-						...ref("message_conversations", conversation),
-						data,
-						transactionId,
-					});
-				else
-					await write.createRow({
-						...ref("message_conversations", conversation),
-						data,
+				return await withTransaction(write, async (transactionId) => {
+					await fenceAccounts(transactionId, [viewer.id, v.toUserId]);
+					const quotaData = {
+						senderId: viewer.id,
+						window,
+						count: Number(quota?.count ?? 0) + 1,
+					};
+					if (quota)
+						await write.updateRow({
+							...ref("message_limits", quotaId),
+							data: quotaData,
+							transactionId,
+						});
+					else
+						await write.createRow({
+							...ref("message_limits", quotaId),
+							data: quotaData,
+							permissions: [],
+							transactionId,
+						});
+					// Anchor write BEFORE live recheck; commit conflicts cover later writers.
+					const liveQuota = await optional(write, "message_limits", quotaId);
+					if (Number(liveQuota?.count ?? 0) !== Number(quota?.count ?? 0))
+						throw new Failure("conflict");
+					const at = new Date(
+						Math.max(
+							Date.now(),
+							Date.parse(String(previous?.latestAt ?? "1970-01-01")) + 1,
+						),
+					).toISOString();
+					const permissions = [
+						Permission.read(Role.user(viewer.id)),
+						Permission.read(Role.user(v.toUserId)),
+					];
+					const row = await write.createRow({
+						...ref("messages", id),
+						data: {
+							fromUserId: viewer.id,
+							toUserId: v.toUserId,
+							content: v.content,
+							readAt: null,
+							createdAt: at,
+							updatedAt: at,
+						},
 						permissions,
 						transactionId,
 					});
-				const live = await optional(db, "message_conversations", conversation);
-				if (live?.latestId !== previous?.latestId)
-					throw new Failure("conflict");
-				const response = sameReplay(row, v, viewer.id);
-				await stageNotification(
-					transactionId,
-					messageNotification(response.event),
-				);
-				await write.updateTransaction({ transactionId, commit: true });
-				return response;
+					const [participantA, participantB] = [viewer.id, v.toUserId].sort();
+					const data = {
+						participantA,
+						participantB,
+						latestAt: at,
+						latestId: id,
+					};
+					if (previous)
+						await write.updateRow({
+							...ref("message_conversations", conversation),
+							data,
+							transactionId,
+						});
+					else
+						await write.createRow({
+							...ref("message_conversations", conversation),
+							data,
+							permissions,
+							transactionId,
+						});
+					const live = await optional(
+						db,
+						"message_conversations",
+						conversation,
+					);
+					if (live?.latestId !== previous?.latestId)
+						throw new Failure("conflict");
+					const response = sameReplay(row, v, viewer.id);
+					await stageNotification(
+						transactionId,
+						messageNotification(response.event),
+					);
+					return response;
+				});
 			} catch (e) {
-				try {
-					await write.updateTransaction({ transactionId, rollback: true });
-				} catch {}
 				if (
-					(e instanceof AppwriteException && e.code === 409) ||
+					isAppwrite(e, 409) ||
 					(e instanceof Failure && e.reason === "conflict")
 				)
 					continue;
@@ -474,9 +315,7 @@ export function markMessagesRead(input: Validated<{ ids: string[] }>) {
 				return row;
 			}),
 		);
-		const tx = await write.createTransaction({ ttl: 60 }),
-			transactionId = tx.$id;
-		try {
+		await withTransaction(write, async (transactionId) => {
 			await fenceAccounts(transactionId, [
 				viewer.id,
 				...rows.map((row) => String(row.fromUserId)),
@@ -488,13 +327,7 @@ export function markMessagesRead(input: Validated<{ ids: string[] }>) {
 						data: { readAt: new Date().toISOString() },
 						transactionId,
 					});
-			await write.updateTransaction({ transactionId, commit: true });
-		} catch (e) {
-			try {
-				await write.updateTransaction({ transactionId, rollback: true });
-			} catch {}
-			throw e;
-		}
+		});
 		return { ownerId: viewer.id, ids: rows.map((r) => r.$id) };
 	});
 }

@@ -13,9 +13,9 @@ import {
 	PostRow,
 	ReportRow,
 	StatusFilter,
-	UserRow,
 	VerificationRow,
 } from "../components/admin/admin-panels";
+import { UserRow } from "../components/admin/admin-users";
 import { fieldClass, SettingsHeader } from "../components/settings";
 import { Button } from "../components/ui/button";
 import type {

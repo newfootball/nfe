@@ -1,5 +1,6 @@
 import { z } from "zod/mini";
-import { ProfileIdSchema, validate } from "./profile-input";
+import { makeCursor, validate } from "./input";
+import { ProfileIdSchema } from "./profile-input";
 
 const id = ProfileIdSchema.shape.id;
 const cursor = z._default(
@@ -47,19 +48,16 @@ const CursorSchema = z.strictObject({
 	time: z.iso.datetime({ precision: 3 }),
 	id: ProfileIdSchema.shape.id,
 });
-export function interactionCursor(scope: string, time: string, id: string) {
-	return encodeURIComponent(
-		JSON.stringify({
-			version: 1,
-			scope,
-			time: new Date(time).toISOString(),
-			id,
-		}),
-	);
-}
-export function parseInteractionCursor(scope: string, value: string | null) {
-	if (!value) return null;
-	const cursor = CursorSchema.parse(JSON.parse(decodeURIComponent(value)));
-	if (cursor.scope !== scope) throw new Error("Invalid cursor scope");
-	return cursor;
-}
+const scoped = makeCursor(
+	CursorSchema,
+	(cursor, scope: string) => cursor.scope === scope,
+);
+export const interactionCursor = (scope: string, time: string, id: string) =>
+	scoped.encode({
+		version: 1,
+		scope,
+		time: new Date(time).toISOString(),
+		id,
+	});
+export const parseInteractionCursor = (scope: string, value: string | null) =>
+	scoped.decode(value, scope);

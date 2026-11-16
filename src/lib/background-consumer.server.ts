@@ -5,7 +5,7 @@ import {
 	runBackgroundConsumers,
 	throttledCounts,
 } from "./background-consumer";
-import { consumeMediaPurges } from "./media-upload.server";
+import { consumeMediaPurges } from "./media-purge.server";
 import {
 	consumeNotifications,
 	notificationOutboxCounts,

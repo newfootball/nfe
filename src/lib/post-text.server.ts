@@ -1,14 +1,17 @@
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
 import { createHash } from "node:crypto";
-import { AppwriteException, type Models, Query, TablesDB } from "node-appwrite";
+import { type Models, Query, TablesDB } from "node-appwrite";
 import {
 	AuthFailure,
-	client,
-	configuration,
+	appwriteDatabaseId,
+	boundary as guard,
 	identity,
+	isAppwrite,
 	mutation,
-	privateResponse,
+	roleDB,
+	viewerReason,
+	withTransaction,
 } from "./auth-context.server";
 import { foldSearch } from "./feed-input";
 import { ownPostDTO, type PostTextResult } from "./post-text-contract";
@@ -19,7 +22,6 @@ import {
 	parseOwnCursor,
 } from "./post-text-input";
 import type { Validated } from "./profile-input";
-import { reportUnexpected } from "./server-failure.server";
 
 const fields = [
 	"$id",
@@ -41,42 +43,22 @@ class Failure extends Error {
 		super(reason);
 	}
 }
-async function boundary<T>(run: () => Promise<T>): Promise<PostTextResult<T>> {
-	privateResponse();
-	try {
-		return { ok: true, value: await run() };
-	} catch (e) {
-		if (e instanceof Failure) return { ok: false, error: e.reason };
-		if (e instanceof AuthFailure)
-			return {
-				ok: false,
-				error: e.reason === "credentials" ? "unauthorized" : e.reason,
-			};
-		if (e instanceof AppwriteException && e.code === 409)
-			return { ok: false, error: "conflict" };
-		reportUnexpected("post-text", e);
-		return { ok: false, error: "unavailable" };
-	}
-}
-function databaseId() {
-	const id = process.env.START_APPWRITE_DATABASE;
-	if (!id) throw new AuthFailure("unavailable");
-	return id;
-}
-function writer() {
-	const c = configuration(),
-		key = process.env.START_APPWRITE_POST_TEXT_WRITER_KEY;
-	if (
-		!key ||
-		[
-			c.key,
-			process.env.START_APPWRITE_FEED_READER_KEY,
-			process.env.START_APPWRITE_PROFILE_WRITER_KEY,
-		].includes(key)
-	)
-		throw new AuthFailure("unavailable");
-	return new TablesDB(client(c).setKey(key));
-}
+const boundary = <T>(run: () => Promise<T>): Promise<PostTextResult<T>> =>
+	guard(run, {
+		module: "post-text",
+		mapError: (e) =>
+			e instanceof Failure
+				? e.reason
+				: (viewerReason(e) ?? (isAppwrite(e, 409) ? "conflict" : undefined)),
+	});
+const databaseId = appwriteDatabaseId;
+const writer = () =>
+	roleDB("START_APPWRITE_POST_TEXT_WRITER_KEY", {
+		distinctFrom: [
+			"START_APPWRITE_FEED_READER_KEY",
+			"START_APPWRITE_PROFILE_WRITER_KEY",
+		],
+	});
 export function postRevision(row: Models.DefaultRow) {
 	// Backend revision plus business snapshot: opaque token, never an authority claim.
 	return createHash("sha256")
@@ -98,9 +80,8 @@ async function own(db: TablesDB, id: string, owner: string) {
 		});
 	} catch (e) {
 		if (
-			e instanceof AppwriteException &&
-			([401, 403].includes(e.code) ||
-				(e.code === 404 && e.type === "row_not_found"))
+			isAppwrite(e, 401, 403) ||
+			(isAppwrite(e, 404) && e.type === "row_not_found")
 		)
 			throw new Failure("notFound");
 		throw e;
@@ -176,17 +157,16 @@ export function editPostText(input: Validated<EditPostTextInput>) {
 			before = await own(db, v.id, viewer.id);
 		if (postRevision(before) !== v.expectedRevision)
 			throw new Failure("conflict");
-		const write = writer(),
-			tx = await write.createTransaction({ ttl: 60 });
-		try {
-			await fenceAccounts(tx.$id, [viewer.id]);
+		const write = writer();
+		return withTransaction(write, async (transactionId) => {
+			await fenceAccounts(transactionId, [viewer.id]);
 			// Stage BEFORE the second live read. The staged write anchors Appwrite's
 			// conflict detection; checking only before staging leaves a lost-update gap.
 			const changed = await write.updateRow({
 				databaseId: databaseId(),
 				tableId: "posts",
 				rowId: v.id,
-				transactionId: tx.$id,
+				transactionId,
 				data: {
 					title: v.title,
 					description: v.description,
@@ -202,16 +182,7 @@ export function editPostText(input: Validated<EditPostTextInput>) {
 				throw new Failure("conflict");
 			// Validate the response before committing; never replace ACLs/media/business dates.
 			const value = ownPostDTO(changed, postRevision(changed));
-			await write.updateTransaction({ transactionId: tx.$id, commit: true });
 			return value;
-		} catch (e) {
-			try {
-				await write.updateTransaction({
-					transactionId: tx.$id,
-					rollback: true,
-				});
-			} catch {}
-			throw e;
-		}
+		});
 	});
 }

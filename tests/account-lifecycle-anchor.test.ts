@@ -218,7 +218,7 @@ test("concurrent ACTIVE changes and first creation remain retryable, while withd
 
 test("admin deletion fences the comment author before the delete can run", async () => {
 	const { deleteCommentAnchored } = await import(
-		"../src/lib/interactions.server"
+		"../src/lib/interactions-comments.server"
 	);
 	const store = new Store();
 	store.seed("account_lifecycle_anchors", "admin", { state: "ACTIVE" });

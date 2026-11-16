@@ -13,12 +13,14 @@ import { legacyNotification } from "../src/lib/notification-contract";
 import { formatNotificationDate } from "../src/lib/notification-messages";
 import {
 	consumeNotifications,
-	notificationTransaction,
 	OUTBOX_ATTEMPTS,
 	recoverNotification,
+} from "../src/lib/notification-outbox.server";
+import {
+	notificationTransaction,
 	stageLegacyNotification,
 	stageNotification,
-} from "../src/lib/notification-outbox.server";
+} from "../src/lib/notification-staging.server";
 import { expectSignedInAs } from "./signed-in";
 
 const { endpoint, state } = localStacks.notification;
