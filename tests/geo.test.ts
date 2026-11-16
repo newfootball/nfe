@@ -135,12 +135,14 @@ describe("profile place", () => {
 });
 
 describe("scouting and explore filters", () => {
-	test("only recruiters, clubs and admins can scout", () => {
-		expect(canScout("RECRUITER", false)).toBe(true);
-		expect(canScout("CLUB", false)).toBe(true);
-		expect(canScout("PLAYER", true)).toBe(true);
+	test("only verified recruiters, clubs and admins can scout", () => {
+		expect(canScout("RECRUITER", "VERIFIED", false)).toBe(true);
+		expect(canScout("CLUB", "VERIFIED", false)).toBe(true);
+		expect(canScout("PLAYER", null, true)).toBe(true);
+		for (const state of ["PENDING", "REJECTED", null, undefined])
+			expect(canScout("RECRUITER", state, false)).toBe(false);
 		for (const type of ["PLAYER", "COACH", "USER", undefined])
-			expect(canScout(type, false)).toBe(false);
+			expect(canScout(type, "VERIFIED", false)).toBe(false);
 	});
 	test("scouting request bounds radius, page and position", () => {
 		const base = { city: lyon.id, lon: lyon.lon, lat: lyon.lat };

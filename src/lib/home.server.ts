@@ -29,7 +29,7 @@ import {
 	weekWindow,
 } from "./home-contract";
 import type { Validated } from "./profile-input";
-import { canScout } from "./scouting-input";
+import { isScoutingRole } from "./scouting-input";
 
 const LOCKER_SIZE = 8;
 const FOLLOWING_SCAN = 100;
@@ -389,7 +389,7 @@ export function readBadge() {
 			name: (row?.name as string | null | undefined) ?? viewer.name ?? null,
 			image: safeImage((row?.image as string | null | undefined) ?? null),
 			jerseyNumber: (row?.jerseyNumber as number | null | undefined) ?? null,
-			scout: canScout(row?.userType, viewer.role === "admin"),
+			scout: isScoutingRole(row?.userType) || viewer.role === "admin",
 		};
 	});
 }

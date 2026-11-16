@@ -70,6 +70,10 @@ export async function fixtureSetup() {
 		db,
 		databaseId,
 	);
+	await (await import(`${schema}/scouting-v1.mts`)).provisionScoutingV1(
+		db,
+		databaseId,
+	);
 	await provisionMediaV3(db, databaseId);
 	const { provisionLifecycleV1 } = await import(`${schema}/lifecycle-v1.mts`);
 	await provisionLifecycleV1(db, databaseId);

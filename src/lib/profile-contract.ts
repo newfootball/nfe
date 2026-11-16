@@ -52,6 +52,10 @@ export function publicProfile(row: Record<string, unknown>) {
 		isOnboarded: row.isOnboarded === true,
 		createdAt: String(row.createdAt),
 		updatedAt: row.updatedAt as string | null,
+		// Badge only: set by an admin approval, cleared when the account leaves a scouting role.
+		verified:
+			typeof row.verifiedAt === "string" &&
+			(row.userType === "RECRUITER" || row.userType === "CLUB"),
 	};
 }
 export type PublicProfile = ReturnType<typeof publicProfile>;

@@ -89,6 +89,10 @@ export const UserTypeChangeSchema = z.strictObject({
 	id: ProfileIdSchema.shape.id,
 	userType: z.enum(USER_TYPES),
 });
+export const VerificationDecisionSchema = z.strictObject({
+	id: ProfileIdSchema.shape.id,
+	decision: z.enum(["APPROVED", "REJECTED"]),
+});
 export type Validated<T> = { valid: true; data: T } | { valid: false };
 export function validate<T>(
 	schema: z.ZodType<T>,
@@ -110,3 +114,6 @@ export const validateEmpty = (value: unknown) =>
 export type Onboarding = z.infer<typeof OnboardingSchema>;
 export type ProfileEdit = z.infer<typeof EditProfileSchema>;
 export type UserTypeChange = z.infer<typeof UserTypeChangeSchema>;
+export type VerificationDecision = z.infer<typeof VerificationDecisionSchema>;
+export const validateVerificationDecision = (value: unknown) =>
+	validate(VerificationDecisionSchema, value);

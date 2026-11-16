@@ -6,6 +6,7 @@ import { ExploreUserRow } from "../components/feed/explore-results";
 import { FeedPending } from "../components/feed/posts";
 import { CityField } from "../components/geo/city-field";
 import { Icon } from "../components/home/icon";
+import { ScoutStatus } from "../components/scouting/scout-status";
 import { Button } from "../components/ui/button";
 import { type Place, PlaceIdSchema, SCOUTING_RADII } from "../lib/geo-contract";
 import { geoMessages } from "../lib/geo-messages";
@@ -14,9 +15,9 @@ import { LEVELS, POSITIONS } from "../lib/profile-contract";
 import { positionMessages, profileMessages } from "../lib/profile-messages";
 import { scoutingOptions } from "../lib/scouting";
 import {
-	canScout,
 	ScoutingRadiusSchema,
 	type ScoutingRequest,
+	scoutAccess,
 } from "../lib/scouting-input";
 
 const ScoutingSearchSchema = z.object({
@@ -77,13 +78,17 @@ export const Route = createFileRoute("/$locale/scouting")({
 				to: "/$locale/onboarding",
 				params: { locale: params.locale },
 			});
-		const allowed = canScout(r.value.profile.userType, r.value.isAdmin);
+		const access = scoutAccess(
+			r.value.profile.userType,
+			r.value.verification,
+			r.value.isAdmin,
+		);
 		const place = center(deps, r.value.place);
-		if (allowed && place)
+		if (access === "allowed" && place)
 			await context.queryClient.ensureQueryData(
 				scoutingOptions(context.locale, request(deps, place)),
 			);
-		return { allowed, own: r.value.place };
+		return { access, own: r.value.place };
 	},
 	headers: () => ({ "Cache-Control": "private, no-store" }),
 	staleTime: 0,
@@ -122,7 +127,7 @@ const text = {
 const control =
 	"w-full h-10 rounded-md border border-hair bg-transparent px-3 text-[14px] outline-none focus:border-primary";
 function Page() {
-	const { allowed, own } = Route.useLoaderData();
+	const { access, own } = Route.useLoaderData();
 	const { locale } = Route.useRouteContext();
 	const search = Route.useSearch(),
 		navigate = Route.useNavigate();
@@ -132,13 +137,19 @@ function Page() {
 	const [cleared, setCleared] = useState(false);
 	const place = center(search, own);
 	const input = place && !cleared ? request(search, place) : null;
-	if (!allowed)
+	if (access !== "allowed")
 		return (
 			<div className="rise py-20 text-center text-sm text-muted-foreground">
 				<h1 className="font-oswald text-2xl font-bold tracking-wide uppercase text-foreground">
 					{t.title}
 				</h1>
-				<p className="mt-4">{t.forbidden}</p>
+				{access === "forbidden" ? (
+					<p className="mt-4">{t.forbidden}</p>
+				) : (
+					<div className="mx-auto mt-4 max-w-md text-left">
+						<ScoutStatus state={access} locale={locale} />
+					</div>
+				)}
 			</div>
 		);
 	const go = (patch: Partial<ScoutingSearch>) =>

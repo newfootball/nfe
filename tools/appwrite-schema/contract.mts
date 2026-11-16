@@ -7,6 +7,10 @@ import {
 	oauthIdentityTables,
 } from "./oauth-identity-v1-contract.mts";
 import { enums, tables } from "./schema.mts";
+import {
+	scoutingV1Columns,
+	scoutingV1Tables,
+} from "./scouting-v1-contract.mts";
 
 const prisma = await Bun.file(
 	new URL("./legacy/schema.prisma", import.meta.url),
@@ -128,6 +132,30 @@ assert.deepEqual([...oauthIdentityEvents].sort(), [
 	"signup",
 	"unlink",
 ]);
+for (const [name, extension] of Object.entries(scoutingV1Columns)) {
+	const existing = tables[name]?.columns;
+	assert.ok(existing, `scouting-v1 extends unknown table ${name}`);
+	for (const [key, column] of Object.entries(extension.columns)) {
+		assert.ok(!existing[key], `scouting-v1 redefines ${name}.${key}`);
+		assert.equal(column.required, false, `scouting-v1 ${name}.${key} optional`);
+		assert.notEqual(column.type, "point", "Coordinates stay off shared tables");
+	}
+	for (const index of extension.indexes)
+		for (const column of index.columns)
+			assert.ok(existing[column] ?? extension.columns[column]);
+}
+for (const [name, table] of Object.entries(scoutingV1Tables)) {
+	assert.ok(
+		!tables[name] && !homeV1Tables[name] && !oauthIdentityTables[name],
+		`scouting-v1 table ${name} collides`,
+	);
+	for (const index of table.indexes)
+		for (const column of index.columns) assert.ok(table.columns[column]);
+}
+assert.ok(
+	scoutingV1Tables.profile_locations?.columns.cityLocation,
+	"Coordinates live in the owner/admin-only profile_locations table",
+);
 process.stdout.write(
 	`contract: ${Object.keys(mapping).length} models, ${Object.keys(enums).length} enums, privacy allowlist and index references passed\n`,
 );

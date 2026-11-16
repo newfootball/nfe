@@ -80,6 +80,7 @@ export function AdminTabs({
 		["reports", "PENDING"],
 		["posts", "PUBLISHED"],
 		["users", "PENDING"],
+		["verifications", "PENDING"],
 		["accounts", "PENDING"],
 	] as const;
 	return (
@@ -407,6 +408,67 @@ export function UserRow({
 						</select>
 					</label>
 				) : null
+			}
+		/>
+	);
+}
+
+export function VerificationRow({
+	v,
+	locale,
+	t,
+	busy,
+	onDecide,
+}: {
+	v: { id: string; name: string | null; userType: string; createdAt: string };
+	locale: Locale;
+	t: T;
+	busy: boolean;
+	onDecide: (decision: "APPROVED" | "REJECTED") => void;
+}) {
+	const p = profileMessages[locale];
+	return (
+		<Row
+			title={
+				<Link
+					to="/$locale/user/$id"
+					params={{ locale, id: v.id }}
+					className="hover:text-primary"
+				>
+					{v.name ?? v.id}
+				</Link>
+			}
+			meta={
+				<>
+					<p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+						<Badge hot>
+							{p.types[v.userType as keyof typeof p.types] ?? v.userType}
+						</Badge>
+						<span>
+							{t.joined} {day(v.createdAt, locale)}
+						</span>
+					</p>
+					<p className={mono}>{v.id}</p>
+				</>
+			}
+			aside={
+				<div className="flex gap-2">
+					<Button
+						size="sm"
+						disabled={busy}
+						onClick={() => onDecide("APPROVED")}
+					>
+						{t.approve}
+					</Button>
+					<Button
+						size="sm"
+						variant="outline"
+						disabled={busy}
+						onClick={() => onDecide("REJECTED")}
+					>
+						{t.decline}
+					</Button>
+				</div>
 			}
 		/>
 	);

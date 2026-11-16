@@ -256,8 +256,55 @@ Operator steps, **before** deploying an image that contains this change:
    `localisation` is never changed. Unresolved profiles keep their text and the profile
    form asks them to pick the city from the list. Re-running is safe. Delete the keys.
 
-The `/scouting` page (city + radius + position) is reserved to RECRUITER and CLUB
-profiles and admins; the server checks it on every request.
+The `/scouting` page (city + radius + position) is reserved to **verified** RECRUITER and
+CLUB profiles and admins; the server checks it on every request.
+
+## Scouting verification and private coordinates
+
+Recruiter and club accounts start `PENDING` (`private_profiles.scoutVerification`); only an
+admin approves or rejects them (admin panel → Vérifications). Each request and decision is
+written to `verification_events` (admin-readable only) in the same transaction. Approval sets
+the public `profiles.verifiedAt` badge. City coordinates move from the world-readable
+`profiles.cityLocation` to `profile_locations` (row readable by its owner and admins only);
+public profiles keep the city name. Scouting reads coordinates with `START_APPWRITE_FEED_READER_KEY`.
+
+Operator steps, in this exact order (every step is idempotent; only counts are printed):
+
+1. **Before deploying** the image, apply the additive `scouting-v1` schema (requires the
+   `geo-v1` marker; same temporary key scopes as `geo-v1`):
+
+   ```sh
+   export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+   NFE_SCOUTING_SCHEMA_KEY=<temporary key> bun run scouting:migrate provision
+   ```
+
+2. **Before deploying**, copy coordinates and set existing RECRUITER/CLUB accounts to
+   `PENDING` (key with `rows.read`, `rows.write`). Run any pending `geo:backfill run --apply`
+   first so its coordinates are copied too:
+
+   ```sh
+   NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate copy          # dry run
+   NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate copy --apply
+   ```
+
+3. Deploy the image. From then on the app writes `profile_locations` and never
+   `profiles.cityLocation`; existing recruiters and clubs see "verification in progress".
+
+4. **After the deploy**, scrub the public coordinates. `scrub` re-runs `copy` first, so
+   profiles edited by the previous image between steps 2 and 3 are not lost:
+
+   ```sh
+   NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate scrub          # dry run
+   NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate scrub --apply
+   ```
+
+   Re-running `scrub` must report `"scrubbed":0`. Delete the keys. Approve legitimate
+   accounts in the admin panel. Do not re-run `geo:backfill run --apply` after this step: it
+   writes `profiles.cityLocation`; follow it with `scouting:migrate scrub --apply` if needed.
+
+Rollback to an image older than this change after step 4: scouting finds no player until the
+coordinates are copied back to `profiles.cityLocation`, and existing coordinates stay private.
+The `profiles.cityLocation` column is kept (empty) for now; dropping it is a later, separate change.
 
 ## Playing level and openness (scout-v1)
 

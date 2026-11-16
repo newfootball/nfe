@@ -35,6 +35,7 @@ export async function fixtures() {
 		["home-v1", "provisionHomeV1"],
 		["geo-v1", "provisionGeoV1"],
 		["scout-v1", "provisionScoutV1"],
+		["scouting-v1", "provisionScoutingV1"],
 	] as const)
 		await (await import(`${directory}/${file}.mts`))[name](db, databaseId);
 	const file = `${state}/fixture.json`;
