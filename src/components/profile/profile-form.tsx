@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { setPreferredLocale } from "../../lib/locale";
 import type { Locale } from "../../lib/messages";
 import { saveProfile } from "../../lib/profile";
@@ -12,7 +12,22 @@ import { AvatarEditor } from "../media/avatar-editor";
 import { Button } from "../ui/button";
 
 const inputClass =
-	"block w-full rounded-md border bg-background px-3 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+	"block w-full rounded-md border border-hair bg-background px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring read-only:cursor-default read-only:bg-muted/40 read-only:text-muted-foreground";
+const labelClass = "text-sm font-medium";
+const chip =
+	"relative cursor-pointer rounded-full border border-hair px-3 py-1.5 text-sm transition-colors hover:border-foreground has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+	return (
+		<fieldset className="border-t border-hair pt-5">
+			<legend className="float-left mb-4 w-full text-lg font-bold">
+				{title}
+			</legend>
+			<div className="clear-both space-y-4">{children}</div>
+		</fieldset>
+	);
+}
+
 export function ProfileForm({
 	own,
 	locale,
@@ -37,8 +52,8 @@ export function ProfileForm({
 		required = false,
 		maxLength = 255,
 	) => (
-		<label className="block space-y-2">
-			{label}
+		<label className="block space-y-1.5">
+			<span className={labelClass}>{label}</span>
 			<input
 				className={inputClass}
 				name={name}
@@ -57,45 +72,29 @@ export function ProfileForm({
 			/>
 		</label>
 	);
-	const positions = (
-		<fieldset className="space-y-2">
-			<legend>{t.position}</legend>
-			<div className="grid gap-2 sm:grid-cols-2">
-				{POSITIONS.map((v) => (
-					<label key={v} className="flex gap-2">
-						<input
-							type="checkbox"
-							name="position"
-							value={v}
-							defaultChecked={p?.position.includes(v)}
-						/>
-						{positionMessages[locale][v]}
-					</label>
-				))}
-			</div>
-		</fieldset>
-	);
 	return (
 		<section className="space-y-6">
-			<h1 className="text-3xl font-bold">{t.edit}</h1>
-			<p>{t.privateNotice}</p>
+			<header className="space-y-1">
+				<h1 className="text-3xl font-bold">{t.edit}</h1>
+				<p className="text-sm text-muted-foreground">
+					{t.roleLabel} ·{" "}
+					<span className="font-medium text-foreground">
+						{p
+							? (t.types[p.userType as keyof typeof t.types] ?? p.userType)
+							: "—"}
+					</span>{" "}
+					· {t.roleReadonly}
+				</p>
+			</header>
 			<AvatarEditor
 				key={own.id}
 				viewerId={own.id}
 				locale={locale}
 				image={p?.image ?? null}
 			/>
-			<p className="text-sm">
-				{t.roleLabel} ·{" "}
-				<span className="font-medium">
-					{p
-						? (t.types[p.userType as keyof typeof t.types] ?? p.userType)
-						: "—"}
-				</span>{" "}
-				<span className="text-muted-foreground">{t.roleReadonly}</span>
-			</p>
+			<p className="text-sm text-muted-foreground">{t.privateNotice}</p>
 			<form
-				className="space-y-5"
+				className="space-y-8"
 				onSubmit={async (event) => {
 					event.preventDefault();
 					setBusy(true);
@@ -155,53 +154,77 @@ export function ProfileForm({
 					}
 				}}
 			>
-				{field("name", t.name, p?.name ?? "", "text", true, 128)}
-				<CityField
-					locale={locale}
-					label={t.city}
-					inputClassName={inputClass}
-					defaultPlace={own.place}
-					defaultText={p?.localisation ?? ""}
-				/>
-				<label className="block">
-					{t.biography}
-					<textarea
-						className={inputClass}
-						name="biography"
-						maxLength={65535}
-						defaultValue={p?.biography ?? ""}
+				<Group title={t.identity}>
+					{field("name", t.name, p?.name ?? "", "text", true, 128)}
+					<CityField
+						locale={locale}
+						label={t.city}
+						labelClassName={labelClass}
+						inputClassName={inputClass}
+						defaultPlace={own.place}
+						defaultText={p?.localisation ?? ""}
 					/>
-				</label>
-				{field(
-					"birthDate",
-					t.birthDate,
-					d?.birthday?.slice(0, 10) ?? "",
-					"date",
-				)}
-				{
-					<>
-						{positions}
-						<fieldset>
-							<legend>{t.foot}</legend>
+					<label className="block space-y-1.5">
+						<span className={labelClass}>{t.biography}</span>
+						<textarea
+							className={`${inputClass} min-h-32 resize-y`}
+							name="biography"
+							maxLength={65535}
+							defaultValue={p?.biography ?? ""}
+						/>
+					</label>
+					<div className="grid gap-4 sm:grid-cols-2">
+						{field(
+							"birthDate",
+							t.birthDate,
+							d?.birthday?.slice(0, 10) ?? "",
+							"date",
+							false,
+						)}
+						{field("fullName", t.fullName, d?.fullName ?? "", "text", false)}
+					</div>
+				</Group>
+				<Group title={t.pitch}>
+					<fieldset className="space-y-2">
+						<legend className={`${labelClass} mb-2`}>{t.position}</legend>
+						<div className="flex flex-wrap gap-2">
+							{POSITIONS.map((v) => (
+								<label key={v} className={chip}>
+									<input
+										type="checkbox"
+										name="position"
+										value={v}
+										defaultChecked={p?.position.includes(v)}
+										className="absolute inset-0 cursor-pointer opacity-0"
+									/>
+									{positionMessages[locale][v]}
+								</label>
+							))}
+						</div>
+					</fieldset>
+					<fieldset className="space-y-2">
+						<legend className={`${labelClass} mb-2`}>{t.foot}</legend>
+						<div className="flex flex-wrap gap-2">
 							{(["LEFT", "RIGHT"] as const).map((v) => (
-								<label className="mr-4" key={v}>
+								<label key={v} className={chip}>
 									<input
 										type="checkbox"
 										name="foot"
 										value={v}
 										defaultChecked={p?.foot.includes(v)}
+										className="absolute inset-0 cursor-pointer opacity-0"
 									/>
 									{t.feet[v]}
 								</label>
 							))}
-						</fieldset>
-						{field("license", t.license, d?.license ?? "")}
-					</>
-				}
-				{
-					<div className="grid grid-cols-[6rem_1fr] gap-3">
-						<label className="block space-y-2">
-							{t.jerseyNumber}
+						</div>
+					</fieldset>
+					{field("license", t.license, d?.license ?? "", "text", false)}
+				</Group>
+				<Group title={t.clubSection}>
+					<div className="grid grid-cols-[6rem_1fr] gap-4">
+						<label className="block space-y-1.5">
+							<span className={labelClass}>{t.jerseyNumber}</span>
 							<input
 								className={`${inputClass} font-display tabular-nums`}
 								name="jerseyNumber"
@@ -222,51 +245,63 @@ export function ProfileForm({
 								128,
 							)}
 					</div>
-				}
-				{field("fullName", t.fullName, d?.fullName ?? "")}
-				{p?.userType === "CLUB" && (
-					<>
-						{field("clubSize", t.clubSize, d?.clubSize ?? "", "number", true)}
-						{field(
-							"clubPosition",
-							t.clubPosition,
-							d?.clubPosition ?? "",
-							"text",
-							true,
-						)}
-					</>
-				)}
-				<label className="block">
-					{t.email}
-					<input
-						className={inputClass}
-						type="email"
-						value={own.email}
-						readOnly
-					/>
-				</label>
-				<p>
-					{t.emailReadonly}{" "}
-					<Link
-						className="underline"
-						to="/$locale/profile/account-security"
-						params={{ locale }}
-					>
-						{t.security}
-					</Link>
-				</p>
-				<label>
-					{t.locale}
-					<select className={inputClass} name="locale" defaultValue={locale}>
-						<option value="fr">Français</option>
-						<option value="en">English</option>
-					</select>
-				</label>
-				{error && <p role="alert">{error}</p>}
-				<div className="flex gap-4">
-					<Button disabled={busy} type="submit">
-						{t.save}
-					</Button>
+					{p?.userType === "CLUB" && (
+						<div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+							{field("clubSize", t.clubSize, d?.clubSize ?? "", "number", true)}
+							{field(
+								"clubPosition",
+								t.clubPosition,
+								d?.clubPosition ?? "",
+								"text",
+								true,
+							)}
+						</div>
+					)}
+				</Group>
+				<Group title={t.settings}>
+					<label className="block space-y-1.5">
+						<span className={labelClass}>{t.locale}</span>
+						<select className={inputClass} name="locale" defaultValue={locale}>
+							<option value="fr">Français</option>
+							<option value="en">English</option>
+						</select>
+					</label>
+					<label className="block space-y-1.5">
+						<span className={labelClass}>{t.email}</span>
+						<input
+							className={inputClass}
+							type="email"
+							value={own.email}
+							readOnly
+						/>
+					</label>
+					<p className="text-sm text-muted-foreground">
+						{t.emailReadonly}{" "}
+						<Link
+							className="text-foreground underline underline-offset-4"
+							to="/$locale/profile/account-security"
+							params={{ locale }}
+						>
+							{t.security}
+						</Link>
+					</p>
+				</Group>
+				<div className="space-y-2 border-t border-hair pt-5">
+					{error && (
+						<p role="alert" className="text-sm text-destructive">
+							{error}
+						</p>
+					)}
+					<div className="flex items-center gap-3">
+						<Button disabled={busy} type="submit">
+							{t.save}
+						</Button>
+						<Button asChild variant="outline">
+							<Link to="/$locale/profile" params={{ locale }}>
+								{t.back}
+							</Link>
+						</Button>
+					</div>
 				</div>
 			</form>
 		</section>
