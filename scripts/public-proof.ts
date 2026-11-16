@@ -281,8 +281,7 @@ try {
 					exact: true,
 				})
 				.click();
-			await page.waitForURL(`${base}/${locale}/private`);
-			assert.equal(await page.getByTestId("name").innerText(), name);
+			await page.waitForURL(`${base}/${locale}/onboarding`);
 			await context.close();
 		}
 	} finally {

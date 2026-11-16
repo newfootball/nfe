@@ -346,9 +346,9 @@ async function proof() {
 			browserIdentity.secret,
 		);
 		await record(
-			"browser login and direct private SSR with real Appwrite session",
+			"browser login and direct profile SSR with real Appwrite session",
 			async () => {
-				const response = await request("/fr/private", cookieHeader),
+				const response = await request("/fr/profile", cookieHeader),
 					html = await response.text();
 				assert.equal(response.status, 200);
 				assert.ok(html.includes(fixture.id));
@@ -365,7 +365,7 @@ async function proof() {
 				await stopApp();
 				await startApp(first.digest);
 				assert.ok(
-					(await (await request("/fr/private", cookieHeader)).text()).includes(
+					(await (await request("/fr/profile", cookieHeader)).text()).includes(
 						fixture.id,
 					),
 				);
@@ -460,7 +460,7 @@ async function proof() {
 				);
 				assert.deepEqual(await fingerprints(), configBefore);
 				assert.ok(
-					(await (await request("/fr/private", cookieHeader)).text()).includes(
+					(await (await request("/fr/profile", cookieHeader)).text()).includes(
 						fixture.id,
 					),
 				);
@@ -526,7 +526,7 @@ async function proof() {
 				}
 				assert.equal((await request("/_local/ready")).status, 200);
 				assert.ok(
-					(await (await request("/fr/private", cookieHeader)).text()).includes(
+					(await (await request("/fr/profile", cookieHeader)).text()).includes(
 						fixture.id,
 					),
 				);

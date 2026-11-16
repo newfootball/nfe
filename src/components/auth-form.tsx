@@ -154,7 +154,7 @@ export function AuthForm({
 				</button>
 			</p>
 			<Link
-				to="/$locale/private"
+				to="/$locale/profile"
 				params={{ locale }}
 				className="self-center text-[12px] text-muted-foreground transition-colors hover:text-foreground"
 			>

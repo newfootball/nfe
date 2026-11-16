@@ -97,5 +97,5 @@ test("messaging sign-in returnTo accepts only locale-scoped paths", async () => 
 		"/fr/messages/B%2fC",
 		"/fr/messages/.hidden",
 	])
-		expect(safeReturnPath(path, "fr")).toBe("/fr/private");
+		expect(safeReturnPath(path, "fr")).toBe("/fr/profile");
 });

@@ -43,7 +43,7 @@ async function login(page: Page, email: string, value: string, locale = "fr") {
 			exact: true,
 		})
 		.click();
-	await expect(page.getByTestId("identity")).toBeVisible();
+	await expect(page).toHaveURL(/\/(fr|en)\/(profile|onboarding)$/);
 }
 async function mailLink(email: string, after = 0) {
 	for (let i = 0; i < 80; i++) {

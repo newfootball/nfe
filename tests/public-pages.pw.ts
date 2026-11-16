@@ -196,3 +196,26 @@ test("glossary terms resolve from either language id and unknown ids 404", async
 		await context.close();
 	}
 });
+
+test("legacy /private lands on the profile hub and header sign-in keeps the current page", async ({
+	page,
+	request,
+	baseURL,
+}) => {
+	for (const locale of ["fr", "en"]) {
+		const legacy = await request.get(`${baseURL}/${locale}/private`, {
+			maxRedirects: 0,
+		});
+		expect(legacy.status()).toBeGreaterThanOrEqual(300);
+		expect(legacy.status()).toBeLessThan(400);
+		expect(legacy.headers().location).toBe(`/${locale}/profile`);
+		await page.goto(`${baseURL}/${locale}/about`);
+		await expect(
+			page.locator(`header a[href^="/${locale}/sign-in"]`),
+		).toHaveAttribute(
+			"href",
+			`/${locale}/sign-in?returnTo=%2F${locale}%2Fabout`,
+		);
+	}
+	await expect(page.locator('a[href$="/private"]')).toHaveCount(0);
+});

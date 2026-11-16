@@ -1,29 +1,28 @@
+const SLUG = "[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}";
+
 export function safeReturnPath(value: unknown, locale: "fr" | "en") {
 	const allowed = [
 		"post/my",
 		"messages",
-		"private",
 		"notifications",
 		"onboarding",
+		"scouting",
+		"explore",
 		"profile",
 		"profile/favorites",
+		"profile/follows",
 		"profile/edit-user",
 		"profile/account-security",
 	].map((path) => `/${locale}/${path}`);
-	const ownEdit =
-		typeof value === "string" &&
-		new RegExp(
-			`^/${locale}/post/[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}(?:/edit)?$`,
-		).test(value);
-	const messageThread =
-		typeof value === "string" &&
-		new RegExp(`^/${locale}/messages/[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$`).test(
-			value,
-		);
+	const dynamic = [
+		`post/${SLUG}(?:/edit)?`,
+		`messages/${SLUG}`,
+		`user/${SLUG}`,
+	].map((path) => new RegExp(`^/${locale}/${path}$`));
 	return typeof value === "string" &&
-		(allowed.includes(value) || ownEdit || messageThread)
+		(allowed.includes(value) || dynamic.some((pattern) => pattern.test(value)))
 		? value
-		: `/${locale}/private`;
+		: `/${locale}/profile`;
 }
 
 export function isTrustedMutation(request: Request, origin: string) {

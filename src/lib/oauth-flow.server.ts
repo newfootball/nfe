@@ -296,7 +296,7 @@ export async function completeCallback<T extends Issued>(
 		deps.publish(issued);
 		return decision.action === "signup"
 			? `/${tx.locale}/onboarding`
-			: `/${tx.locale}/private`;
+			: `/${tx.locale}/profile`;
 	} catch (error) {
 		return refusedPath(tx, error);
 	}

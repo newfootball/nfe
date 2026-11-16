@@ -662,7 +662,7 @@ test("isolated moderation: SSR/RPC guards, spoof, unique reports, thresholds, bo
 		page.getByRole("link", { name: "Reports", exact: true }),
 	).toBeVisible();
 	// Existing account transition clears Query and invalidates Router; no prior admin data survives.
-	await page.goto("/en/private");
+	await page.goto("/en/profile");
 	await page.getByRole("button", { name: "Sign out", exact: true }).click();
 	await page.goto("/en/admin");
 	await expect(page.getByRole("alert")).toHaveText("Administrators only");

@@ -17,6 +17,7 @@ import {
 } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
 import { endpoint, state } from "../scripts/profile-local";
+import { expectOnboarding } from "./signed-in";
 
 const databaseId = process.env.START_APPWRITE_DATABASE;
 if (!databaseId) throw new Error("Isolated profile database required");
@@ -126,7 +127,7 @@ async function signup(page: Page, type: string, locale = "en") {
 		})
 		.first()
 		.click();
-	await expect(page.getByTestId("identity")).toBeVisible();
+	await expectOnboarding(page, locale);
 }
 
 test("five account types: real signup, atomic onboarding/edit, public redaction and reload", async ({
@@ -170,7 +171,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		const read = page.waitForRequest(
 			(r) => r.url().includes("/_serverFn/") && r.method() === "GET",
 		);
-		await page.getByRole("link", { name: "My profile", exact: true }).click();
+		await page.getByRole("link", { name: "My space", exact: true }).click();
 		ownCall = await read;
 		await expect(page).toHaveURL(/\/en\/onboarding$/);
 		await expect(

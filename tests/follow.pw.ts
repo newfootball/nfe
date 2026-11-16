@@ -4,6 +4,7 @@ import { Client, Permission, Query, Role, TablesDB } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
 import { endpoint, state } from "../scripts/follow-local";
 import type { FollowChange, FollowPage } from "../src/lib/follow-contract";
+import { expectSignedInAs } from "./signed-in";
 
 const databaseId = "follow-proof";
 if (process.env.START_APPWRITE_DATABASE !== databaseId)
@@ -57,7 +58,7 @@ async function login(page: Page, actor: (typeof fixture.actors)[number]) {
 	await page.getByLabel("Email address").fill(`${actor.id}@example.test`);
 	await page.getByLabel("Password", { exact: true }).fill(actor.password);
 	await page.getByRole("button", { name: "Sign in", exact: true }).click();
-	await expect(page.getByTestId("identity")).toHaveText(actor.id);
+	await expectSignedInAs(page, actor.id);
 }
 async function clearPair() {
 	const { rows } = await db.listRows({

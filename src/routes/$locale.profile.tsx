@@ -1,6 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ProfileView } from "../components/profile/profile-view";
 import { Chevron, SettingsLinks } from "../components/settings";
+import { SignOutButton } from "../components/sign-out-button";
 import { getOwnProfile } from "../lib/profile";
 import { profileMessages } from "../lib/profile-messages";
 export const Route = createFileRoute("/$locale/profile")({
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/$locale/profile")({
 });
 function Page() {
 	const own = Route.useLoaderData();
-	const { locale } = Route.useRouteContext();
+	const { locale, queryClient } = Route.useRouteContext();
 	const t = profileMessages[locale];
 	return (
 		<section className="space-y-8">
@@ -85,6 +86,7 @@ function Page() {
 					)}
 				</SettingsLinks>
 			</nav>
+			<SignOutButton locale={locale} queryClient={queryClient} />
 		</section>
 	);
 }

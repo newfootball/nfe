@@ -13,6 +13,7 @@ import type {
 	FeedResult,
 	PublicPost,
 } from "../src/lib/feed-contract";
+import { expectSignedInAs } from "./signed-in";
 
 const testRoot = dirname(fileURLToPath(import.meta.url));
 const origin = "http://127.0.0.1:3554";
@@ -667,9 +668,7 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 			.getByLabel("Password", { exact: true })
 			.fill(fixture.actors[actor]!.password);
 		await page.getByRole("button", { name: "Sign in", exact: true }).click();
-		await expect(page.getByTestId("identity")).toHaveText(
-			`feed-actor-${actor}`,
-		);
+		await expectSignedInAs(page, `feed-actor-${actor}`);
 	}
 	await login(0);
 	await page

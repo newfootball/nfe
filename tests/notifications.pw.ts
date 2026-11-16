@@ -17,6 +17,7 @@ import {
 	stageLegacyNotification,
 	stageNotification,
 } from "../src/lib/notification-outbox.server";
+import { expectSignedInAs } from "./signed-in";
 
 const databaseId = "notifications-proof",
 	origin = "http://127.0.0.1:3588";
@@ -369,7 +370,7 @@ test("atomic producers, crash/replay, SDK/RPC privacy, pagination, FR/EN, read b
 		)?.target.available,
 	).toBe(false);
 	// SPA signout performs the shared cancellation+clear, then the next account stays empty.
-	await page.locator('a[href="/fr/private"]').click();
+	await page.locator('a[href="/fr/profile"]').first().click();
 	await page.getByRole("button", { name: "Déconnexion", exact: true }).click();
 	await page.locator('input[name="email"]').fill(`${a.id}@example.test`);
 	await page.locator('input[name="password"]').fill(a.password);
@@ -378,7 +379,7 @@ test("atomic producers, crash/replay, SDK/RPC privacy, pagination, FR/EN, read b
 		.filter({ has: page.locator('input[name="email"]') })
 		.getByRole("button", { name: "Connexion", exact: true })
 		.click();
-	await expect(page.getByTestId("identity")).toHaveText(a.id);
+	await expectSignedInAs(page, a.id, "fr");
 	await page.locator('a[href="/fr/notifications"]').click();
 	await expect(page.getByTestId("notification-item")).toHaveCount(0);
 	expect(errors).toEqual([]);
@@ -805,7 +806,7 @@ test("accepted MESSAGE producer rolls back staging failure and delivers one priv
 		.filter({ has: page.locator('input[name="email"]') })
 		.getByRole("button", { name: "Sign in", exact: true })
 		.click();
-	await expect(page.getByTestId("identity")).toHaveText(b.id);
+	await expectSignedInAs(page, b.id);
 	const recipientSecret = (await context.cookies()).find(
 		(cookie) => cookie.name === "nfe-session-dev",
 	)?.value;
@@ -1058,7 +1059,7 @@ test("legacy unknown target, FR/EN distinct timezone hydration, delayed SPA A-B-
 				exact: true,
 			})
 			.click();
-		await expect(page.getByTestId("identity")).toHaveText(who.id);
+		await expectSignedInAs(page, who.id, locale);
 		const cookie = (await context.cookies()).find(
 			(x) => x.name === "nfe-session-dev",
 		);
@@ -1098,7 +1099,7 @@ test("legacy unknown target, FR/EN distinct timezone hydration, delayed SPA A-B-
 				.locator("time"),
 		).toHaveText(expected);
 	}
-	await page.locator('a[href="/en/private"]').click();
+	await page.locator('a[href="/en/profile"]').first().click();
 	await page.getByRole("button", { name: "Sign out", exact: true }).click();
 	await login(a);
 	await page.locator('a[href="/en/notifications"]').click();
@@ -1135,7 +1136,7 @@ test("legacy unknown target, FR/EN distinct timezone hydration, delayed SPA A-B-
 		})
 		.toBe(true);
 	try {
-		await page.locator('a[href="/en/private"]').click();
+		await page.locator('a[href="/en/profile"]').first().click();
 		await page.getByRole("button", { name: "Sign out", exact: true }).click();
 		await login(b);
 		await page.locator('a[href="/en/notifications"]').click();
@@ -1144,7 +1145,7 @@ test("legacy unknown target, FR/EN distinct timezone hydration, delayed SPA A-B-
 				hasText: "Public notifications-admin started following you",
 			}),
 		).toHaveCount(0);
-		await page.locator('a[href="/en/private"]').click();
+		await page.locator('a[href="/en/profile"]').first().click();
 		await page.getByRole("button", { name: "Sign out", exact: true }).click();
 		await login(a);
 		await page.locator('a[href="/en/notifications"]').click();
@@ -1178,7 +1179,7 @@ test("legacy unknown target, FR/EN distinct timezone hydration, delayed SPA A-B-
 		data: { isOnboarded: false },
 		permissions: [],
 	});
-	await page.locator('a[href="/en/private"]').click();
+	await page.locator('a[href="/en/profile"]').first().click();
 	await page.getByRole("button", { name: "Sign out", exact: true }).click();
 	await login(b);
 	const capture = page.waitForRequest(

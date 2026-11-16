@@ -14,6 +14,7 @@ import type {
 	FavoritePage,
 	InteractionChange,
 } from "../src/lib/interactions-contract";
+import { expectSignedInAs } from "./signed-in";
 
 const databaseId = "interactions-proof";
 if (process.env.START_APPWRITE_DATABASE !== databaseId)
@@ -717,7 +718,7 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 		await page.getByLabel("Email address").fill(`${actor.id}@example.test`);
 		await page.getByLabel("Password", { exact: true }).fill(actor.password);
 		await page.getByRole("button", { name: "Sign in", exact: true }).click();
-		await expect(page.getByTestId("identity")).toHaveText(actor.id);
+		await expectSignedInAs(page, actor.id);
 		await sameDocument();
 	};
 	const openPost = async () => {

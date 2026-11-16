@@ -70,40 +70,42 @@ test("production PWA: private pages never cached, logout then offline shows only
 				.fill(password as string);
 			await page.getByRole("button", { name: l.signIn, exact: true }).click();
 			await expect(page).not.toHaveURL(/sign-in/);
-			await page.goto(`/${locale}/private`);
+			await page.goto(`/${locale}/profile`);
+			await expect(page).toHaveURL(new RegExp(`/${locale}/profile$`));
 			const userId =
-				(await page.getByTestId("identity").textContent())?.trim() ?? "";
+				(
+					await page
+						.locator(`main a[href^="/${locale}/user/"]`)
+						.first()
+						.getAttribute("href")
+				)
+					?.split("/")
+					.pop() ?? "";
 			expect(userId.length).toBeGreaterThan(0);
 			const cookie = (await context.cookies()).find(
 				(c) => c.name === "__Host-nfe-session",
 			);
 			if (!cookie) throw new Error("login_without_session_cookie");
 
-			for (const path of [
-				"private",
-				"feed",
-				"notifications",
-				"messages",
-				"profile",
-			]) {
+			for (const path of ["feed", "notifications", "messages", "profile"]) {
 				const online = await page.goto(`/${locale}/${path}`);
 				expect(online?.headers()["cache-control"]).toContain("no-store");
 			}
 
 			await context.setOffline(true);
-			const offlineSignedIn = await page.goto(`/${locale}/private`);
+			const offlineSignedIn = await page.goto(`/${locale}/profile`);
 			expect(offlineSignedIn?.status()).toBe(503);
 			expect(await page.content()).not.toContain(userId);
 			await context.setOffline(false);
 
-			await page.goto(`/${locale}/private`);
+			await page.goto(`/${locale}/profile`);
 			await page.getByRole("button", { name: l.signOut, exact: true }).click();
 			await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in`));
 			expect(
 				(await context.cookies()).some((c) => c.name === cookie.name),
 			).toBe(false);
 
-			const replay = await request.get(`/${locale}/private`, {
+			const replay = await request.get(`/${locale}/profile`, {
 				maxRedirects: 0,
 				headers: { Cookie: `${cookie.name}=${cookie.value}` },
 			});
@@ -112,13 +114,7 @@ test("production PWA: private pages never cached, logout then offline shows only
 			expect(replay.headers().location).toContain(`/${locale}/sign-in`);
 
 			await context.setOffline(true);
-			for (const path of [
-				"private",
-				"feed",
-				"notifications",
-				"messages",
-				"profile",
-			]) {
+			for (const path of ["feed", "notifications", "messages", "profile"]) {
 				const offline = await page.goto(`/${locale}/${path}`);
 				expect(offline?.status()).toBe(503);
 				await expect(
@@ -136,7 +132,7 @@ test("production PWA: private pages never cached, logout then offline shows only
 				expect(entry.body.includes(cookie.value)).toBe(false);
 			}
 			await context.setOffline(false);
-			await page.goto(`/${locale}/private`);
+			await page.goto(`/${locale}/profile`);
 			await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in`));
 		}
 	} finally {

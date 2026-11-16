@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { expectSignedInAs } from "./signed-in";
 
 const f = JSON.parse(
 	await readFile(process.env.NFE_REHEARSAL_FIXTURE!, "utf8"),
@@ -52,8 +53,8 @@ test("imported data on the integrated local runtime", async ({
 		},
 	]);
 	for (const locale of ["fr", "en"] as const) {
-		await page.goto(`/${locale}/private`);
-		await expect(page.getByTestId("identity")).toHaveText(f.ownerId);
+		await page.goto(`/${locale}/profile`);
+		await expectSignedInAs(page, f.ownerId, locale);
 		// Drafts stay private even to their owner on the public post page.
 		const draft = await page.goto(`/${locale}/post/${f.draftPostId}`);
 		expect(draft?.status()).toBe(404);

@@ -11,6 +11,7 @@ import type {
 	OwnPostsPage,
 	PostTextResult,
 } from "../src/lib/post-text-contract";
+import { expectSignedInAs } from "./signed-in";
 
 const testRoot = dirname(fileURLToPath(import.meta.url));
 const origin = "http://127.0.0.1:3570";
@@ -363,7 +364,6 @@ test("FR/EN browser: edit, conflict retention, reload/back/list/feed/detail/prof
 			await page.locator(`a[href="${href}"]`).first().click();
 		};
 		const mine = async () => {
-			await link(`/${locale}/private`);
 			await link(`/${locale}/profile`);
 			await page
 				.getByRole("link", {
@@ -537,7 +537,7 @@ test("FR/EN browser: edit, conflict retention, reload/back/list/feed/detail/prof
 		}
 	}
 	// Existing auth flow cancels queries, clears identity cache and invalidates loaders.
-	await page.locator('a[href="/en/private"]').click();
+	await page.locator('a[href="/en/profile"]').first().click();
 	await page.getByRole("button", { name: "Sign out", exact: true }).click();
 	await page
 		.getByLabel("Email address", { exact: true })
@@ -546,7 +546,7 @@ test("FR/EN browser: edit, conflict retention, reload/back/list/feed/detail/prof
 		.getByLabel("Password", { exact: true })
 		.fill(fixture.actors[1]!.password);
 	await page.getByRole("button", { name: "Sign in", exact: true }).click();
-	await expect(page.getByTestId("identity")).toHaveText("owner-B");
+	await expectSignedInAs(page, "owner-B");
 	await page.locator('a[href="/en/profile"]').click();
 	await page.getByRole("link", { name: "My posts", exact: true }).click();
 	await expect(page.getByTestId("own-post")).toHaveCount(1);

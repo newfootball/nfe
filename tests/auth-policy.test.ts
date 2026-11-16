@@ -87,17 +87,41 @@ describe("auth boundary policy", () => {
 			expect(() => sessionCookiePolicy(origin, true)).toThrow();
 		expect(() => sessionCookiePolicy("http://localhost", false)).toThrow();
 	});
-	test("return paths remain on the private locale route", () => {
+	test("return paths fall back to the profile hub, never an external or /private target", () => {
 		for (const path of [
 			"https://evil.test",
 			"//evil.test",
 			"/\\evil.test",
 			"/en/private",
+			"/fr/private",
 			"/fr/private?next=//evil.test",
 			"/fr/%2f%2fevil.test",
+			"/en/scouting",
+			"/fr/scouting?next=//evil.test",
+			"/fr/explore/../private",
+			"/fr/user/",
+			"/fr/user/../private",
+			"/fr/user/.hidden",
+			"/fr/user/a/b",
+			`/fr/user/${"x".repeat(37)}`,
+			"/fr/user/a?next=https://evil.test",
+			"/fr/user/a%2f..",
+			"https://evil.test/fr/user/a",
 			null,
 		])
-			expect(safeReturnPath(path, "fr")).toBe("/fr/private");
+			expect(safeReturnPath(path, "fr")).toBe("/fr/profile");
+	});
+	test("signed-in destinations are accepted as return paths", () => {
+		for (const path of [
+			"/fr/scouting",
+			"/fr/explore",
+			"/fr/profile",
+			"/fr/profile/follows",
+			"/fr/user/abc123",
+			"/fr/user/imported.user_1",
+		])
+			expect(safeReturnPath(path, "fr")).toBe(path);
+		expect(safeReturnPath("/en/user/u-1", "en")).toBe("/en/user/u-1");
 	});
 	test("identity change removes both private cache and pending prior-account writes", async () => {
 		const query = new QueryClient();
