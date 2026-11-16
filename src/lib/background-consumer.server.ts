@@ -3,9 +3,15 @@ import { consumeAccountExports } from "./account-export.server";
 import {
 	internalConsumerAuthorized,
 	runBackgroundConsumers,
+	throttledCounts,
 } from "./background-consumer";
 import { consumeMediaPurges } from "./media-upload.server";
-import { consumeNotifications } from "./notification-outbox.server";
+import {
+	consumeNotifications,
+	notificationOutboxCounts,
+} from "./notification-outbox.server";
+
+const outboxCounts = throttledCounts(notificationOutboxCounts);
 
 export const internalConsumerHeader = "x-nfe-internal";
 
@@ -23,6 +29,7 @@ export async function internalConsumeResponse(request: Request) {
 		notifications: () => consumeNotifications(20),
 		media: () => consumeMediaPurges(10),
 		exports: () => consumeAccountExports(),
+		outbox: outboxCounts,
 	});
 	return Response.json(result, { headers });
 }

@@ -32,7 +32,18 @@ const EventSchema = z.strictObject({
 	entityId: ProfileIdSchema.shape.id,
 	occurredAt: z.iso.datetime({ precision: 3 }),
 });
-export const OUTBOX_ATTEMPTS = 5;
+// Capped exponential backoff with jitter: failures 1..11 wait 2 s doubling up to
+// 5 min, so retries span about 23 min (at least 18 min) before FAILED.
+export const OUTBOX_ATTEMPTS = 12;
+export const OUTBOX_BASE_DELAY_MS = 2_000;
+export const OUTBOX_MAX_DELAY_MS = 300_000;
+export function outboxRetryDelayMs(attempts: number, random = Math.random) {
+	const capped = Math.min(
+		OUTBOX_MAX_DELAY_MS,
+		OUTBOX_BASE_DELAY_MS * 2 ** Math.max(0, attempts - 1),
+	);
+	return Math.round(capped * (0.8 + 0.4 * random()));
+}
 class NotificationContention extends AppwriteException {
 	constructor() {
 		super("Notification contention", 409, "notification_contention");
@@ -374,7 +385,7 @@ export async function consumeNotifications(
 								status: attempts >= OUTBOX_ATTEMPTS ? "FAILED" : "PENDING",
 								attempts,
 								nextAttemptAt: new Date(
-									Date.now() + (contention ? 0 : 1000 * 2 ** attempts),
+									Date.now() + (contention ? 0 : outboxRetryDelayMs(attempts)),
 								).toISOString(),
 								claim: null,
 								leaseUntil: null,
@@ -388,6 +399,27 @@ export async function consumeNotifications(
 		}
 	}
 	return { examined: rows.rows.length, delivered, failed };
+}
+// Gauges for telemetry: Appwrite may cap large totals, which still alerts.
+export async function notificationOutboxCounts() {
+	const c = notificationConnection();
+	const count = async (status: "PENDING" | "FAILED") =>
+		(
+			await c.db.listRows({
+				databaseId: c.databaseId,
+				tableId: "notification_outbox_v1",
+				queries: [
+					Query.equal("status", status),
+					Query.select(["$id"]),
+					Query.limit(1),
+				],
+			})
+		).total;
+	const [pending, failed] = await Promise.all([
+		count("PENDING"),
+		count("FAILED"),
+	]);
+	return { pending, failed };
 }
 export async function recoverNotification(outboxId: string, reason: string) {
 	if (!reason.trim() || reason.length > 255)

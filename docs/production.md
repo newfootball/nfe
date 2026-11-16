@@ -40,9 +40,12 @@ bun run image:smoke     # scripts/image-smoke.sh nfe-start:local
 | Other static files | `Cache-Control: public, max-age=3600, must-revalidate`; dotfiles and traversal never resolve |
 | Forwarded headers | `X-Forwarded-Proto` and `X-Forwarded-Host` (first value, validated) rebuild the public URL when `START_TRUST_PROXY` is not `false`. The app only ever runs behind Traefik, so the default is `true`. |
 | Alias hosts | any host different from `START_APP_ORIGIN` gets `308` to the canonical origin (`www.nfe-foot.com` → `nfe-foot.com`); non-idempotent methods get `421`. Health paths are exempt. The `__Host-nfe-session` cookie requires one canonical https origin. |
-| SIGTERM / SIGINT | stop accepting connections, drain in-flight requests up to 10 s, then exit `0` |
+| SIGTERM / SIGINT | `/healthz` turns `503`, new requests get `503`; in-flight requests and the running consumer tick drain for up to 8 s (consumer budget 6 s), then open connections are closed and the process exits `0`. This stays under Docker's default 10 s stop timeout; Coolify is set to a 30 s stop grace. |
+| Background consumer | every 5 s the process runs account deletions and the notification outbox in-process (`server/consumer.ts`); it logs `consumer` only when there was work and `consumer_failed` with an error name only |
+| Notification outbox | a failed delivery is retried with capped exponential backoff and ±20 % jitter (2 s doubling up to 5 min); after 12 attempts (about 23 min, at least 18 min) the event becomes `FAILED` and needs operator recovery |
 | Errors | handler failures log `request_failed method=… path=…` only and return `500`; no error object, body or header is serialized |
 | Logs | one `listening host= port= origin= appwrite=<host> trustProxy=` line at boot; configuration values are never printed |
+| Metrics | every 60 s one `metrics` JSON line (requests, status classes, p50/p95/p99, inflight, RSS, heap, `/tmp` free, `notificationsPending`, `notificationsFailed`); each breached threshold logs `threshold_breached alert=<name>` (see the runbook) |
 
 ## Environment variables
 
@@ -104,7 +107,8 @@ Every `START_APPWRITE_*_KEY` must carry a distinct value (the modules refuse sha
 `START_OAUTH_BROKER_KEY` and `START_OAUTH_PROVISIONER_KEY` must differ from each other and
 from every `START_APPWRITE_*_KEY`; boot fails otherwise and Google stays unavailable.
 `START_OAUTH_REGISTRY_PATH` is no longer read: remove it once the import below is done.
-Start does not read Resend/SMTP variables; notification delivery lives in the separate consumer.
+Start does not read Resend/SMTP variables. In-app notifications are delivered by the consumer
+running inside the same process; no extra container or variable is needed.
 
 ## Coolify setup (manual, not done by this PR)
 
@@ -113,11 +117,12 @@ Start does not read Resend/SMTP variables; notification delivery lives in the se
 3. **Base directory** `/`, **Dockerfile location** `/Dockerfile`. Leave the build context at the base directory: the Dockerfile needs the repository root.
 4. **Ports exposes** `3000`. No ports mapping (Traefik routes to the container network).
 5. **Domains** `https://nfe-foot.com,https://www.nfe-foot.com`. Keep Coolify's automatic Traefik labels; the app redirects `www` to the apex itself.
-6. **Health check**: path `/healthz`, port `3000`, scheme `http`, interval 30 s, timeout 5 s, retries 3, start period 20 s (the image already declares the same `HEALTHCHECK`). Do not use `/readyz` for liveness: an Appwrite outage must not restart the app.
-7. **Environment variables**: every row above marked required, with `START_APP_ORIGIN=https://nfe-foot.com` and `START_APPWRITE_ENDPOINT=https://appwrite.nfe-foot.com/v1`. Mark keys as *Is build variable?* = **no**; nothing from this table is needed at build time.
-8. Build variables: none required. `NFE_PRIVATE_BUNDLE_CANARY` may be overridden as a build argument; it must never hold a real secret.
-9. Deploy. Boot fails fast with the list of missing names if a variable is forgotten; read the deployment log and complete the configuration.
-10. After the first deploy, check `https://nfe-foot.com/healthz` (200), `https://nfe-foot.com/readyz` (200 once Appwrite is reachable) and `https://www.nfe-foot.com/fr` (308 → apex).
+6. **Stop grace period**: set **Advanced → Stop grace period** (Docker `stop_grace_period`) to **30 s**. The app exits within 8 s of SIGTERM, so it also fits Docker's 10 s default, but the margin keeps a slow drain from ending in SIGKILL.
+7. **Health check**: path `/healthz`, port `3000`, scheme `http`, interval 30 s, timeout 5 s, retries 3, start period 20 s (the image already declares the same `HEALTHCHECK`). Do not use `/readyz` for liveness: an Appwrite outage must not restart the app.
+8. **Environment variables**: every row above marked required, with `START_APP_ORIGIN=https://nfe-foot.com` and `START_APPWRITE_ENDPOINT=https://appwrite.nfe-foot.com/v1`. Mark keys as *Is build variable?* = **no**; nothing from this table is needed at build time.
+9. Build variables: none required. `NFE_PRIVATE_BUNDLE_CANARY` may be overridden as a build argument; it must never hold a real secret.
+10. Deploy. Boot fails fast with the list of missing names if a variable is forgotten; read the deployment log and complete the configuration.
+11. After the first deploy, check `https://nfe-foot.com/healthz` (200), `https://nfe-foot.com/readyz` (200 once Appwrite is reachable) and `https://www.nfe-foot.com/fr` (308 → apex).
 
 ## Google identities (sign-up, link, unlink)
 
@@ -348,14 +353,18 @@ Delete the key afterwards.
 
 ## Promotion and rollback
 
-- Promotion: Coolify builds the image from the chosen commit; the artefact tested in CI (`start-image` job) is the same Dockerfile and context. Deploy from a release tag to keep the mapping commit ↔ image explicit.
+- Promotion: Coolify builds its own image from the chosen commit. CI (`image` job in
+  `.github/workflows/ci.yml`) builds and smoke-tests the same Dockerfile and context, but that
+  image is not pushed: the image Coolify runs is a rebuild of the same commit, not the CI
+  artefact. Deploy from a release tag to keep the mapping commit ↔ image explicit, and run the
+  production smoke after every deploy.
 - Rollback: **Application → Rollback** lists the previous images built by Coolify; selecting one restarts the container with that image without rebuilding. Environment variables are not versioned by this procedure: change them deliberately and record the change.
 - Never delete the previous deployment or its image while a release is being validated.
 
 ## Operations
 
 Promotion, rollback, the real-proxy smoke (`prod:smoke`, `prod:smoke:login`), redacted logs,
-metrics, thresholds, owner, Appwrite upgrade and B2 cost follow-up:
+metrics, thresholds and notification recovery:
 [start-release-runbook.md](start-release-runbook.md).
 
 ## Still missing from #64
@@ -363,6 +372,4 @@ metrics, thresholds, owner, Appwrite upgrade and B2 cost follow-up:
 - A rehearsed rollback on the production server and a recorded `prod:smoke:login` run with a
   dedicated smoke account.
 - The Appwrite upgrade procedure is written but not yet rehearsed; it depends on #47 (backups/DR).
-- The notification consumer is not part of this image.
-- `public/icons` and `public/images` are git-ignored, so the image only ships committed public assets.
 - #47 (backups/DR) and #62 (localization/PWA) remain blockers for the full acceptance.

@@ -12,12 +12,14 @@ type ExportBatch = {
 	failed: number;
 	purged: number;
 };
+export type OutboxCounts = { pending: number; failed: number };
 
 export type BackgroundConsumers = {
 	deletions: () => Promise<DeletionStep[]>;
 	notifications: () => Promise<NotificationBatch>;
 	media?: () => Promise<MediaPurgeBatch>;
 	exports?: () => Promise<ExportBatch>;
+	outbox?: () => Promise<OutboxCounts | undefined>;
 	budgetMs?: number;
 	now?: () => number;
 };
@@ -30,6 +32,7 @@ export async function runBackgroundConsumers({
 	notifications,
 	media,
 	exports,
+	outbox,
 	budgetMs = 8000,
 	now = Date.now,
 }: BackgroundConsumers) {
@@ -92,11 +95,32 @@ export async function runBackgroundConsumers({
 			exported.error = errorName(error);
 		}
 	}
+	let counts: (Partial<OutboxCounts> & { error?: string }) | undefined;
+	try {
+		counts = await outbox?.();
+	} catch (error) {
+		counts = { error: errorName(error) };
+	}
 	return {
 		deletions: deletion,
 		notifications: notification,
 		...(purge && { media: purge }),
 		...(exported && { exports: exported }),
+		...(counts && { outbox: counts }),
+	};
+}
+
+// Gauges cost two count queries: refresh them at most once per interval.
+export function throttledCounts(
+	read: () => Promise<OutboxCounts>,
+	intervalMs = 30_000,
+	now: () => number = Date.now,
+) {
+	let next = Number.NEGATIVE_INFINITY;
+	return async () => {
+		if (now() < next) return undefined;
+		next = now() + intervalMs;
+		return read();
 	};
 }
 

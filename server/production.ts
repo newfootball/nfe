@@ -2,7 +2,7 @@
 // the container network; TLS, domains and routing belong to the Traefik proxy.
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
-import { isInternalPath, startConsumer } from "./consumer";
+import { consumerStopMs, isInternalPath, startConsumer } from "./consumer";
 import { validateRuntimeEnv } from "./env";
 import { takeBoundaryFailures } from "./failures";
 import {
@@ -24,7 +24,7 @@ import {
 	type SecurityOptions,
 	withCspNonce,
 } from "./security";
-import { installGracefulShutdown } from "./shutdown";
+import { installGracefulShutdown, shutdownDeadlineMs } from "./shutdown";
 import { serveStatic } from "./static";
 import {
 	breachedThresholds,
@@ -35,6 +35,7 @@ import {
 	jsonLine,
 	logPath,
 	maxClientErrorBytes,
+	outboxThresholds,
 	parseClientError,
 	readResources,
 } from "./telemetry";
@@ -185,9 +186,9 @@ const server = Bun.serve({
 	},
 });
 const shutdown = installGracefulShutdown(server, {
-	deadlineMs: 10_000,
+	deadlineMs: shutdownDeadlineMs,
 	log,
-	drain: () => consumer.stop(),
+	drain: () => consumer.stop(consumerStopMs),
 });
 const consumer = startConsumer({
 	intervalMs: 5_000,
@@ -203,9 +204,21 @@ const consumer = startConsumer({
 const metricsTimer = setInterval(async () => {
 	const window = metrics.flush(takeBoundaryFailures());
 	const resources = await readResources();
-	emit("metrics", { ...window, ...resources, clientErrorsDropped });
+	const outbox = consumer.outbox();
+	emit("metrics", {
+		...window,
+		...resources,
+		clientErrorsDropped,
+		...(outbox && {
+			notificationsPending: outbox.pending,
+			notificationsFailed: outbox.failed,
+		}),
+	});
 	clientErrorsDropped = 0;
-	for (const alert of breachedThresholds(window, resources))
+	for (const alert of [
+		...breachedThresholds(window, resources),
+		...outboxThresholds(outbox),
+	])
 		emit("threshold_breached", { alert });
 }, metricsIntervalMs);
 metricsTimer.unref();

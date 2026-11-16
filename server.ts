@@ -35,4 +35,4 @@ async function serve(request: Request, nonce: string) {
 		handler.fetch(withCspNonce(request, nonce))
 	);
 }
-const shutdown = installGracefulShutdown(server, { deadlineMs: 10_000 });
+const shutdown = installGracefulShutdown(server);
