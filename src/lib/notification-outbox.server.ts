@@ -26,9 +26,9 @@ const EventSchema = z.strictObject({
 	version: z.literal(1),
 	eventId: z.string().min(1).max(128),
 	type: z.enum(NOTIFICATION_TYPES),
-	actorId: ProfileIdSchema.shape.id.nullable(),
+	actorId: z.nullable(ProfileIdSchema.shape.id),
 	recipientId: ProfileIdSchema.shape.id,
-	targetId: ProfileIdSchema.shape.id.nullable(),
+	targetId: z.nullable(ProfileIdSchema.shape.id),
 	entityId: ProfileIdSchema.shape.id,
 	occurredAt: z.iso.datetime({ precision: 3 }),
 });

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { ExploreUserRow } from "../components/feed/explore-results";
 import { FeedPending } from "../components/feed/posts";
 import { CityField } from "../components/geo/city-field";
@@ -20,20 +20,18 @@ import {
 	scoutAccess,
 } from "../lib/scouting-input";
 
+const optional = <T extends z.core.SomeType>(schema: T) =>
+	z.catch(z.optional(schema), undefined);
 const ScoutingSearchSchema = z.object({
-	city: PlaceIdSchema.optional().catch(undefined),
-	label: z.string().trim().max(255).optional().catch(undefined),
-	lon: z.coerce.number().min(-180).max(180).optional().catch(undefined),
-	lat: z.coerce.number().min(-90).max(90).optional().catch(undefined),
-	radius: z.coerce
-		.number()
-		.pipe(ScoutingRadiusSchema)
-		.optional()
-		.catch(undefined),
-	position: z.enum(POSITIONS).optional().catch(undefined),
-	level: z.enum(LEVELS).optional().catch(undefined),
-	open: z.boolean().optional().catch(undefined),
-	page: z.coerce.number().int().min(1).max(50).optional().catch(undefined),
+	city: optional(PlaceIdSchema),
+	label: optional(z.string().check(z.trim(), z.maxLength(255))),
+	lon: optional(z.coerce.number().check(z.gte(-180), z.lte(180))),
+	lat: optional(z.coerce.number().check(z.gte(-90), z.lte(90))),
+	radius: optional(z.pipe(z.coerce.number(), ScoutingRadiusSchema)),
+	position: optional(z.enum(POSITIONS)),
+	level: optional(z.enum(LEVELS)),
+	open: optional(z.boolean()),
+	page: optional(z.pipe(z.coerce.number(), z.int().check(z.gte(1), z.lte(50)))),
 });
 type ScoutingSearch = z.infer<typeof ScoutingSearchSchema>;
 function center(search: ScoutingSearch, own: Place | null): Place | null {

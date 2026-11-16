@@ -1,8 +1,11 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { canonicalImage, postMediaPath } from "./media-contract";
 
-const isoDate = z.string().transform((v) => new Date(v).toISOString());
-const nullableText = z.string().nullable();
+const isoDate = z.pipe(
+	z.string(),
+	z.transform((v: string) => new Date(v).toISOString()),
+);
+const nullableText = z.nullable(z.string());
 export const PostRowSchema = z.object({
 	$id: z.string(),
 	userId: z.string(),
@@ -13,16 +16,16 @@ export const PostRowSchema = z.object({
 	status: z.literal("PUBLISHED"),
 	createdAt: isoDate,
 	updatedAt: isoDate,
-	publishedAt: isoDate.nullable(),
-	expiresAt: isoDate.nullable(),
-	matchOpponent: z.string().min(1).max(64).nullish(),
-	matchScoreFor: z.number().int().min(0).max(99).nullish(),
-	matchScoreAgainst: z.number().int().min(0).max(99).nullish(),
-	matchMinute: z.number().int().min(0).max(130).nullish(),
+	publishedAt: z.nullable(isoDate),
+	expiresAt: z.nullable(isoDate),
+	matchOpponent: z.nullish(z.string().check(z.minLength(1), z.maxLength(64))),
+	matchScoreFor: z.nullish(z.int().check(z.gte(0), z.lte(99))),
+	matchScoreAgainst: z.nullish(z.int().check(z.gte(0), z.lte(99))),
+	matchMinute: z.nullish(z.int().check(z.gte(0), z.lte(130))),
 });
 export const CountsSchema = z.strictObject({
-	likes: z.number().int().nonnegative(),
-	comments: z.number().int().nonnegative(),
+	likes: z.int().check(z.nonnegative()),
+	comments: z.int().check(z.nonnegative()),
 });
 export const AuthorRowSchema = z.object({
 	$id: z.string(),
@@ -33,9 +36,9 @@ export const AuthorRowSchema = z.object({
 	position: z.array(z.string()),
 	isOnboarded: z.literal(true),
 	createdAt: z.string(),
-	jerseyNumber: z.number().int().min(0).max(99).nullish(),
-	clubId: z.string().min(1).max(36).nullish(),
-	clubName: z.string().min(1).max(128).nullish(),
+	jerseyNumber: z.nullish(z.int().check(z.gte(0), z.lte(99))),
+	clubId: z.nullish(z.string().check(z.minLength(1), z.maxLength(36))),
+	clubName: z.nullish(z.string().check(z.minLength(1), z.maxLength(128))),
 });
 export function authorDTO(value: unknown) {
 	const r = AuthorRowSchema.parse(value);

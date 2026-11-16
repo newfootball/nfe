@@ -1,8 +1,9 @@
 // Version this name whenever the offline document or precached assets change.
-export const PLATFORM_CACHE = "nfe-start-public-v3";
+export const PLATFORM_CACHE = "nfe-start-public-v4";
 export const PUBLIC_ASSETS = [
 	"/offline.html",
 	"/logo.svg",
+	"/logo.webp",
 	"/icons/192.png",
 	"/icons/512.png",
 ] as const;

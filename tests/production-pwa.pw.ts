@@ -20,6 +20,7 @@ const publicCache = [
 	"/icons/192.png",
 	"/icons/512.png",
 	"/logo.svg",
+	"/logo.webp",
 	"/offline.html",
 ];
 
@@ -123,7 +124,7 @@ test("production PWA: private pages never cached, logout then offline shows only
 				expect(await page.content()).not.toContain(userId);
 			}
 			const cached = await cacheContents(page);
-			expect(cached.names).toEqual(["nfe-start-public-v3"]);
+			expect(cached.names).toEqual(["nfe-start-public-v4"]);
 			expect(cached.entries.map((e) => new URL(e.url).pathname).sort()).toEqual(
 				publicCache,
 			);

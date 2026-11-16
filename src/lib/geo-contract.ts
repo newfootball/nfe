@@ -1,19 +1,16 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 
-export const PlaceIdSchema = z.string().regex(/^[NWR][1-9]\d{0,18}$/);
+export const PlaceIdSchema = z.string().check(z.regex(/^[NWR][1-9]\d{0,18}$/));
 export const PlaceSchema = z.strictObject({
 	id: PlaceIdSchema,
-	label: z.string().trim().min(2).max(255),
-	lon: z.number().finite().min(-180).max(180),
-	lat: z.number().finite().min(-90).max(90),
-	country: z
-		.string()
-		.regex(/^[A-Z]{2}$/)
-		.nullable(),
+	label: z.string().check(z.trim(), z.minLength(2), z.maxLength(255)),
+	lon: z.number().check(z.gte(-180), z.lte(180)),
+	lat: z.number().check(z.gte(-90), z.lte(90)),
+	country: z.nullable(z.string().check(z.regex(/^[A-Z]{2}$/))),
 });
 export type Place = z.infer<typeof PlaceSchema>;
 export const CitySearchSchema = z.strictObject({
-	q: z.string().trim().min(2).max(80),
+	q: z.string().check(z.trim(), z.minLength(2), z.maxLength(80)),
 	locale: z.enum(["fr", "en"]),
 });
 export type CitySearch = z.infer<typeof CitySearchSchema>;
@@ -24,11 +21,11 @@ const FeatureSchema = z.object({
 	properties: z.object({
 		osm_type: z.string(),
 		osm_id: z.number(),
-		name: z.string().optional(),
-		county: z.string().optional(),
-		state: z.string().optional(),
-		country: z.string().optional(),
-		countrycode: z.string().optional(),
+		name: z.optional(z.string()),
+		county: z.optional(z.string()),
+		state: z.optional(z.string()),
+		country: z.optional(z.string()),
+		countrycode: z.optional(z.string()),
 	}),
 });
 const PhotonSchema = z.object({ features: z.array(z.unknown()) });

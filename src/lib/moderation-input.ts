@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { ProfileIdSchema, validate } from "./profile-input";
 
 const id = ProfileIdSchema.shape.id;
@@ -27,17 +27,18 @@ export const ADMIN_VIEWS = [
 export const ReportSchema = z.strictObject({
 	postId: id,
 	reason: z.enum(SIGNAL_REASONS),
-	details: z.string().trim().max(65535).default(""),
+	details: z._default(z.string().check(z.trim(), z.maxLength(65535)), ""),
 });
 const adminPage = {
-	q: z.string().trim().max(128).default(""),
-	status: z
-		.enum([...new Set([...SIGNAL_STATUSES, ...POST_STATUSES])] as [
+	q: z._default(z.string().check(z.trim(), z.maxLength(128)), ""),
+	status: z._default(
+		z.enum([...new Set([...SIGNAL_STATUSES, ...POST_STATUSES])] as [
 			string,
 			...string[],
-		])
-		.default("PENDING"),
-	cursor: id.nullable().default(null),
+		]),
+		"PENDING",
+	),
+	cursor: z._default(z.nullable(id), null),
 };
 const statusMatchesKind = (v: { kind: string; status: string }) =>
 	v.kind === "posts"
@@ -46,10 +47,10 @@ const statusMatchesKind = (v: { kind: string; status: string }) =>
 			(SIGNAL_STATUSES as readonly string[]).includes(v.status);
 export const AdminPageSchema = z
 	.strictObject({ kind: z.enum(ADMIN_LISTS), ...adminPage })
-	.refine(statusMatchesKind);
+	.check(z.refine(statusMatchesKind));
 export const AdminViewSchema = z
 	.strictObject({ kind: z.enum(ADMIN_VIEWS), ...adminPage })
-	.refine(statusMatchesKind);
+	.check(z.refine(statusMatchesKind));
 export const PostDecisionSchema = z.strictObject({
 	postId: id,
 	operation: z.enum(["reject", "restore"]),

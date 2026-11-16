@@ -7,8 +7,9 @@ import {
 	DIRECTORY_TYPES,
 	directoryLabels,
 	directoryTitle,
-} from "../lib/directory-input";
-import { legalEntity, legalLinks } from "../lib/legal";
+} from "../lib/directory-catalog";
+import { legalEntity } from "../lib/legal/entity";
+import { legalLinks } from "../lib/legal/links";
 import { type Locale, messages } from "../lib/messages";
 import { usePlatformTheme } from "../lib/platform-theme";
 import { cn } from "../lib/utils";

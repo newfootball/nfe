@@ -1,15 +1,17 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { MUTABLE_NOTIFICATION_TYPES } from "./notification-contract";
 import type { Validated } from "./profile-input";
 
 const id = z
 	.string()
-	.min(1)
-	.max(36)
-	.regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/);
+	.check(
+		z.minLength(1),
+		z.maxLength(36),
+		z.regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/),
+	);
 const PageSchema = z.strictObject({
 	viewerId: id,
-	cursor: z.string().max(1024).nullable().optional(),
+	cursor: z.optional(z.nullable(z.string().check(z.maxLength(1024)))),
 });
 const MarkSchema = z.discriminatedUnion("mode", [
 	z.strictObject({ viewerId: id, mode: z.literal("one"), id }),
@@ -22,13 +24,13 @@ const DeleteSchema = z.discriminatedUnion("mode", [
 const ViewerSchema = z.strictObject({ viewerId: id });
 const PreferencesSchema = z.strictObject({
 	viewerId: id,
-	muted: z
-		.array(z.enum(MUTABLE_NOTIFICATION_TYPES))
-		.max(MUTABLE_NOTIFICATION_TYPES.length)
-		.refine((v) => new Set(v).size === v.length),
+	muted: z.array(z.enum(MUTABLE_NOTIFICATION_TYPES)).check(
+		z.maxLength(MUTABLE_NOTIFICATION_TYPES.length),
+		z.refine((v) => new Set(v).size === v.length),
+	),
 });
-function validate<T>(schema: z.ZodType<T>, input: unknown): Validated<T> {
-	const r = schema.safeParse(input);
+function validate<T>(schema: z.core.$ZodType<T>, input: unknown): Validated<T> {
+	const r = z.safeParse(schema, input);
 	return r.success ? { valid: true, data: r.data } : { valid: false };
 }
 export const validateNotificationPage = (input: unknown) =>

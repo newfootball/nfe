@@ -85,7 +85,7 @@ export function ProfileView({
 				<PitchLines />
 				<div className="relative shrink-0 p-[3px] rounded-full border border-primary">
 					<img
-						src={canonicalImage(profile.image) ?? "/logo.svg"}
+						src={canonicalImage(profile.image) ?? "/logo.webp"}
 						width="104"
 						height="104"
 						className="object-cover size-20 rounded-full sm:size-26"

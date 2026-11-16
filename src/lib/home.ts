@@ -1,12 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { FeedIdSchema } from "./feed-input";
 import { pinFeatured, readBadge, readHome, recordView } from "./home.server";
 import { validate } from "./profile-input";
 
 const ViewSchema = z.strictObject({ id: FeedIdSchema });
-const PinSchema = z.strictObject({ id: FeedIdSchema.nullable() });
+const PinSchema = z.strictObject({ id: z.nullable(FeedIdSchema) });
 export const getHome = createServerFn({ method: "GET" }).handler(() =>
 	readHome(),
 );

@@ -1,8 +1,8 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { FeedIdSchema } from "./feed-input";
 
 export const AssetIdSchema = FeedIdSchema;
-export const RequestIdSchema = z.string().uuid();
+export const RequestIdSchema = z.uuid();
 export const AssetKindSchema = z.enum(["video", "thumbnail", "avatar"]);
 export const AssetStateSchema = z.enum([
 	"ALLOCATED",
@@ -17,17 +17,13 @@ export const AllocateAssetSchema = z.strictObject({
 	// Stable across retries. A different file must use a new requestId.
 	requestId: RequestIdSchema,
 	kind: AssetKindSchema,
-	byteSize: z
-		.number()
-		.int()
-		.positive()
-		.max(512 * 1024 * 1024),
-	sha256: z.string().regex(/^[a-f0-9]{64}$/),
+	byteSize: z.int().check(z.positive(), z.lte(512 * 1024 * 1024)),
+	sha256: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
 	mimetype: z.enum(["video/mp4", "image/webp"]),
 });
 export const AssetRequestSchema = z.strictObject({ assetId: AssetIdSchema });
-export const PartRequestSchema = AssetRequestSchema.extend({
-	partNumber: z.number().int().min(1).max(103),
+export const PartRequestSchema = z.extend(AssetRequestSchema, {
+	partNumber: z.int().check(z.gte(1), z.lte(103)),
 });
 export const PostMediaRequestSchema = z.strictObject({
 	postId: FeedIdSchema,
@@ -35,19 +31,20 @@ export const PostMediaRequestSchema = z.strictObject({
 });
 export const PublishPostSchema = z.strictObject({
 	requestId: RequestIdSchema,
-	title: z.string().trim().min(1).max(200),
-	description: z.string().trim().max(10_000),
+	title: z.string().check(z.trim(), z.minLength(1), z.maxLength(200)),
+	description: z.string().check(z.trim(), z.maxLength(10_000)),
 	videoId: AssetIdSchema,
 	thumbnailId: AssetIdSchema,
-	match: z
-		.strictObject({
-			opponent: z.string().trim().min(1).max(64),
-			scoreFor: z.number().int().min(0).max(99),
-			scoreAgainst: z.number().int().min(0).max(99),
-			minute: z.number().int().min(0).max(130).nullable(),
-		})
-		.nullable()
-		.optional(),
+	match: z.optional(
+		z.nullable(
+			z.strictObject({
+				opponent: z.string().check(z.trim(), z.minLength(1), z.maxLength(64)),
+				scoreFor: z.int().check(z.gte(0), z.lte(99)),
+				scoreAgainst: z.int().check(z.gte(0), z.lte(99)),
+				minute: z.nullable(z.int().check(z.gte(0), z.lte(130))),
+			}),
+		),
+	),
 });
 export const MEDIA_PART_BYTES = 5 * 1024 * 1024;
 export const MEDIA_READ_TTL_SECONDS = 120;

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { RequestIdSchema } from "./media-contract";
 import { validate } from "./profile-input";
 

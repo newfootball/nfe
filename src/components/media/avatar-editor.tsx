@@ -128,7 +128,7 @@ function Editor({
 			{preparing && <p role="status">{t.preparing}</p>}
 			{
 				<img
-					src={url || canonicalImage(currentImage) || "/logo.svg"}
+					src={url || canonicalImage(currentImage) || "/logo.webp"}
 					alt={t.avatar}
 					width={96}
 					height={96}

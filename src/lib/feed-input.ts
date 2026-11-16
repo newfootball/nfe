@@ -1,33 +1,33 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { PlaceIdSchema } from "./geo-contract";
 
 export const FeedIdSchema = z
 	.string()
-	.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/);
+	.check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/));
 export const foldSearch = (value: string) =>
 	value.normalize("NFC").toLocaleLowerCase("fr");
-export const SearchTextSchema = z
-	.string()
-	.max(128)
-	.transform((v) => foldSearch(v.trim()));
+export const SearchTextSchema = z.pipe(
+	z.string().check(z.maxLength(128)),
+	z.transform((v: string) => foldSearch(v.trim())),
+);
 export const FeedRequestSchema = z.strictObject({
-	authorId: FeedIdSchema.optional(),
-	q: SearchTextSchema.default(""),
-	limit: z.number().int().min(1).max(20).default(10),
-	cursor: z.string().max(2500).nullable().default(null),
+	authorId: z.optional(FeedIdSchema),
+	q: z._default(SearchTextSchema, ""),
+	limit: z._default(z.int().check(z.gte(1), z.lte(20)), 10),
+	cursor: z._default(z.nullable(z.string().check(z.maxLength(2500))), null),
 });
 export const ExploreRequestSchema = z.strictObject({
-	q: SearchTextSchema.default(""),
-	tab: z.enum(["top", "users", "posts"]).default("top"),
-	city: PlaceIdSchema.optional(),
+	q: z._default(SearchTextSchema, ""),
+	tab: z._default(z.enum(["top", "users", "posts"]), "top"),
+	city: z.optional(PlaceIdSchema),
 });
 export const DetailRequestSchema = z.strictObject({ id: FeedIdSchema });
 export type FeedRequest = z.infer<typeof FeedRequestSchema>;
 export type ExploreRequest = z.infer<typeof ExploreRequestSchema>;
 const CursorSchema = z.strictObject({
 	v: z.literal(1),
-	filter: z.string().max(1000),
-	time: z.iso.datetime({ precision: 3 }).nullable(),
+	filter: z.string().check(z.maxLength(1000)),
+	time: z.nullable(z.iso.datetime({ precision: 3 })),
 	id: FeedIdSchema,
 });
 export type FeedCursor = z.infer<typeof CursorSchema>;

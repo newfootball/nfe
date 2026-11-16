@@ -112,7 +112,7 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 	await page.reload();
 	await expect
 		.poll(() => page.evaluate(() => caches.keys()).catch(() => []))
-		.toEqual(["nfe-start-public-v3"]);
+		.toEqual(["nfe-start-public-v4"]);
 	await expect
 		.poll(() =>
 			page.evaluate(
@@ -136,7 +136,7 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 			await fetch(path).catch(() => null);
 	});
 	const cached = await page.evaluate(async () => {
-		const cache = await caches.open("nfe-start-public-v3");
+		const cache = await caches.open("nfe-start-public-v4");
 		return (await cache.keys())
 			.map((request) => new URL(request.url).pathname)
 			.sort();
@@ -145,6 +145,7 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 		"/icons/192.png",
 		"/icons/512.png",
 		"/logo.svg",
+		"/logo.webp",
 		"/offline.html",
 	]);
 	// Represents the browser side of logout: the worker has no session state,

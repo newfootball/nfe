@@ -10,7 +10,7 @@ import {
 	DIRECTORY_TYPES,
 	directoryLabels,
 	directoryTitle,
-} from "../lib/directory-input";
+} from "../lib/directory-catalog";
 import { glossary, legalLinks } from "../lib/legal";
 import type { Locale } from "../lib/messages";
 import { getPublicPageContext } from "../lib/public-pages";

@@ -1,11 +1,11 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { FeedIdSchema } from "./feed-input";
 import { AssetIdSchema, RequestIdSchema } from "./media-contract";
 import { validate } from "./profile-input";
 
 const base = {
 	id: FeedIdSchema,
-	expectedRevision: z.string().regex(/^[a-f0-9]{64}$/),
+	expectedRevision: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
 };
 export const PostTransitionSchema = z.strictObject({
 	...base,
@@ -43,21 +43,21 @@ export function permitsTransition(
 		(from === "PUBLISHED" && to === "ARCHIVED")
 	);
 }
+const key = z.string().check(z.minLength(1), z.maxLength(1024));
 // Only these known versions may be purged. Never infer a bucket or broad prefix delete.
 export const PurgeAssetSchema = z.strictObject({
 	id: AssetIdSchema,
-	bucket: z.string().min(1),
-	objectKey: z.string().min(1).max(1024),
-	versionId: z.string().min(1).max(1024),
-	sha256: z.string().regex(/^[a-f0-9]{64}$/),
+	bucket: z.string().check(z.minLength(1)),
+	objectKey: key,
+	versionId: key,
+	sha256: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
 	versions: z
-		.array(
-			z.strictObject({ id: z.string().min(1).max(1024), marker: z.boolean() }),
-		)
-		.min(1)
-		.max(100),
+		.array(z.strictObject({ id: key, marker: z.boolean() }))
+		.check(z.minLength(1), z.maxLength(100)),
 });
-export const PurgeInventorySchema = z.array(PurgeAssetSchema).max(10);
+export const PurgeInventorySchema = z
+	.array(PurgeAssetSchema)
+	.check(z.maxLength(10));
 export type PurgeAsset = z.infer<typeof PurgeAssetSchema>;
 export type LifecycleProgress = {
 	operationId: string;

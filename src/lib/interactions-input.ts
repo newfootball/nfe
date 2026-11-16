@@ -1,7 +1,11 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { ProfileIdSchema, validate } from "./profile-input";
 
 const id = ProfileIdSchema.shape.id;
+const cursor = z._default(
+	z.nullable(z.string().check(z.maxLength(1500))),
+	null,
+);
 export const InteractionTargetSchema = z.strictObject({ id });
 export const InteractionPairSchema = z.strictObject({
 	id,
@@ -10,17 +14,15 @@ export const InteractionPairSchema = z.strictObject({
 });
 export const CommentCreateSchema = z.strictObject({
 	id,
-	requestId: z.string().uuid(),
-	content: z.string().trim().min(1).max(1000),
+	requestId: z.uuid(),
+	content: z.string().check(z.trim(), z.minLength(1), z.maxLength(1000)),
 });
 export const CommentDeleteSchema = z.strictObject({ id, commentId: id });
 export const InteractionPageSchema = z.strictObject({
 	id,
-	cursor: z.string().max(1500).nullable().default(null),
+	cursor,
 });
-export const FavoritePageSchema = z.strictObject({
-	cursor: z.string().max(1500).nullable().default(null),
-});
+export const FavoritePageSchema = z.strictObject({ cursor });
 export const validateInteractionTarget = (v: unknown) =>
 	validate(InteractionTargetSchema, v);
 export const validateInteractionPair = (v: unknown) =>
@@ -41,7 +43,7 @@ export type FavoriteInput = z.infer<typeof FavoritePageSchema>;
 
 const CursorSchema = z.strictObject({
 	version: z.literal(1),
-	scope: z.string().max(100),
+	scope: z.string().check(z.maxLength(100)),
 	time: z.iso.datetime({ precision: 3 }),
 	id: ProfileIdSchema.shape.id,
 });
