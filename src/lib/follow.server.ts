@@ -26,6 +26,7 @@ import {
 } from "./notification-staging.server";
 import { publicProfile } from "./profile-contract";
 import type { Validated } from "./profile-input";
+import { blockedAmong, hasBlocked } from "./safety.server";
 
 function connection() {
 	const databaseId = appwriteDatabaseId();
@@ -72,6 +73,13 @@ async function state(
 	viewerId: string | null,
 ): Promise<FollowState> {
 	await visible(targetId);
+	// An account that blocked the viewer is invisible to them.
+	if (
+		viewerId &&
+		viewerId !== targetId &&
+		(await hasBlocked(targetId, viewerId))
+	)
+		throw new AuthFailure("forbidden");
 	const { db, databaseId } = connection();
 	const count = async (field: string) => {
 		const result = await db.listRows({
@@ -86,12 +94,20 @@ async function state(
 		});
 		return result.total;
 	};
-	const [followers, followings, edge] = await Promise.all([
+	const [followers, followings, edge, blocked] = await Promise.all([
 		count("followingId"),
 		count("followerId"),
 		viewerId ? pair(viewerId, targetId) : null,
+		viewerId && viewerId !== targetId ? hasBlocked(viewerId, targetId) : false,
 	]);
-	return { targetId, viewerId, following: !!edge, followers, followings };
+	return {
+		targetId,
+		viewerId,
+		following: !!edge,
+		followers,
+		followings,
+		blocked,
+	};
 }
 export function readFollowState(input: Validated<{ id: string }>) {
 	return boundary(async () => {
@@ -123,6 +139,8 @@ export function changeFollow(input: Validated<FollowInput>) {
 		const { id, following } = input.data;
 		if (id === viewer.id) throw new AuthFailure("forbidden");
 		await Promise.all([visible(id), visible(viewer.id)]);
+		if (following && (await blockedAmong(viewer.id, [id])).size)
+			throw new AuthFailure("forbidden");
 		const { databaseId } = connection();
 		const before = await pair(viewer.id, id);
 		let event: FollowEvent | null = null;

@@ -6,6 +6,8 @@ export type FollowState = {
 	following: boolean;
 	followers: number;
 	followings: number;
+	/** The viewer blocked this account (#58). */
+	blocked?: boolean;
 };
 // Versioned business contract for #58. Concurrent delete acknowledgments may
 // repeat the same eventId; this is not exactly-once emission. Consumers dedupe

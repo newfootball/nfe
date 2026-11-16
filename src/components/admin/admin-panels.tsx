@@ -7,6 +7,8 @@ import type {
 } from "../../lib/moderation-contract";
 import type { AdminViewInput } from "../../lib/moderation-input";
 import { profileMessages } from "../../lib/profile-messages";
+import type { ContentReportDTO } from "../../lib/safety-contract";
+import { safetyMessages } from "../../lib/safety-messages";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Badge, day, eyebrow, mono, Row, type T } from "./admin-ui";
@@ -61,6 +63,7 @@ export function AdminTabs({
 }) {
 	const tabs = [
 		["reports", "PENDING"],
+		["content", "PENDING"],
 		["posts", "PUBLISHED"],
 		["users", "PENDING"],
 		["verifications", "PENDING"],
@@ -194,6 +197,84 @@ export function ReportRow({
 					: null
 			}
 		>
+			{r.details && (
+				<p className="border-l-2 border-hair pl-3 whitespace-pre-wrap text-[14px]">
+					{r.details}
+				</p>
+			)}
+		</Row>
+	);
+}
+
+export function ContentReportRow({
+	r,
+	locale,
+	t,
+	busy,
+	onDecide,
+}: {
+	r: ContentReportDTO;
+	locale: Locale;
+	t: T;
+	busy: boolean;
+	onDecide: (operation: "review" | "dismiss") => void;
+}) {
+	const s = safetyMessages[locale];
+	return (
+		<Row
+			title={
+				<Link
+					to="/$locale/user/$id"
+					params={{ locale, id: r.targetUserId }}
+					className="hover:text-primary"
+				>
+					{s.targets[r.targetType]} · {s.reportedAccount}
+				</Link>
+			}
+			meta={
+				<>
+					<p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+						<Badge hot={r.status === "PENDING"}>{t.reasons[r.reason]}</Badge>
+						<time dateTime={r.createdAt}>{day(r.createdAt, locale)}</time>
+						{r.userId && (
+							<Link
+								to="/$locale/user/$id"
+								params={{ locale, id: r.userId }}
+								className="underline-offset-2 hover:underline"
+							>
+								{t.reporter}
+							</Link>
+						)}
+					</p>
+					<p className={mono}>
+						{r.targetType} {r.targetId} · {r.targetUserId} · {r.userId ?? "—"}
+					</p>
+				</>
+			}
+			aside={
+				r.status === "PENDING"
+					? (["review", "dismiss"] as const).map((operation) => (
+							<Button
+								key={operation}
+								size="sm"
+								variant={operation === "review" ? "default" : "outline"}
+								disabled={busy}
+								onClick={() => onDecide(operation)}
+							>
+								{t[operation]}
+							</Button>
+						))
+					: null
+			}
+		>
+			{r.excerpt && (
+				<blockquote
+					aria-label={s.excerpt}
+					className="border-l-2 border-primary/40 pl-3 whitespace-pre-wrap text-[14px] text-muted-foreground"
+				>
+					{r.excerpt}
+				</blockquote>
+			)}
 			{r.details && (
 				<p className="border-l-2 border-hair pl-3 whitespace-pre-wrap text-[14px]">
 					{r.details}

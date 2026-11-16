@@ -132,6 +132,8 @@ test("the document keeps an allowlist and gives absolute media links", () => {
 					createdAt: "2026-01-01",
 				},
 			],
+			blocks: [],
+			reports: [],
 			truncated: ["likes"],
 		},
 		"https://nfe.example",

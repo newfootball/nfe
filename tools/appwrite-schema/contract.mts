@@ -8,6 +8,7 @@ import {
 	oauthIdentityEvents,
 	oauthIdentityTables,
 } from "./oauth-identity-v1-contract.mts";
+import { contentReportTargets, safetyTables } from "./safety-v1-contract.mts";
 import { enums, tables } from "./schema.mts";
 import {
 	scoutingV1Columns,
@@ -218,6 +219,41 @@ for (const [name, table] of Object.entries(scoutingV2Tables)) {
 	for (const index of table.indexes)
 		for (const column of index.columns) assert.ok(table.columns[column]);
 }
+for (const [name, table] of Object.entries(safetyTables)) {
+	assert.ok(
+		!tables[name] &&
+			!homeV1Tables[name] &&
+			!oauthIdentityTables[name] &&
+			!scoutingV1Tables[name] &&
+			!scoutingV2Tables[name] &&
+			!accountExportTables[name] &&
+			!accountSuspensionTables[name],
+		`safety-v1 table ${name} collides`,
+	);
+	for (const index of table.indexes)
+		for (const column of index.columns) assert.ok(table.columns[column]);
+	for (const sensitive of ["email", "password", "token", "secret", "content"])
+		assert.ok(
+			!(sensitive in table.columns),
+			`safety-v1 ${name} must not store ${sensitive}`,
+		);
+}
+assert.ok(
+	safetyTables.blocks?.indexes.some(
+		(index) =>
+			index.type === "unique" && index.columns.join() === "blockerId,blockedId",
+	),
+	"safety-v1 needs one block edge per pair",
+);
+assert.ok(
+	safetyTables.content_reports?.indexes.some(
+		(index) =>
+			index.type === "unique" &&
+			index.columns.join() === "targetType,targetId,userId",
+	),
+	"safety-v1 needs one report per reporter and target",
+);
+assert.deepEqual([...contentReportTargets], ["USER", "COMMENT", "MESSAGE"]);
 process.stdout.write(
 	`contract: ${Object.keys(mapping).length} models, ${Object.keys(enums).length} enums, privacy allowlist and index references passed\n`,
 );

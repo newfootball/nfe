@@ -22,6 +22,7 @@ import {
 import { interactionMessages } from "../../lib/interactions-messages";
 import { type Locale, messages } from "../../lib/messages";
 import { Icon } from "../home/icon";
+import { ReportForm } from "../moderation/report-form";
 import { Button } from "../ui/button";
 import { ShareButton } from "./share-button";
 
@@ -321,6 +322,15 @@ export function SocialInteractions({
 											<p className="whitespace-pre-wrap text-muted-foreground break-words">
 												{c.content}
 											</p>
+											{s.viewerId &&
+												c.author.id !== s.viewerId &&
+												!c.id.startsWith("pending-") && (
+													<ReportForm
+														compact
+														locale={locale}
+														target={{ type: "COMMENT", id: c.id }}
+													/>
+												)}
 										</div>
 										{c.canDelete && (
 											<Button

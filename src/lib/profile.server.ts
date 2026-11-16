@@ -40,6 +40,7 @@ import {
 	type PublicField,
 	publicFieldsOf,
 } from "./profile-visibility";
+import { hasBlocked, optionalViewerId } from "./safety.server";
 import { isScoutingRole } from "./scouting-input";
 
 export function readOwnProfile() {
@@ -420,6 +421,14 @@ export function readPublicProfile(input: Validated<{ id: string }>) {
 			throw error;
 		}
 		if (!p?.isOnboarded || !(await isAccountActive(input.data.id))) return null;
+		// An account that blocked the viewer is hidden from them.
+		const viewerId = await optionalViewerId();
+		if (
+			viewerId &&
+			viewerId !== input.data.id &&
+			(await hasBlocked(input.data.id, viewerId))
+		)
+			return null;
 		return publicProfile(p);
 	});
 }

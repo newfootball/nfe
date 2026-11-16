@@ -4,6 +4,7 @@ import type {
 	SIGNAL_REASONS,
 	SIGNAL_STATUSES,
 } from "./moderation-input";
+import type { ContentReportDTO } from "./safety-contract";
 export type ReportDTO = {
 	id: string;
 	postId: string;
@@ -38,6 +39,7 @@ export type AdminPage = {
 	reports: ReportDTO[];
 	posts: AdminPostDTO[];
 	users: AdminUserDTO[];
+	contentReports: ContentReportDTO[];
 	nextCursor: string | null;
 };
 export type AdminDashboard = {

@@ -474,6 +474,34 @@ NFE_SUSPENSION_SCHEMA_KEY=<temporary key> bun run suspension:schema
 Until it is applied, suspend and reinstate fail with a generic error; nothing else
 changes. Delete the key afterwards.
 
+## Blocking and reports
+
+Signed-in users block another account from its profile and unblock it from
+**Profile › Account security**. A block works in both directions: neither account can
+message or follow the other, comment on the other's posts, or see the other's posts,
+comments and conversations; the blocker's public profile is hidden from the blocked
+account. Blocking also removes follow edges in both directions. Users report accounts,
+comments and messages (one report per target, same hourly quota as post reports); admins
+review or dismiss them in **Admin › Content reports**. Account deletion removes the
+account's blocks in both directions and the reports about it; reports it filed stay in
+the queue with the reporter identity removed. The personal data export lists the
+account's blocks and the reports it filed (without the reported excerpt). No new environment variable:
+`START_APPWRITE_FOLLOW_WRITER_KEY` reads and writes `blocks`, and the moderation reader
+and writer keys read and write `content_reports`.
+
+Operator step, **before** deploying an image that contains this change: apply the
+additive `safety-v1` schema with a temporary key carrying the same scopes as
+`export:schema`; it requires the `account-lifecycle-v1` marker and is idempotent:
+
+```sh
+export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+NFE_SAFETY_SCHEMA_KEY=<temporary key> bun run safety:schema
+```
+
+Until it is applied, block and report actions fail with a generic error, reads treat a
+missing `blocks` table as "no block" and the admin queue shows no content report. Delete
+the key afterwards.
+
 ## Promotion and rollback
 
 - Promotion: Coolify builds its own image from the chosen commit. CI (`image` job in

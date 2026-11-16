@@ -319,7 +319,8 @@ test("account deletion erases the Google identity, then its audit events", async
 		expect(step.deleted).toEqual([`${table}:${rowId}`]);
 		expect(step.op()).toMatchObject({ phase: "DELETING", step: 23 + offset });
 	}
-	const after = await eraseStep(25, async () => []);
+	// Safety-v1 blocks and content reports follow; see tests/safety.test.ts.
+	const after = await eraseStep(29, async () => []);
 	expect(after.op()).toMatchObject({ phase: "POSTS", step: 0 });
 });
 

@@ -18,7 +18,7 @@ export const POST_STATUSES = [
 	"REJECTED",
 	"ARCHIVED",
 ] as const;
-const ADMIN_LISTS = ["reports", "posts", "users"] as const;
+const ADMIN_LISTS = ["reports", "posts", "users", "content"] as const;
 const ADMIN_VIEWS = [...ADMIN_LISTS, "verifications", "accounts"] as const;
 export const ReportSchema = z.strictObject({
 	postId: id,
@@ -39,7 +39,7 @@ const adminPage = {
 const statusMatchesKind = (v: { kind: string; status: string }) =>
 	v.kind === "posts"
 		? (POST_STATUSES as readonly string[]).includes(v.status)
-		: v.kind !== "reports" ||
+		: (v.kind !== "reports" && v.kind !== "content") ||
 			(SIGNAL_STATUSES as readonly string[]).includes(v.status);
 export const AdminPageSchema = z
 	.strictObject({ kind: z.enum(ADMIN_LISTS), ...adminPage })
