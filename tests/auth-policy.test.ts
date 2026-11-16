@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
 import { clearIdentityCache } from "../src/lib/auth-cache";
+import { AuthFailure } from "../src/lib/auth-context.server";
 import {
 	validateLogin,
 	validateName,
@@ -11,6 +12,17 @@ import {
 	safeReturnPath,
 	sessionCookiePolicy,
 } from "../src/lib/auth-policy";
+import { RateLimited, signInLimit } from "../src/lib/oauth-state.server";
+
+const refusal = async (run: () => Promise<unknown>) => {
+	try {
+		await run();
+	} catch (error) {
+		if (error instanceof AuthFailure) return error.reason;
+		return "error";
+	}
+	return "accepted";
+};
 
 describe("auth boundary policy", () => {
 	test("strict mutation origin also rejects sibling sites, missing origin and GET", () => {
@@ -143,4 +155,49 @@ test("runtime inputs reject malformed/extra fields without echoing secrets", () 
 	])
 		expect(validateLogin(input)).toEqual({ valid: false });
 	expect(validateSignup(credentials)).toEqual({ valid: false });
+});
+
+describe("password sign-in rate limit", () => {
+	test("counts the site ceiling, then 5 / 15 min per normalized account", async () => {
+		const seen: unknown[] = [];
+		await signInLimit(" Player@Example.TEST ", async (...call) => {
+			seen.push(call);
+		});
+		expect(seen).toEqual([
+			["signin", "all", 100, 60],
+			["signin-account", "player@example.test"],
+		]);
+	});
+	test("a refused attempt reads as a wrong password, not as a known account", async () => {
+		for (const refused of ["signin", "signin-account"]) {
+			const charged: string[] = [];
+			expect(
+				await refusal(() =>
+					signInLimit("a@example.test", async (action) => {
+						charged.push(action);
+						if (action === refused) throw new RateLimited();
+					}),
+				),
+			).toBe("credentials");
+			expect(charged.at(-1)).toBe(refused);
+		}
+	});
+	test("an unreachable or missing Redis fails closed", async () => {
+		expect(
+			await refusal(() =>
+				signInLimit("a@example.test", async () => {
+					throw new Error("Shared authentication state unavailable");
+				}),
+			),
+		).toBe("unavailable");
+		const saved = process.env.START_OAUTH_REDIS_URL;
+		delete process.env.START_OAUTH_REDIS_URL;
+		try {
+			expect(await refusal(() => signInLimit("a@example.test"))).toBe(
+				"unavailable",
+			);
+		} finally {
+			if (saved !== undefined) process.env.START_OAUTH_REDIS_URL = saved;
+		}
+	});
 });

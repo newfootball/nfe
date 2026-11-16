@@ -19,6 +19,7 @@ import {
 	hash,
 	loadOrCreate,
 	makeCompose,
+	oauthRedisUrl,
 	origin,
 	privateDirectory,
 	project,
@@ -253,12 +254,17 @@ export async function main(
 		assert.ok(digest, "Pass an immutable release digest");
 		const directory = await verifyRelease(digest);
 		await assertFreePort(3564);
-		const env = { ...(await runtimeConfig()), ...(await localGoogleEnv()) };
+		const google: Record<string, string> = await localGoogleEnv();
+		const env = {
+			...(await runtimeConfig()),
+			START_OAUTH_REDIS_URL: oauthRedisUrl,
+			...google,
+		};
 		const { launchRuntime } = await import("./local-runtime-process");
 		const runtime = await launchRuntime(directory, env, undefined, { signal });
 		try {
 			process.stdout.write(
-				`Local runtime at ${origin}${env.START_GOOGLE_ENABLED === "true" ? " (Google sign-in enabled from .env.local)" : ""}; Ctrl-C gracefully stops app and consumer.\n`,
+				`Local runtime at ${origin}${google.START_GOOGLE_ENABLED === "true" ? " (Google sign-in enabled from .env.local)" : ""}; Ctrl-C gracefully stops app and consumer.\n`,
 			);
 			const code = await runtime.wait();
 			if (code) throw new Error(`Local app exited (${code})`);

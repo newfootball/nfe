@@ -1,7 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createClient } from "redis";
-import { configuration } from "./auth-context.server";
+import { AuthFailure, configuration } from "./auth-context.server";
 
 export const randomSecret = () => randomBytes(32).toString("base64url");
 export const digest = (value: string) =>
@@ -67,6 +67,11 @@ export async function consumeState(
 		return result ? JSON.parse(result) : null;
 	});
 }
+export class RateLimited extends Error {
+	constructor() {
+		super("Request unavailable");
+	}
+}
 // Fixed shared windows, no API-key bypass and no untrusted forwarded-IP identity.
 // Global caps deliberately fail closed for all instances, including unknown targets.
 export async function limit(
@@ -83,7 +88,7 @@ export async function limit(
 				arguments: [String(seconds)],
 			},
 		);
-		if (Number(result) > cap) throw new Error("Request unavailable");
+		if (Number(result) > cap) throw new RateLimited();
 	});
 }
 export async function requestLimit(action: string, target: string) {
@@ -100,4 +105,21 @@ export async function requestLimit(action: string, target: string) {
 export async function startLimit(check: typeof limit = limit) {
 	await check("oauth-start", "all", 40, 60);
 	await check("global", "all", 100, 60);
+}
+/**
+ * Password sign-in and sign-up run through a client carrying an API key, which
+ * Appwrite does not rate-limit, so the app caps them itself: a site-wide ceiling
+ * of its own (a flood cannot close recovery or Google) and the 5 / 15 min
+ * per-account window of the Google link password check. A refused attempt reads
+ * as a wrong password; a missing or unreachable Redis fails closed.
+ */
+export async function signInLimit(email: string, check: typeof limit = limit) {
+	try {
+		await check("signin", "all", 100, 60);
+		await check("signin-account", email.trim().toLowerCase());
+	} catch (error) {
+		throw new AuthFailure(
+			error instanceof RateLimited ? "credentials" : "unavailable",
+		);
+	}
 }

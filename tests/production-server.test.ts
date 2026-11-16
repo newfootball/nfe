@@ -65,6 +65,15 @@ test("missing variables are listed by name and values never leak", () => {
 		expect(result.message).not.toContain(secret(name));
 });
 
+test("the rate-limit Redis is required even with Google disabled", () => {
+	const { START_OAUTH_REDIS_URL: _redis, ...env } = completeEnv();
+	const result = validateRuntimeEnv({ ...env, START_GOOGLE_ENABLED: "false" });
+	expect(result.ok).toBe(false);
+	if (result.ok) throw new Error("expected failure");
+	expect(result.problems.missing).toEqual(["START_OAUTH_REDIS_URL"]);
+	expect(result.message).toContain("missing: START_OAUTH_REDIS_URL");
+});
+
 test("invalid shapes, shared keys and local switches are refused", () => {
 	const env = completeEnv();
 	env.START_APP_ORIGIN = "http://nfe-foot.example/app";
