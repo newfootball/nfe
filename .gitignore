@@ -17,6 +17,7 @@ scripts/.media-local/
 scripts/.public-local/
 scripts/.post-text-local/
 scripts/.follow-local/
+scripts/.messaging-local/
 
 scripts/.interactions-local/
 scripts/.post-lifecycle-local/
@@ -28,3 +29,6 @@ scripts/.moderation-local/
 .DS_Store
 tools/*/node_modules/
 infra/*/node_modules/
+
+# Local git worktrees used by agents.
+.worktrees/

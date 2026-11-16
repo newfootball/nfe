@@ -9,6 +9,7 @@
 		"includes": [
 			"**",
 			"!**/node_modules",
+			"!**/.worktrees",
 			"!**/build",
 			"!**/dist",
 			"!**/.tanstack",
