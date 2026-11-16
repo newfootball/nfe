@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PlaceIdSchema, SCOUTING_RADII } from "./geo-contract";
-import { POSITIONS, type USER_TYPES } from "./profile-contract";
+import { LEVELS, POSITIONS, type USER_TYPES } from "./profile-contract";
 
 export const SCOUTING_PAGE_SIZE = 20;
 export const ScoutingRadiusSchema = z.union(
@@ -18,6 +18,8 @@ export const ScoutingRequestSchema = z.strictObject({
 	lat: z.number().finite().min(-90).max(90),
 	radius: ScoutingRadiusSchema.default(50),
 	position: z.enum(POSITIONS).optional(),
+	level: z.enum(LEVELS).optional(),
+	open: z.literal(true).optional(),
 	page: z.number().int().min(1).max(50).default(1),
 });
 export type ScoutingRequest = z.infer<typeof ScoutingRequestSchema>;

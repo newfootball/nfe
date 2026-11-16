@@ -259,6 +259,21 @@ Operator steps, **before** deploying an image that contains this change:
 The `/scouting` page (city + radius + position) is reserved to RECRUITER and CLUB
 profiles and admins; the server checks it on every request.
 
+## Playing level and openness (scout-v1)
+
+Profiles gain `level` (`PRO`, `NATIONAL`, `REGIONAL`, `DISTRICT`, `LEISURE`, nullable,
+indexed) and `isOpen` (boolean: open to opportunities, or recruiting for a CLUB). Both are
+public, set from the edit form for PLAYER, COACH and CLUB, and filter `/scouting`.
+
+**Before** deploying an image that contains this change, apply the additive `scout-v1`
+schema with a temporary key (same scopes as `geo-v1`); it requires the `geo-v1` marker and
+is idempotent. Existing rows stay empty until their owner edits the profile. Delete the key.
+
+```sh
+export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+NFE_SCOUT_SCHEMA_KEY=<temporary key> bun run scout:provision
+```
+
 ## Promotion and rollback
 
 - Promotion: Coolify builds the image from the chosen commit; the artefact tested in CI (`start-image` job) is the same Dockerfile and context. Deploy from a release tag to keep the mapping commit ↔ image explicit.

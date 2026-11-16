@@ -4,7 +4,12 @@ import { setPreferredLocale } from "../../lib/locale";
 import type { Locale } from "../../lib/messages";
 import { saveProfile } from "../../lib/profile";
 import type { OwnProfile } from "../../lib/profile.server";
-import { POSITIONS } from "../../lib/profile-contract";
+import {
+	hasLevel,
+	LEVELS,
+	type Level,
+	POSITIONS,
+} from "../../lib/profile-contract";
 import type { ProfileEdit } from "../../lib/profile-input";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
 import { CityField, readCityText, readPlace } from "../geo/city-field";
@@ -62,12 +67,41 @@ export function ProfileForm({
 	const isClub = type === "CLUB";
 	const hasBirth = isPlayer || type === "COACH" || type === "RECRUITER";
 	const hasClub = hasBirth;
+	const showLevel = hasLevel(type);
 	const tabs: Tab[] = [
 		"identity",
 		...(isPlayer ? (["pitch"] as const) : []),
 		...(hasClub || isClub ? (["clubSection"] as const) : []),
 		"settings",
 	];
+	const scout = showLevel && (
+		<div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+			<label className="block space-y-1.5">
+				<span className={labelClass}>{t.level}</span>
+				<select
+					className={inputClass}
+					name="level"
+					defaultValue={p?.level ?? ""}
+				>
+					<option value="">{t.noLevel}</option>
+					{LEVELS.map((v) => (
+						<option key={v} value={v}>
+							{t.levels[v]}
+						</option>
+					))}
+				</select>
+			</label>
+			<label className={`${chip} w-fit sm:mb-1.5`}>
+				<input
+					type="checkbox"
+					name="isOpen"
+					defaultChecked={p?.isOpen}
+					className="absolute inset-0 cursor-pointer opacity-0"
+				/>
+				{isClub ? t.recruiting : t.open}
+			</label>
+		</div>
+	);
 	async function refresh() {
 		await router.invalidate();
 	}
@@ -204,6 +238,10 @@ export function ProfileForm({
 									? null
 									: Number(str("jerseyNumber")),
 							club: hasClub ? nullable("club") : undefined,
+							level: showLevel
+								? (nullable("level") as Level | null)
+								: undefined,
+							isOpen: showLevel ? f.has("isOpen") : undefined,
 						};
 						const result = await saveProfile({ data });
 						if (!result.ok) {
@@ -308,6 +346,7 @@ export function ProfileForm({
 							</div>
 						</fieldset>
 						{field("license", t.license, d?.license ?? "", "text", false)}
+						{scout}
 					</Panel>
 				)}
 				{(hasClub || isClub) && (
@@ -358,6 +397,7 @@ export function ProfileForm({
 								)}
 							</div>
 						)}
+						{!isPlayer && scout}
 					</Panel>
 				)}
 				<Panel id="settings" active={tab}>

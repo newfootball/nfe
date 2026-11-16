@@ -148,10 +148,15 @@ describe("scouting and explore filters", () => {
 			radius: 50,
 			page: 1,
 		});
+		expect(
+			ScoutingRequestSchema.parse({ ...base, level: "REGIONAL", open: true }),
+		).toMatchObject({ level: "REGIONAL", open: true });
 		for (const bad of [
 			{ ...base, radius: 30 },
 			{ ...base, page: 51 },
 			{ ...base, position: "ADMIN" },
+			{ ...base, level: "WORLD" },
+			{ ...base, open: false },
 			{ ...base, lon: -200 },
 			{ ...base, extra: 1 },
 		])

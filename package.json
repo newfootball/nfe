@@ -35,6 +35,7 @@
 		"oauth:identity": "bun scripts/oauth-identity-migrate.ts",
 		"notification:schema": "bun scripts/notification-schema-migrate.ts",
 		"geo:backfill": "bun scripts/geo-backfill.ts",
+		"scout:provision": "bun scripts/scout-provision.ts",
 		"feed:prepare": "bun scripts/feed-local.ts prepare",
 		"feed:up": "bun scripts/feed-local.ts up",
 		"feed:down": "bun scripts/feed-local.ts down",

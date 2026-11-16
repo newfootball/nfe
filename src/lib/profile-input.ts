@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PlaceSchema } from "./geo-contract";
-import { POSITIONS, USER_TYPES } from "./profile-contract";
+import { LEVELS, POSITIONS, USER_TYPES } from "./profile-contract";
 
 const text = (max: number) => z.string().trim().max(max);
 const birthday = z.iso
@@ -76,6 +76,8 @@ export const EditProfileSchema = z
 		clubPosition: text(255).nullable(),
 		jerseyNumber: z.number().int().min(0).max(99).nullable().optional(),
 		club: text(128).nullable().optional(),
+		level: z.enum(LEVELS).nullable().optional(),
+		isOpen: z.boolean().optional(),
 		// undefined keeps the stored geolocation, null clears it.
 		place: PlaceSchema.nullable().optional(),
 	})

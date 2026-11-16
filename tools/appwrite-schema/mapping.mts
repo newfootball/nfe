@@ -85,6 +85,8 @@ export type PublicProfileDTO = {
 	foot: string[];
 	localisation: string | null;
 	userType: string;
+	level: string | null;
+	isOpen: boolean;
 	isOnboarded: boolean;
 	createdAt: string;
 	updatedAt: string | null;
@@ -100,6 +102,8 @@ export function publicProfile(row: Record<string, unknown>): PublicProfileDTO {
 		foot: row.foot as string[],
 		localisation: row.localisation as string | null,
 		userType: String(row.userType),
+		level: (row.level as string | null | undefined) ?? null,
+		isOpen: row.isOpen === true,
 		isOnboarded: row.isOnboarded === true,
 		createdAt: String(row.createdAt),
 		updatedAt: row.updatedAt as string | null,

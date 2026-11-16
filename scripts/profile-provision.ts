@@ -48,6 +48,7 @@ export async function provisionProfiles() {
 		["account-lifecycle-v1", "provisionAccountLifecycleV1"],
 		["home-v1", "provisionHomeV1"],
 		["geo-v1", "provisionGeoV1"],
+		["scout-v1", "provisionScoutV1"],
 	] as const)
 		await (await import(`${directory}/${file}.mts`))[name](db, profileDatabase);
 	return c;
