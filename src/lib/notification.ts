@@ -17,9 +17,14 @@ import {
 } from "./notification-input";
 import {
 	deletePushSubscription,
+	forgetPushDevice,
 	savePushSubscription,
 } from "./notification-push.server";
-import { validatePushSubscribe, validatePushUnsubscribe } from "./push-input";
+import {
+	validatePushForget,
+	validatePushSubscribe,
+	validatePushUnsubscribe,
+} from "./push-input";
 
 const getNotifications = createServerFn({ method: "GET" })
 	.validator(validateNotificationPage)
@@ -45,6 +50,9 @@ export const subscribePush = createServerFn({ method: "POST" })
 export const unsubscribePush = createServerFn({ method: "POST" })
 	.validator(validatePushUnsubscribe)
 	.handler(({ data }) => deletePushSubscription(data));
+export const forgetPush = createServerFn({ method: "POST" })
+	.validator(validatePushForget)
+	.handler(({ data }) => forgetPushDevice(data));
 export const notificationOptions = (viewerId: string) =>
 	infiniteQueryOptions({
 		queryKey: ["notifications", viewerId],

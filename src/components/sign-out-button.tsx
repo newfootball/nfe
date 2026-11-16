@@ -5,6 +5,8 @@ import { signOut } from "../lib/auth";
 import { clearIdentityCache } from "../lib/auth-cache";
 import { authMessages } from "../lib/auth-messages";
 import type { Locale } from "../lib/messages";
+import { forgetPush } from "../lib/notification";
+import { browserPushSubscription, releasePushDevice } from "../lib/push-device";
 import { Button } from "./ui/button";
 
 export function SignOutButton({
@@ -28,6 +30,10 @@ export function SignOutButton({
 					setBusy(true);
 					setNotice("");
 					try {
+						await releasePushDevice({
+							subscription: browserPushSubscription,
+							forget: (endpoint) => forgetPush({ data: { endpoint } }),
+						});
 						const result = await signOut();
 						if (!result.ok) {
 							setNotice(t.errors[result.error]);

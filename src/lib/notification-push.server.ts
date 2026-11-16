@@ -25,7 +25,11 @@ import {
 	notificationTransaction,
 } from "./notification-staging.server";
 import type { Validated } from "./profile-input";
-import type { PushSubscribeInput, PushUnsubscribeInput } from "./push-input";
+import type {
+	PushForgetInput,
+	PushSubscribeInput,
+	PushUnsubscribeInput,
+} from "./push-input";
 import {
 	type PushOutcome,
 	sendWebPush,
@@ -174,27 +178,41 @@ export function savePushSubscription(input: Validated<PushSubscribeInput>) {
 	});
 }
 // Removes the endpoint only when it belongs to the caller.
+export async function removeOwnedSubscription(
+	viewerId: string,
+	endpoint: string,
+) {
+	if (!(await notificationSchemaV3())) return { viewerId, subscribed: false };
+	const c = notificationConnection(),
+		rowId = pushSubscriptionId(endpoint);
+	try {
+		const row = await c.db.getRow({
+			databaseId: c.databaseId,
+			tableId: PUSH_SUBSCRIPTIONS_TABLE,
+			rowId,
+		});
+		if (row.userId === viewerId) await removeSubscription(rowId);
+	} catch (e) {
+		if (!isAppwrite(e, 404)) throw e;
+	}
+	return { viewerId, subscribed: false };
+}
 export function deletePushSubscription(input: Validated<PushUnsubscribeInput>) {
 	return boundary(async () => {
 		mutation();
 		const { viewer } = await identity();
 		if (!input.valid) throw new AuthFailure("invalid");
 		if (input.data.viewerId !== viewer.id) throw new AuthFailure("forbidden");
-		if (!(await notificationSchemaV3()))
-			return { viewerId: viewer.id, subscribed: false };
-		const c = notificationConnection(),
-			rowId = pushSubscriptionId(input.data.endpoint);
-		try {
-			const row = await c.db.getRow({
-				databaseId: c.databaseId,
-				tableId: PUSH_SUBSCRIPTIONS_TABLE,
-				rowId,
-			});
-			if (row.userId === viewer.id) await removeSubscription(rowId);
-		} catch (e) {
-			if (!isAppwrite(e, 404)) throw e;
-		}
-		return { viewerId: viewer.id, subscribed: false };
+		return removeOwnedSubscription(viewer.id, input.data.endpoint);
+	});
+}
+// Sign-out: the session owner releases this device without knowing its id.
+export function forgetPushDevice(input: Validated<PushForgetInput>) {
+	return boundary(async () => {
+		mutation();
+		const { viewer } = await identity();
+		if (!input.valid) throw new AuthFailure("invalid");
+		return removeOwnedSubscription(viewer.id, input.data.endpoint);
 	});
 }
 

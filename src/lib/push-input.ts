@@ -47,9 +47,13 @@ const SubscribeSchema = z.strictObject({
 	keys: z.strictObject({ p256dh, auth }),
 });
 const UnsubscribeSchema = z.strictObject({ viewerId: id, endpoint });
+const ForgetSchema = z.strictObject({ endpoint });
 export const validatePushSubscribe = (input: unknown) =>
 	validate(SubscribeSchema, input);
 export const validatePushUnsubscribe = (input: unknown) =>
 	validate(UnsubscribeSchema, input);
+export const validatePushForget = (input: unknown) =>
+	validate(ForgetSchema, input);
+export type PushForgetInput = z.infer<typeof ForgetSchema>;
 export type PushSubscribeInput = z.infer<typeof SubscribeSchema>;
 export type PushUnsubscribeInput = z.infer<typeof UnsubscribeSchema>;

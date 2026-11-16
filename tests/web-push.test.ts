@@ -18,6 +18,7 @@ import {
 	pushDelivered,
 	pushPayload,
 	pushSubscriptionId,
+	removeOwnedSubscription,
 } from "../src/lib/notification-push.server";
 import { serviceWorker } from "../src/lib/platform-pwa";
 import {
@@ -449,4 +450,41 @@ test("account deletion erases push preferences and subscriptions", () => {
 	expect(tables).toContain("push_subscriptions_v1");
 	expect(optionalTables.has("push_subscriptions_v1")).toBe(true);
 	expect(optionalTables.has("notification_push_preferences_v1")).toBe(true);
+});
+
+test("forgetting a device only removes the caller's own subscription", async () => {
+	environment();
+	const endpointOf = (id: string) =>
+		`https://fcm.googleapis.com/fcm/send/${id}`;
+	const owners: Record<string, string> = {
+		[pushSubscriptionId(endpointOf("mine"))]: "b",
+		[pushSubscriptionId(endpointOf("theirs"))]: "c",
+	};
+	const deleted: string[] = [];
+	const get = spyOn(TablesDB.prototype, "getRow").mockImplementation(
+		async (args) => {
+			const ref = args as { tableId: string; rowId: string };
+			if (ref.tableId === "schema_versions") return { $id: ref.rowId } as never;
+			const owner = owners[ref.rowId];
+			if (owner) return { $id: ref.rowId, userId: owner } as never;
+			throw new AppwriteException("missing", 404, "row_not_found");
+		},
+	);
+	const del = spyOn(TablesDB.prototype, "deleteRow").mockImplementation(
+		async (args) => {
+			deleted.push((args as { rowId: string }).rowId);
+			return {} as never;
+		},
+	);
+	try {
+		for (const id of ["mine", "theirs", "gone"])
+			expect(await removeOwnedSubscription("b", endpointOf(id))).toEqual({
+				viewerId: "b",
+				subscribed: false,
+			});
+		expect(deleted).toEqual([pushSubscriptionId(endpointOf("mine"))]);
+	} finally {
+		get.mockRestore();
+		del.mockRestore();
+	}
 });
