@@ -5,7 +5,7 @@ import {
 	stripSearchParams,
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { z } from "zod";
+import { z } from "zod/mini";
 import {
 	ExplorePostRow,
 	ExploreUserRow,
@@ -29,11 +29,14 @@ import { homeMessages } from "../lib/home-messages";
 import { getPublicPageContext } from "../lib/public-pages";
 import { publicHead, siteSeo } from "../lib/seo";
 export const ExploreSearchSchema = z.object({
-	q: SearchTextSchema.catch("").default(""),
-	tab: z.enum(["top", "users", "posts"]).catch("top").default("top"),
-	sort: z.enum(exploreSorts).catch("for-you").default("for-you"),
-	city: PlaceIdSchema.optional().catch(undefined),
-	cityLabel: z.string().trim().max(255).optional().catch(undefined),
+	q: z._default(z.catch(SearchTextSchema, ""), ""),
+	tab: z._default(z.catch(z.enum(["top", "users", "posts"]), "top"), "top"),
+	sort: z._default(z.catch(z.enum(exploreSorts), "for-you"), "for-you"),
+	city: z.catch(z.optional(PlaceIdSchema), undefined),
+	cityLabel: z.catch(
+		z.optional(z.string().check(z.trim(), z.maxLength(255))),
+		undefined,
+	),
 });
 export const exploreSearchDefaults = {
 	q: "",

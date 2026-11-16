@@ -1,25 +1,26 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { FeedIdSchema } from "./feed-input";
 import { validate } from "./profile-input";
 
-export const PostStatusSchema = z
-	.enum(["DRAFT", "PUBLISHED", "PENDING", "REJECTED", "ARCHIVED"])
-	.nullable();
+const limit = z.int().check(z.gte(1), z.lte(20));
+export const PostStatusSchema = z.nullable(
+	z.enum(["DRAFT", "PUBLISHED", "PENDING", "REJECTED", "ARCHIVED"]),
+);
 export const OwnPostsSchema = z.strictObject({
-	limit: z.number().int().min(1).max(20).default(10),
-	cursor: z.string().max(2000).nullable().default(null),
+	limit: z._default(limit, 10),
+	cursor: z._default(z.nullable(z.string().check(z.maxLength(2000))), null),
 });
 export const OwnPostSchema = z.strictObject({ id: FeedIdSchema });
 export const EditPostTextSchema = z.strictObject({
 	id: FeedIdSchema,
-	expectedRevision: z.string().regex(/^[a-f0-9]{64}$/),
-	title: z.string().trim().min(1).max(200),
-	description: z.string().trim().max(10000),
+	expectedRevision: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
+	title: z.string().check(z.trim(), z.minLength(1), z.maxLength(200)),
+	description: z.string().check(z.trim(), z.maxLength(10000)),
 });
 export const OwnCursorSchema = z.strictObject({
 	v: z.literal(1),
 	owner: FeedIdSchema,
-	limit: z.number().int().min(1).max(20),
+	limit,
 	time: z.iso.datetime({ precision: 3 }),
 	id: FeedIdSchema,
 });

@@ -1,15 +1,17 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 
 const LoginSchema = z.strictObject({
-	email: z.email().max(254),
-	password: z.string().min(8).max(256),
+	email: z.email().check(z.maxLength(254)),
+	password: z.string().check(z.minLength(8), z.maxLength(256)),
 });
-const NameSchema = z.strictObject({ name: z.string().trim().min(1).max(80) });
-const SignupSchema = LoginSchema.extend(NameSchema.shape);
+const NameSchema = z.strictObject({
+	name: z.string().check(z.trim(), z.minLength(1), z.maxLength(80)),
+});
+const SignupSchema = z.extend(LoginSchema, NameSchema.shape);
 
 export type AuthInput<T> = { valid: true; data: T } | { valid: false };
-function validate<T>(schema: z.ZodType<T>, input: unknown): AuthInput<T> {
-	const result = schema.safeParse(input);
+function validate<T>(schema: z.core.$ZodType<T>, input: unknown): AuthInput<T> {
+	const result = z.safeParse(schema, input);
 	// Do not return Zod issues: they can contain submitted credentials.
 	return result.success ? { valid: true, data: result.data } : { valid: false };
 }

@@ -1,10 +1,10 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { MessagingIdSchema } from "./messaging-input";
 
-const date = z
-	.string()
-	.refine((v) => Number.isFinite(Date.parse(v)))
-	.transform((v) => new Date(v).toISOString());
+const date = z.pipe(
+	z.string().check(z.refine((v) => Number.isFinite(Date.parse(v)))),
+	z.transform((v: string) => new Date(v).toISOString()),
+);
 const MessageRowSchema = z.object({
 	$id: MessagingIdSchema,
 	fromUserId: MessagingIdSchema,
@@ -12,7 +12,7 @@ const MessageRowSchema = z.object({
 	content: z.string(),
 	createdAt: date,
 	updatedAt: date,
-	readAt: date.nullable(),
+	readAt: z.nullable(date),
 });
 export function messageDTO(row: unknown, viewerId: string) {
 	const { $id, ...message } = MessageRowSchema.parse(row);

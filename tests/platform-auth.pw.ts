@@ -146,13 +146,14 @@ test("real Appwrite logout revokes session before FR/EN offline negative checks"
 				}
 				return { names, entries };
 			});
-			expect(cached.names).toEqual(["nfe-start-public-v3"]);
+			expect(cached.names).toEqual(["nfe-start-public-v4"]);
 			expect(
 				cached.entries.map((entry) => new URL(entry.url).pathname).sort(),
 			).toEqual([
 				"/icons/192.png",
 				"/icons/512.png",
 				"/logo.svg",
+				"/logo.webp",
 				"/offline.html",
 			]);
 			for (const entry of cached.entries) {

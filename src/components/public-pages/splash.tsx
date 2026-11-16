@@ -51,7 +51,7 @@ export function SplashPage({
 			/>
 			<div aria-hidden="true" className="absolute inset-0 bg-black/75 -z-10" />
 			<div className="flex flex-col items-center gap-6 max-w-3xl mx-auto text-center">
-				<img src="/logo.svg" alt="" width={152} height={152} />
+				<img src="/logo.webp" alt="" width={152} height={152} />
 				<h1 className="font-oswald text-4xl font-bold leading-tight tracking-tight text-balance sm:text-6xl">
 					{t.title}
 				</h1>

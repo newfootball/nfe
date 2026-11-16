@@ -1,3 +1,5 @@
+import barlow from "@fontsource/barlow/files/barlow-latin-400-normal.woff2?url";
+import oswald from "@fontsource-variable/oswald/files/oswald-latin-wght-normal.woff2?url";
 import type { QueryClient } from "@tanstack/react-query";
 import {
 	createRootRouteWithContext,
@@ -18,6 +20,14 @@ import { messages } from "../lib/messages";
 import { PlatformTheme, themeBootstrap } from "../lib/platform-theme";
 import styles from "../styles.css?url";
 
+const preloadFont = (href: string) => ({
+	rel: "preload",
+	href,
+	as: "font",
+	type: "font/woff2",
+	crossOrigin: "anonymous" as const,
+});
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 	{
 		head: () => ({
@@ -28,6 +38,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 				{ name: "robots", content: "noindex, nofollow" },
 			],
 			links: [
+				preloadFont(oswald),
+				preloadFont(barlow),
 				{ rel: "stylesheet", href: styles },
 				{
 					rel: "icon",

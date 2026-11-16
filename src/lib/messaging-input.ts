@@ -1,32 +1,32 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { validate } from "./profile-input";
 
 export const MessagingIdSchema = z
 	.string()
-	.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/);
+	.check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/));
 export const MessagePageSchema = z.strictObject({
-	peerId: MessagingIdSchema.nullable().default(null),
-	q: z.string().trim().max(80).default(""),
-	cursor: z.string().max(2000).nullable().default(null),
-	limit: z.number().int().min(1).max(30).default(20),
+	peerId: z._default(z.nullable(MessagingIdSchema), null),
+	q: z._default(z.string().check(z.trim(), z.maxLength(80)), ""),
+	cursor: z._default(z.nullable(z.string().check(z.maxLength(2000))), null),
+	limit: z._default(z.int().check(z.gte(1), z.lte(30)), 20),
 });
 export const SendMessageSchema = z.strictObject({
 	toUserId: MessagingIdSchema,
-	content: z.string().trim().min(1).max(2000),
+	content: z.string().check(z.trim(), z.minLength(1), z.maxLength(2000)),
 	requestId: z.uuid(),
 });
 export const MarkReadSchema = z.strictObject({
-	ids: z.array(MessagingIdSchema).min(1).max(30),
+	ids: z.array(MessagingIdSchema).check(z.minLength(1), z.maxLength(30)),
 });
 export const MessageSearchSchema = z.strictObject({
-	q: z.string().trim().min(2).max(80),
+	q: z.string().check(z.trim(), z.minLength(2), z.maxLength(80)),
 });
 const CursorSchema = z.strictObject({
 	v: z.literal(1),
 	owner: MessagingIdSchema,
-	peerId: MessagingIdSchema.nullable(),
-	q: z.string().max(80),
-	limit: z.number().int().min(1).max(30),
+	peerId: z.nullable(MessagingIdSchema),
+	q: z.string().check(z.maxLength(80)),
+	limit: z.int().check(z.gte(1), z.lte(30)),
 	time: z.iso.datetime({ offset: true }),
 	id: MessagingIdSchema,
 });

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { readLocale, storeLocale } from "./locale.server";
 import { validate } from "./profile-input";
 export const getPreferredLocale = createServerFn({ method: "GET" }).handler(

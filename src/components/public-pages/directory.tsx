@@ -1,5 +1,5 @@
 import type { getDirectory } from "../../lib/directory";
-import { directoryLabels } from "../../lib/directory-input";
+import { directoryLabels } from "../../lib/directory-catalog";
 import { PublicPageLayout } from "./layout";
 export function DirectoryPage({
 	data,

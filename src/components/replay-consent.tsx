@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { Locale } from "../lib/messages";
 import { CANONICAL_ORIGIN } from "../lib/seo";
-import { Button } from "./ui/button";
+import type { ReplayChoice as Choice } from "./replay-consent-banner";
 
 const STORAGE_KEY = "nfe-replay-consent";
 const OPEN_EVENT = "nfe:replay-consent";
@@ -11,26 +11,9 @@ const RECORDER = {
 	websiteId: "580c2b47-7dce-46e0-b352-e1292572eed5",
 };
 
-type Choice = "granted" | "denied";
-
-const copy = {
-	fr: {
-		title: "Enregistrement des sessions",
-		body: "Avec votre accord, nous enregistrons anonymement votre navigation (clics, défilement, pages vues) pour corriger les bugs et améliorer NFE. Aucun cookie publicitaire.",
-		accept: "Accepter",
-		refuse: "Refuser",
-		more: "En savoir plus",
-		manage: "Préférences cookies",
-	},
-	en: {
-		title: "Session recording",
-		body: "With your consent, we anonymously record your browsing (clicks, scrolling, pages viewed) to fix bugs and improve NFE. No advertising cookies.",
-		accept: "Accept",
-		refuse: "Refuse",
-		more: "Learn more",
-		manage: "Cookie preferences",
-	},
-} as const;
+// The banner UI loads only when a choice is missing or the visitor reopens it.
+const ReplayConsentBanner = lazy(() => import("./replay-consent-banner"));
+const manage = { fr: "Préférences cookies", en: "Cookie preferences" } as const;
 
 function readChoice(): Choice | null {
 	try {
@@ -82,7 +65,6 @@ export function ReplayConsent({ locale }: { locale: Locale }) {
 		return () => window.removeEventListener(OPEN_EVENT, reopen);
 	}, []);
 	if (!open) return null;
-	const t = copy[locale];
 	const decide = (choice: Choice) => {
 		const wasGranted = readChoice() === "granted";
 		saveChoice(choice);
@@ -91,36 +73,9 @@ export function ReplayConsent({ locale }: { locale: Locale }) {
 		else if (wasGranted) window.location.reload();
 	};
 	return (
-		<section
-			aria-labelledby="replay-consent-title"
-			className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-lg rounded-lg border border-border bg-background p-4 shadow-lg sm:bottom-4"
-		>
-			<h2 id="replay-consent-title" className="font-semibold">
-				{t.title}
-			</h2>
-			<p className="mt-1 text-sm text-muted-foreground">
-				{t.body}{" "}
-				<a href="/cookies" className="underline underline-offset-4">
-					{t.more}
-				</a>
-			</p>
-			<div className="mt-3 grid grid-cols-2 gap-2">
-				<Button
-					variant="outline"
-					type="button"
-					onClick={() => decide("denied")}
-				>
-					{t.refuse}
-				</Button>
-				<Button
-					variant="outline"
-					type="button"
-					onClick={() => decide("granted")}
-				>
-					{t.accept}
-				</Button>
-			</div>
-		</section>
+		<Suspense fallback={null}>
+			<ReplayConsentBanner locale={locale} onDecide={decide} />
+		</Suspense>
 	);
 }
 
@@ -133,7 +88,7 @@ export function ReplayConsentLink({
 }) {
 	return (
 		<button type="button" onClick={openReplayConsent} className={className}>
-			{copy[locale].manage}
+			{manage[locale]}
 		</button>
 	);
 }

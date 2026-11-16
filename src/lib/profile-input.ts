@@ -1,36 +1,51 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 import { PlaceSchema } from "./geo-contract";
 import { LEVELS, POSITIONS, USER_TYPES } from "./profile-contract";
 
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number, min?: number) =>
+	z
+		.string()
+		.check(
+			z.trim(),
+			...(min === undefined ? [] : [z.minLength(min)]),
+			z.maxLength(max),
+		);
+const uniqueItems = (v: readonly unknown[]) => new Set(v).size === v.length;
 const birthday = z.iso
 	.date()
-	.refine(
-		(v) => v >= "1900-01-01" && v <= new Date().toISOString().slice(0, 10),
+	.check(
+		z.refine(
+			(v) => v >= "1900-01-01" && v <= new Date().toISOString().slice(0, 10),
+		),
 	);
-const position = z
-	.enum([...POSITIONS, "DEFENDER", "MIDFIELDER", "FORWARD"])
-	.transform(
+const position = z.pipe(
+	z.enum([...POSITIONS, "DEFENDER", "MIDFIELDER", "FORWARD"]),
+	z.transform(
 		(v) =>
 			({
 				DEFENDER: "CENTRE_BACK",
 				MIDFIELDER: "CENTRE_MIDFIELDER",
 				FORWARD: "CENTRE_FORWARD",
 			})[v as "DEFENDER"] ?? v,
-	);
-const positions = z
-	.array(position)
-	.max(11)
-	.refine((v) => new Set(v).size === v.length);
+	),
+);
+const positions = (min?: number) =>
+	z
+		.array(position)
+		.check(
+			...(min === undefined ? [] : [z.minLength(min)]),
+			z.maxLength(11),
+			z.refine(uniqueItems),
+		);
 const feet = z
 	.array(z.enum(["LEFT", "RIGHT"]))
-	.max(2)
-	.refine((v) => new Set(v).size === v.length);
+	.check(z.maxLength(2), z.refine(uniqueItems));
+const clubSize = z.int().check(z.gte(1), z.lte(2147483647));
 const common = {
-	name: text(128).min(2),
-	city: text(255).min(2),
+	name: text(128, 2),
+	city: text(255, 2),
 	biography: text(65535),
-	place: PlaceSchema.nullable().default(null),
+	place: z._default(z.nullable(PlaceSchema), null),
 };
 export const OnboardingSchema = z.discriminatedUnion("userType", [
 	z.strictObject({ ...common, userType: z.literal("USER") }),
@@ -38,7 +53,7 @@ export const OnboardingSchema = z.discriminatedUnion("userType", [
 		...common,
 		userType: z.literal("PLAYER"),
 		birthDate: birthday,
-		position: positions.min(1),
+		position: positions(1),
 		foot: z.enum(["LEFT", "RIGHT", "BOTH"]),
 		license: text(255),
 	}),
@@ -46,44 +61,44 @@ export const OnboardingSchema = z.discriminatedUnion("userType", [
 		...common,
 		userType: z.literal("COACH"),
 		birthDate: birthday,
-		clubName: text(255).min(2),
+		clubName: text(255, 2),
 	}),
 	z.strictObject({
 		...common,
 		userType: z.literal("RECRUITER"),
 		birthDate: birthday,
-		clubName: text(255).min(2),
+		clubName: text(255, 2),
 	}),
 	z.strictObject({
 		...common,
 		userType: z.literal("CLUB"),
-		clubName: text(255).min(2),
-		clubSize: z.number().int().min(1).max(2147483647),
-		clubPosition: text(255).min(2),
+		clubName: text(255, 2),
+		clubSize,
+		clubPosition: text(255, 2),
 	}),
 ]);
 export const EditProfileSchema = z
 	.strictObject({
 		name: common.name,
-		biography: text(65535).nullable(),
-		localisation: text(255).nullable(),
-		fullName: text(255).nullable(),
-		birthday: birthday.nullable(),
-		position: positions,
+		biography: z.nullable(text(65535)),
+		localisation: z.nullable(text(255)),
+		fullName: z.nullable(text(255)),
+		birthday: z.nullable(birthday),
+		position: positions(),
 		foot: feet,
-		license: text(255).nullable(),
-		clubSize: z.number().int().min(1).max(2147483647).nullable(),
-		clubPosition: text(255).nullable(),
-		jerseyNumber: z.number().int().min(0).max(99).nullable().optional(),
-		club: text(128).nullable().optional(),
-		level: z.enum(LEVELS).nullable().optional(),
-		isOpen: z.boolean().optional(),
+		license: z.nullable(text(255)),
+		clubSize: z.nullable(clubSize),
+		clubPosition: z.nullable(text(255)),
+		jerseyNumber: z.optional(z.nullable(z.int().check(z.gte(0), z.lte(99)))),
+		club: z.optional(z.nullable(text(128))),
+		level: z.optional(z.nullable(z.enum(LEVELS))),
+		isOpen: z.optional(z.boolean()),
 		// undefined keeps the stored geolocation, null clears it.
-		place: PlaceSchema.nullable().optional(),
+		place: z.optional(z.nullable(PlaceSchema)),
 	})
-	.refine((v) => !v.place || v.localisation === v.place.label);
+	.check(z.refine((v) => !v.place || v.localisation === v.place.label));
 export const ProfileIdSchema = z.strictObject({
-	id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/),
+	id: z.string().check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/)),
 });
 export const UserTypeChangeSchema = z.strictObject({
 	id: ProfileIdSchema.shape.id,
@@ -95,10 +110,10 @@ export const VerificationDecisionSchema = z.strictObject({
 });
 export type Validated<T> = { valid: true; data: T } | { valid: false };
 export function validate<T>(
-	schema: z.ZodType<T>,
+	schema: z.core.$ZodType<T>,
 	value: unknown,
 ): Validated<T> {
-	const parsed = schema.safeParse(value);
+	const parsed = z.safeParse(schema, value);
 	return parsed.success ? { valid: true, data: parsed.data } : { valid: false };
 }
 export const validateOnboarding = (value: unknown) =>

@@ -164,7 +164,7 @@ test("activation purges older caches and enables navigation preload", async () =
 		},
 	});
 	await done;
-	expect(PLATFORM_CACHE).toBe("nfe-start-public-v3");
+	expect(PLATFORM_CACHE).toBe("nfe-start-public-v4");
 	expect(worker.deleted).toEqual(["nfe-start-public-v2"]);
 	expect(worker.preloadEnabled()).toBe(true);
 });
