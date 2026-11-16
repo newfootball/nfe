@@ -1,7 +1,7 @@
 import { lstat, mkdir, open, readdir, rename, rm } from "node:fs/promises";
 import { isIP } from "node:net";
 import { resolve } from "node:path";
-import template from "../local-runtime/compose.template.json";
+import template from "../local-runtime-template/compose.template.json";
 
 export const appRoot = resolve(import.meta.dir, "..");
 export const state = resolve(appRoot, ".local-runtime");

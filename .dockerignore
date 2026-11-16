@@ -9,7 +9,7 @@ dist
 docs
 infra
 tools
-local-runtime
+local-runtime-template
 scripts/.*
 tests
 test-results
@@ -19,3 +19,4 @@ Dockerfile
 **/.DS_Store
 **/.env
 **/.env.*
+.worktrees

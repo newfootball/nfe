@@ -5,8 +5,7 @@ import { parse } from "yaml";
 
 export const root = dirname(fileURLToPath(import.meta.url));
 export const state =
-	process.env.NFE_MESSAGING_STATE ??
-	`${process.env.HOME}/.agents/tasks/nfe-start-appwrite-2026-10-29/orchestration/messaging/runtime`;
+	process.env.NFE_MESSAGING_STATE ?? `${root}/.messaging-local`;
 export const endpoint = "http://127.0.0.1:18159/v1";
 const project = "nfe-messaging-59";
 const compose = [
@@ -33,7 +32,7 @@ async function command(args: string[]) {
 async function prepare() {
 	if (await Bun.file(`${state}/compose.json`).exists())
 		throw new Error(
-			"Local state already exists; use down before removing .local manually.",
+			"Local state already exists; use down before removing scripts/.messaging-local manually.",
 		);
 	const collision = await command([
 		"docker",
