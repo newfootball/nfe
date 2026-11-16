@@ -2,6 +2,7 @@ type Emit = (event: string, fields: Record<string, unknown>) => void;
 type Counts = {
 	deletions?: { steps?: number; error?: string };
 	notifications?: { examined?: number; error?: string };
+	exports?: { examined?: number; purged?: number; error?: string };
 };
 
 export function startConsumer(options: {
@@ -27,7 +28,10 @@ export function startConsumer(options: {
 				counts.deletions?.steps ||
 				counts.deletions?.error ||
 				counts.notifications?.examined ||
-				counts.notifications?.error
+				counts.notifications?.error ||
+				counts.exports?.examined ||
+				counts.exports?.purged ||
+				counts.exports?.error
 			)
 				options.emit("consumer", { ...counts, ms });
 		} catch (error) {

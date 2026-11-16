@@ -275,6 +275,10 @@ export async function provisionLocal(credentials: Credentials) {
 		`${directory}/oauth-identity-v1.mts`
 	);
 	await provisionOauthIdentityV1(db, databaseId);
+	const { provisionAccountExportV1 } = await import(
+		`${directory}/account-export-v1.mts`
+	);
+	await provisionAccountExportV1(db, databaseId);
 	const { provisionHomeV1 } = await import(`${directory}/home-v1.mts`);
 	await provisionHomeV1(db, databaseId);
 	const { provisionGeoV1 } = await import(`${directory}/geo-v1.mts`);

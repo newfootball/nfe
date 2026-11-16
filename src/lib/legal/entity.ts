@@ -2,7 +2,7 @@
  * Single source of the publisher identity shown in every legal document.
  * Replace each "[À COMPLÉTER …]" value before production launch.
  */
-export const LEGAL_UPDATED = "2026-11-15";
+export const LEGAL_UPDATED = "2026-11-16";
 
 export const legalEntity = {
 	brand: "NFE — Next Football Experience",

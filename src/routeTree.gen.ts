@@ -57,6 +57,7 @@ import { Route as LocalePublishRouteImport } from './routes/$locale.publish'
 import { Route as LocaleRecoveryRouteImport } from './routes/$locale.recovery'
 import { Route as LocaleScoutingRouteImport } from './routes/$locale.scouting'
 import { Route as LocaleSignInRouteImport } from './routes/$locale.sign-in'
+import { Route as AccountExportIdRouteImport } from './routes/account-export.$id'
 import { Route as AdminSplatRouteImport } from './routes/admin_.$'
 import { Route as GlossaryTermRouteImport } from './routes/glossary_.$term'
 import { Route as InternalConsumeRouteImport } from './routes/internal.consume'
@@ -329,6 +330,11 @@ const LocaleSignInRoute = LocaleSignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => LocaleRoute,
 } as any)
+const AccountExportIdRoute = AccountExportIdRouteImport.update({
+  id: '/account-export/$id',
+  path: '/account-export/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminSplatRoute = AdminSplatRouteImport.update({
   id: '/admin_/$',
   path: '/admin/$',
@@ -534,6 +540,7 @@ export interface FileRoutesByFullPath {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
+  '/account-export/$id': typeof AccountExportIdRoute
   '/admin/$': typeof AdminSplatRoute
   '/glossary/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
@@ -614,6 +621,7 @@ export interface FileRoutesByTo {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
+  '/account-export/$id': typeof AccountExportIdRoute
   '/admin/$': typeof AdminSplatRoute
   '/glossary/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
@@ -696,6 +704,7 @@ export interface FileRoutesById {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
+  '/account-export/$id': typeof AccountExportIdRoute
   '/admin_/$': typeof AdminSplatRoute
   '/glossary_/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
@@ -779,6 +788,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/scouting'
     | '/$locale/sign-in'
+    | '/account-export/$id'
     | '/admin/$'
     | '/glossary/$term'
     | '/internal/consume'
@@ -859,6 +869,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/scouting'
     | '/$locale/sign-in'
+    | '/account-export/$id'
     | '/admin/$'
     | '/glossary/$term'
     | '/internal/consume'
@@ -940,6 +951,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/scouting'
     | '/$locale/sign-in'
+    | '/account-export/$id'
     | '/admin_/$'
     | '/glossary_/$term'
     | '/internal/consume'
@@ -1009,6 +1021,7 @@ export interface RootRouteChildren {
   SwDotjsRoute: typeof SwDotjsRoute
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  AccountExportIdRoute: typeof AccountExportIdRoute
   AdminSplatRoute: typeof AdminSplatRoute
   GlossaryTermRoute: typeof GlossaryTermRoute
   InternalConsumeRoute: typeof InternalConsumeRoute
@@ -1369,6 +1382,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleSignInRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/account-export/$id': {
+      id: '/account-export/$id'
+      path: '/account-export/$id'
+      fullPath: '/account-export/$id'
+      preLoaderRoute: typeof AccountExportIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin_/$': {
       id: '/admin_/$'
       path: '/admin/$'
@@ -1692,6 +1712,7 @@ const rootRouteChildren: RootRouteChildren = {
   SwDotjsRoute: SwDotjsRoute,
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  AccountExportIdRoute: AccountExportIdRoute,
   AdminSplatRoute: AdminSplatRoute,
   GlossaryTermRoute: GlossaryTermRoute,
   InternalConsumeRoute: InternalConsumeRoute,

@@ -37,6 +37,7 @@
 		"geo:backfill": "bun scripts/geo-backfill.ts",
 		"scout:provision": "bun scripts/scout-provision.ts",
 		"scouting:migrate": "bun scripts/scouting-migration.ts",
+		"export:schema": "bun scripts/account-export-schema.ts",
 		"feed:prepare": "bun scripts/feed-local.ts prepare",
 		"feed:up": "bun scripts/feed-local.ts up",
 		"feed:down": "bun scripts/feed-local.ts down",

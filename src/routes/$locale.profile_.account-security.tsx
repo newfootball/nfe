@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AccountDeletionForm } from "../components/account-deletion-form";
+import { AccountExportForm } from "../components/account-export-form";
 import { GoogleLink, type GoogleLinkOutcome } from "../components/google-link";
 import {
 	Chevron,
@@ -87,6 +88,7 @@ function Page() {
 					outcome={outcome}
 				/>
 			)}
+			<AccountExportForm locale={locale} />
 			<AccountDeletionForm locale={locale} />
 		</section>
 	);
