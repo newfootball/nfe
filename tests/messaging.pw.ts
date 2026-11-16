@@ -555,7 +555,7 @@ test.describe("delayed history network interception", () => {
 			.getByLabel("Password", { exact: true })
 			.fill(fixture.actors[2]!.password);
 		await page.getByRole("button", { name: "Sign in", exact: true }).click();
-		await page.waitForURL("**/en/private");
+		await page.waitForURL("**/en/profile");
 		release();
 		expect(
 			await page.evaluate(
@@ -598,7 +598,7 @@ for (const outcome of ["success", "error"] as const)
 			.getByLabel("Password", { exact: true })
 			.fill(fixture.actors[0]!.password);
 		await page.getByRole("button", { name: "Sign in", exact: true }).click();
-		await page.waitForURL("**/en/private");
+		await page.waitForURL("**/en/profile");
 		await page.goto(
 			`/en/messages/${outcome === "success" ? "actor-B" : "actor-C"}`,
 		);
@@ -643,7 +643,7 @@ for (const outcome of ["success", "error"] as const)
 			.getByLabel("Password", { exact: true })
 			.fill(fixture.actors[2]!.password);
 		await page.getByRole("button", { name: "Sign in", exact: true }).click();
-		await page.waitForURL("**/en/private");
+		await page.waitForURL("**/en/profile");
 		release();
 		await page.unrouteAll({ behavior: "wait" });
 		expect(

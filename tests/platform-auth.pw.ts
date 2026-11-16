@@ -62,24 +62,28 @@ test("real Appwrite logout revokes session before FR/EN offline negative checks"
 					exact: true,
 				})
 				.click();
-			await expect(page.getByTestId("identity")).toHaveText(userId);
-			await expect(page.getByTestId("name")).toHaveText(name);
+			await expect(page).toHaveURL(
+				new RegExp(`/${locale}/(profile|onboarding)$`),
+			);
+			expect(await page.content()).toContain(userId);
 			const cookie = (await context.cookies()).find(
 				(value) => value.name === "nfe-session-dev",
 			);
 			if (!cookie) throw new Error("Synthetic login did not set a session");
-			const response = await context.request.get(`/${locale}/private`);
+			const response = await context.request.get(`/${locale}/profile`);
 			expect(response.headers()["cache-control"]).toContain("no-store");
-			expect(await response.text()).toContain(name);
+			expect(await response.text()).toContain(userId);
 			// Even while still signed in, a fresh offline document cannot show the
 			// identity which was just read successfully online.
 			await context.setOffline(true);
-			const offlineSignedIn = await page.goto(`/${locale}/private`);
+			const offlineSignedIn = await page.goto(`/${locale}/profile`);
 			expect(offlineSignedIn?.status()).toBe(503);
-			expect(await page.content()).not.toContain(name);
+			expect(await page.content()).not.toContain(userId);
 			await context.setOffline(false);
-			await page.goto(`/${locale}/private`);
-			await expect(page.getByTestId("identity")).toHaveText(userId);
+			await page.goto(`/${locale}/profile`);
+			await expect(page).toHaveURL(
+				new RegExp(`/${locale}/(profile|onboarding)$`),
+			);
 			const logoutRequest = page.waitForRequest(
 				(value) =>
 					value.url().includes("/_serverFn/") && value.method() === "POST",
@@ -97,18 +101,18 @@ test("real Appwrite logout revokes session before FR/EN offline negative checks"
 			).toBe(false);
 			expect((await users.listSessions({ userId })).total).toBe(0);
 			// Replaying the former browser cookie cannot restore a revoked session.
-			const revoked = await request.get(`/${locale}/private`, {
+			const revoked = await request.get(`/${locale}/profile`, {
 				maxRedirects: 0,
 				headers: { Cookie: `${cookie.name}=${cookie.value}` },
 			});
 			expect(revoked.status()).toBeGreaterThanOrEqual(300);
 			expect(revoked.status()).toBeLessThan(400);
 			expect(revoked.headers().location).toContain(`/${locale}/sign-in`);
-			expect(await revoked.text()).not.toContain(name);
+			expect(await revoked.text()).not.toContain(userId);
 			await context.setOffline(true);
 			for (const path of [
-				`/${locale}/private`,
 				`/${locale}/profile`,
+				`/${locale}/onboarding`,
 				"/notifications",
 				"/conversations",
 			]) {
@@ -156,7 +160,7 @@ test("real Appwrite logout revokes session before FR/EN offline negative checks"
 				expect(entry.body?.includes(cookie.value)).toBe(false);
 			}
 			await context.setOffline(false);
-			await page.goto(`/${locale}/private`);
+			await page.goto(`/${locale}/profile`);
 			await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in`));
 		}
 	} finally {

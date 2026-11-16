@@ -1,12 +1,6 @@
 import { chmod, readFile, writeFile } from "node:fs/promises";
-import {
-	type APIResponse,
-	expect,
-	type Page,
-	type Request as PlaywrightRequest,
-	test,
-} from "@playwright/test";
-import { Client, Users } from "node-appwrite";
+import { type APIResponse, expect, type Page, test } from "@playwright/test";
+import { Client, Query, Users } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
 import { endpoint, state } from "../scripts/auth-local";
 
@@ -62,6 +56,20 @@ async function rpcResult(
 	expect(envelope.error).toBeUndefined();
 	return envelope.result;
 }
+// The retired /private page no longer drives these guarded functions from the UI, so
+// their RPC ids come from the server-function manifest of the build under test.
+const manifest = await readFile("dist/server/server.js", "utf8");
+function serverFn(name: string) {
+	const id = new RegExp(
+		`"([0-9a-f]{64})": \\{\\s*functionName: "${name}_createServerFn_handler",\\s*importer: \\(\\) => import\\("\\./assets/auth-`,
+	).exec(manifest)?.[1];
+	if (!id) throw new Error(`Missing server function ${name}`);
+	return `${origin}/_serverFn/${id}`;
+}
+const privateCall = serverFn("getPrivate");
+const adminCall = serverFn("getAdmin");
+const mutationCall = serverFn("updateOwnName");
+const signedIn = /\/(fr|en)\/(profile|onboarding)$/;
 function rpcBody(data: unknown) {
 	return JSON.stringify(toJSON({ data }));
 }
@@ -91,7 +99,7 @@ async function login(
 			exact: true,
 		})
 		.click();
-	await expect(page.getByTestId("identity")).toBeVisible();
+	await expect(page).toHaveURL(signedIn);
 }
 
 test("real SSR auth, A/B isolation, direct function guards, revocation and no leaks", async ({
@@ -122,15 +130,18 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 		name: "Synthetic B",
 	});
 	// A is signed up through the actual browser UI.
-	await page.goto("/fr/private");
+	await page.goto("/fr/profile");
 	await expect(page).toHaveURL(/\/fr\/sign-in/);
 	await page.getByRole("button", { name: "Inscription", exact: true }).click();
 	await page.getByLabel("Nom", { exact: true }).fill("Synthetic A");
 	await page.getByLabel("Adresse e-mail").fill(emailA);
 	await page.getByLabel("Mot de passe").fill(password);
 	await page.getByRole("button", { name: "Inscription", exact: true }).click();
-	await expect(page.getByTestId("name")).toHaveText("Synthetic A");
-	const idA = await page.getByTestId("identity").innerText();
+	await expect(page).toHaveURL(/\/fr\/onboarding$/);
+	const idA = (await users.list({ queries: [Query.equal("email", emailA)] }))
+		.users[0]?.$id;
+	if (!idA) throw new Error("No signed-up user");
+	expect(await page.content()).toContain(idA);
 	const cookieA = (await context.cookies()).find(
 		(cookie) => cookie.name === "nfe-session-dev",
 	);
@@ -150,35 +161,25 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 		JSON.stringify({ password, sessionA: cookieA.value }),
 	);
 	await page.reload();
-	await expect(page.getByTestId("name")).toHaveText("Synthetic A");
+	await expect(page).toHaveURL(/\/fr\/onboarding$/);
 	// Client navigation keeps the JS document alive and server checks still execute.
 	await page.evaluate(() => {
 		Object.assign(window, { authNavigationWitness: true });
 	});
 	await page.getByRole("link", { name: "Accueil", exact: true }).click();
-	const privateRequest = page.waitForRequest(
-		(r) => r.url().includes("/_serverFn/") && r.method() === "GET",
-	);
 	await page.getByRole("link", { name: "Mon espace", exact: true }).click();
-	const privateCall = await privateRequest;
-	await expect(page.getByTestId("name")).toHaveText("Synthetic A");
+	await expect(page).toHaveURL(/\/fr\/onboarding$/);
 	expect(
 		await page.evaluate(() => Reflect.get(window, "authNavigationWitness")),
 	).toBe(true);
-	const adminRequest = page.waitForRequest((r) =>
-		r.url().includes("/_serverFn/"),
-	);
-	await page.getByRole("button", { name: "Vérifier les droits admin" }).click();
-	const adminCall = await adminRequest;
-	await expect(page.getByRole("status")).toHaveText("Accès refusé.");
 	// Prefs cannot grant admin. Protected labels can, and removal applies without re-login.
 	await users.updatePrefs({
 		userId: idA,
 		prefs: { role: "admin", labels: ["admin"] },
 	});
 	const aCookie = `${cookieA.name}=${cookieA.value}`;
-	const readRpc = (call: PlaywrightRequest, cookie = "") =>
-		request.get(call.url(), { headers: rpcHeaders(cookie) });
+	const readRpc = (call: string, cookie = "") =>
+		request.get(call, { headers: rpcHeaders(cookie) });
 	// Positive private operation establishes that the replay reaches application code.
 	expect(await rpcResult(await readRpc(privateCall, aCookie))).toEqual({
 		ok: true,
@@ -202,19 +203,12 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 		ok: false,
 		error: "forbidden",
 	});
-	const mutationRequest = page.waitForRequest(
-		(r) => r.url().includes("/_serverFn/") && r.method() === "POST",
-	);
-	await page.getByLabel("Nom", { exact: true }).fill("Synthetic A updated");
-	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-	const mutationCall = await mutationRequest;
-	await expect(page.getByTestId("name")).toHaveText("Synthetic A updated");
 	const mutate = (
 		data: unknown,
 		cookie = aCookie,
 		extra: Record<string, string> = {},
 	) =>
-		request.post(mutationCall.url(), {
+		request.post(mutationCall, {
 			headers: rpcHeaders(cookie, extra),
 			data: rpcBody(data),
 		});
@@ -304,7 +298,7 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 	const responses = await Promise.all(
 		Array.from({ length: 10 }, (_, i) =>
 			request
-				.get(i % 2 ? "/en/private" : "/fr/private", {
+				.get(i % 2 ? "/en/profile" : "/fr/profile", {
 					headers: {
 						Cookie: `nfe-session-dev=${i % 2 ? cookieB.value : cookieA.value}`,
 					},
@@ -325,7 +319,7 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 	}
 	await other.close();
 	await page.reload();
-	await expect(page.getByTestId("name")).toHaveText("Direct A");
+	await expect(page).toHaveURL(/\/fr\/onboarding$/);
 	// Switch directly A -> B, then logout -> A, all in the same browser.
 	await page.evaluate(() =>
 		Object.assign(window, { accountSwitchWitness: true }),
@@ -334,7 +328,8 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 	expect(
 		await page.evaluate(() => Reflect.get(window, "accountSwitchWitness")),
 	).toBe(true);
-	await expect(page.getByTestId("identity")).toHaveText(userB.$id);
+	await expect(page).toHaveURL(/\/fr\/onboarding$/);
+	expect(await page.content()).toContain(userB.$id);
 	expect(await page.content()).not.toContain(idA);
 	expect(await rpcResult(await readRpc(privateCall, aCookie))).toEqual({
 		ok: false,
@@ -369,7 +364,7 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 		),
 	).toBe(false);
 	await login(page, emailA, "en");
-	await expect(page.getByTestId("identity")).toHaveText(idA);
+	expect(await page.content()).toContain(idA);
 	// Real revocation, independently of natural expiry below.
 	await users.deleteSessions({ userId: idA });
 	await page.reload();
