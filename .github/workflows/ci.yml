@@ -48,6 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NFE_AUTH_SYNTHETIC: "1"
+      NFE_AUTH_MIN_MEMORY_GIB: "6"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -60,7 +61,7 @@ jobs:
       - run: bun run auth:prepare
       - run: bun run auth:up
       - run: bun run smoke:platform-auth
-      - if: always()
+      - if: always() && hashFiles('scripts/.local/compose.json') != ''
         run: bun run auth:down
 
   image:

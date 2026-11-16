@@ -53,9 +53,12 @@ async function prepare() {
 	const info = JSON.parse(
 		await command(["docker", "info", "--format", "{{json .}}"]),
 	);
-	if (info.NCPU < 2 || info.MemTotal < 8 * 1024 ** 3)
+	const minMemoryGiB = Number(process.env.NFE_AUTH_MIN_MEMORY_GIB ?? "8");
+	if (!(minMemoryGiB >= 4))
+		throw new Error("NFE_AUTH_MIN_MEMORY_GIB must be a number >= 4.");
+	if (info.NCPU < 2 || info.MemTotal < minMemoryGiB * 1024 ** 3)
 		throw new Error(
-			"Require >=2 CPU and >=8 GiB Docker memory; inspect current usage before up.",
+			`Require >=2 CPU and >=${minMemoryGiB} GiB Docker memory; inspect current usage before up.`,
 		);
 	const server = Bun.serve({
 		hostname: "127.0.0.1",
