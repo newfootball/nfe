@@ -22,6 +22,7 @@ import type {
 	ReinstateInput,
 	SuspendInput,
 } from "../lib/account-suspension-contract";
+import { messages, otherLocale } from "../lib/messages";
 import {
 	getAdminPage,
 	getModerationDashboard,
@@ -193,11 +194,11 @@ function Page() {
 					</Link>
 					<Link
 						to="/$locale/admin"
-						params={{ locale: locale === "fr" ? "en" : "fr" }}
+						params={{ locale: otherLocale(locale) }}
 						search={search}
 						className="hover:text-foreground"
 					>
-						{locale === "fr" ? "English" : "Français"}
+						{messages[locale].otherLanguage}
 					</Link>
 				</div>
 			</SettingsHeader>

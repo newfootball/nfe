@@ -20,7 +20,7 @@ import {
 	optimisticInteraction,
 } from "../../lib/interactions-contract";
 import { interactionMessages } from "../../lib/interactions-messages";
-import type { Locale } from "../../lib/messages";
+import { type Locale, messages } from "../../lib/messages";
 import { Icon } from "../home/icon";
 import { Button } from "../ui/button";
 import { ShareButton } from "./share-button";
@@ -194,7 +194,7 @@ export function SocialInteractions({
 				>
 					{t.error}
 					<Button variant="outline" size="sm" onClick={() => query.refetch()}>
-						{t.retry}
+						{messages[locale].retry}
 					</Button>
 				</div>
 				{children}
@@ -302,7 +302,7 @@ export function SocialInteractions({
 								size="sm"
 								onClick={() => comments.refetch()}
 							>
-								{t.retry}
+								{messages[locale].retry}
 							</Button>
 						</p>
 					)}

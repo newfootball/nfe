@@ -37,8 +37,14 @@ Smoke tests need Playwright Chromium installed with
 - Only intentionally public values belong in `VITE_*`. Use `src/lib/env-public.ts`
   and `src/lib/env.server.ts`; this app loads only its own environment directory.
 - Locale routes use `/fr` and `/en`, with `/` redirecting to `/fr`; unknown locales
-  return 404. Keep both languages aligned in every `src/lib/*-messages.ts`
-  dictionary.
+  return 404.
+- UI strings live in one message system: `src/lib/messages.ts` is the common
+  namespace (loading, retry, navigation, language switch, `intlLocales`,
+  `otherLocale`) and each feature keeps a `{ fr, en }` dictionary in
+  `src/lib/<feature>-messages.ts`. Reuse a common key before adding a feature
+  one. Components and routes never hold inline dictionaries or
+  `locale === "fr" ? "…" : "…"` literals; `tests/messages.test.ts` enforces this
+  and fr/en key parity.
 - Reuse the shadcn Button (`src/components/ui`), `cn` (`src/lib/utils.ts`), CSS
   tokens (`src/globals.css`) and `public/` assets. Preserve React deduplication.
 - Do not hand-edit `src/routeTree.gen.ts`. Keep browser tests named `*.pw.ts` so

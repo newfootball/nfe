@@ -4,9 +4,7 @@ export const notificationMessages = {
 	fr: {
 		title: "Notifications",
 		empty: "Aucune notification",
-		loading: "Chargement…",
 		error: "Impossible de charger les notifications",
-		retry: "Réessayer",
 		more: "Voir plus",
 		mark: "Marquer comme lue",
 		all: "Tout marquer comme lu",
@@ -35,9 +33,7 @@ export const notificationMessages = {
 	en: {
 		title: "Notifications",
 		empty: "No notifications",
-		loading: "Loading…",
 		error: "Unable to load notifications",
-		retry: "Retry",
 		more: "Load more",
 		mark: "Mark as read",
 		all: "Mark all as read",

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { consentMessages } from "../lib/consent-messages";
 import type { Locale } from "../lib/messages";
 import { CANONICAL_ORIGIN } from "../lib/seo";
 import type { ReplayChoice as Choice } from "./replay-consent-banner";
@@ -13,7 +14,6 @@ const RECORDER = {
 
 // The banner UI loads only when a choice is missing or the visitor reopens it.
 const ReplayConsentBanner = lazy(() => import("./replay-consent-banner"));
-const manage = { fr: "Préférences cookies", en: "Cookie preferences" } as const;
 
 function readChoice(): Choice | null {
 	try {
@@ -88,7 +88,7 @@ export function ReplayConsentLink({
 }) {
 	return (
 		<button type="button" onClick={openReplayConsent} className={className}>
-			{manage[locale]}
+			{consentMessages[locale].manage}
 		</button>
 	);
 }

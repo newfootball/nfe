@@ -12,6 +12,12 @@ export const messages = {
 		retry: "Réessayer",
 		backHome: "Retour à l'accueil",
 		loading: "Chargement…",
+		mainNavigation: "Navigation principale",
+		pagination: "Pagination",
+		profile: "Profil",
+		otherLanguage: "English",
+		colon: " : ",
+		percent: " %",
 	},
 	en: {
 		home: "Home",
@@ -26,6 +32,25 @@ export const messages = {
 		retry: "Try again",
 		backHome: "Back to home",
 		loading: "Loading…",
+		mainNavigation: "Main navigation",
+		pagination: "Pagination",
+		profile: "Profile",
+		otherLanguage: "Français",
+		colon: ": ",
+		percent: "%",
 	},
 };
 export type Locale = keyof typeof messages;
+
+export const intlLocales = {
+	fr: "fr-FR",
+	en: "en-GB",
+} as const satisfies Record<Locale, string>;
+
+export function otherLocale(locale: Locale): Locale {
+	return locale === "fr" ? "en" : "fr";
+}
+
+export function toLocale(value: string): Locale {
+	return value === "en" ? "en" : "fr";
+}

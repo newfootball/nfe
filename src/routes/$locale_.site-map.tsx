@@ -12,48 +12,18 @@ import {
 	directoryTitle,
 } from "../lib/directory-catalog";
 import { glossary, legalLinks } from "../lib/legal";
-import type { Locale } from "../lib/messages";
+import { otherLocale } from "../lib/messages";
 import { localePath } from "../lib/public-locale";
+import { siteMapMessages } from "../lib/public-messages";
 import { loadLocalePage } from "../lib/public-pages";
 import { breadcrumbJsonLd, publicHead } from "../lib/seo";
-
-const copy = {
-	fr: {
-		title: "Plan du site",
-		description:
-			"Toutes les pages publiques de NFE : accueil, annuaires de joueurs, entraîneurs, recruteurs et clubs, informations légales et glossaire du football.",
-		main: "Pages principales",
-		home: "Accueil",
-		explore: "Explorer les vidéos",
-		about: "À propos",
-		directories: "Annuaires",
-		positions: "Joueurs par poste",
-		cities: "Joueurs par ville",
-		legal: "Informations légales et aide",
-		language: "English version",
-	},
-	en: {
-		title: "Site map",
-		description:
-			"Every public NFE page: home, player, coach, recruiter and club directories, legal information and football glossary.",
-		main: "Main pages",
-		home: "Home",
-		explore: "Explore videos",
-		about: "About us",
-		directories: "Directories",
-		positions: "Players by position",
-		cities: "Players by city",
-		legal: "Legal information and help",
-		language: "Version française",
-	},
-} as const satisfies Record<Locale, Record<string, string>>;
 
 export const Route = createFileRoute("/$locale_/site-map")({
 	loader: loadLocalePage,
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
 		const { locale, origin } = loaderData;
-		const t = copy[locale];
+		const t = siteMapMessages[locale];
 		const path = localePath(locale, "/site-map");
 		return publicHead(origin, path, locale, t.title, t.description, {
 			jsonLd: [
@@ -69,8 +39,8 @@ export const Route = createFileRoute("/$locale_/site-map")({
 
 function Page() {
 	const { locale } = Route.useLoaderData();
-	const t = copy[locale];
-	const other = locale === "fr" ? "en" : "fr";
+	const t = siteMapMessages[locale];
+	const other = otherLocale(locale);
 	const groups = [
 		{
 			title: t.main,

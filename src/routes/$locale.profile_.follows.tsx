@@ -4,6 +4,7 @@ import { Button } from "../components/ui/button";
 import { getSession } from "../lib/auth";
 import { ownFollowsOptions } from "../lib/follow";
 import { followMessages } from "../lib/follow-messages";
+import { messages } from "../lib/messages";
 
 export const Route = createFileRoute("/$locale/profile_/follows")({
 	validateSearch: (
@@ -50,10 +51,13 @@ function Page() {
 					</Link>
 				))}
 			</nav>
-			{query.isPending && <p role="status">{t.loading}</p>}
+			{query.isPending && <p role="status">{messages[locale].loading}</p>}
 			{query.isError && (
 				<p role="alert">
-					{t.error} <Button onClick={() => query.refetch()}>{t.retry}</Button>
+					{t.error}{" "}
+					<Button onClick={() => query.refetch()}>
+						{messages[locale].retry}
+					</Button>
 				</p>
 			)}
 			<ul>

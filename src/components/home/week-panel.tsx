@@ -41,7 +41,7 @@ export function WeekPanel({
 	const trend =
 		week.viewsTrend === null
 			? null
-			: `${week.viewsTrend > 0 ? "+" : ""}${week.viewsTrend}${locale === "fr" ? " %" : "%"}`;
+			: `${week.viewsTrend > 0 ? "+" : ""}${week.viewsTrend}${messages[locale].percent}`;
 	return (
 		<section aria-labelledby="week-title">
 			<div className="flex items-stretch border-b sm:border-t">

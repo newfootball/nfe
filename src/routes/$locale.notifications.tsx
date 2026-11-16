@@ -10,7 +10,7 @@ import { Icon, type IconName } from "../components/home/icon";
 import { Jersey } from "../components/home/jersey";
 import { Button } from "../components/ui/button";
 import { getSession } from "../lib/auth";
-import type { Locale } from "../lib/messages";
+import { type Locale, messages } from "../lib/messages";
 import {
 	notificationOptions,
 	notificationPreferencesOptions,
@@ -185,7 +185,7 @@ function Page() {
 					)}
 				</div>
 			</header>
-			{query.isPending && <Status>{t.loading}</Status>}
+			{query.isPending && <Status>{messages[locale].loading}</Status>}
 			{(query.isError || mark.isError || remove.isError) && (
 				<p
 					role="alert"
@@ -193,7 +193,7 @@ function Page() {
 				>
 					<span>{t.error}</span>
 					<Button variant="outline" size="sm" onClick={() => query.refetch()}>
-						{t.retry}
+						{messages[locale].retry}
 					</Button>
 				</p>
 			)}
@@ -373,7 +373,7 @@ function Preferences({
 				/>
 			</summary>
 			<div className="space-y-3 pt-3">
-				{prefs.isPending && <Status>{t.loading}</Status>}
+				{prefs.isPending && <Status>{messages[locale].loading}</Status>}
 				{prefs.isError && <p role="alert">{t.error}</p>}
 				{prefs.data && !prefs.data.available && (
 					<p className="text-sm text-muted-foreground">

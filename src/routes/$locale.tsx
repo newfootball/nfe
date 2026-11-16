@@ -17,7 +17,7 @@ import { buttonVariants } from "../components/ui/button";
 import { publicEnv } from "../lib/env-public";
 import { badgeOptions } from "../lib/home";
 import { homeMessages } from "../lib/home-messages";
-import type { Locale } from "../lib/messages";
+import { type Locale, messages, otherLocale } from "../lib/messages";
 import { cn } from "../lib/utils";
 
 export const Route = createFileRoute("/$locale")({
@@ -79,7 +79,7 @@ function BottomBar({ locale }: { locale: Locale }) {
 	const t = homeMessages[locale];
 	return (
 		<nav
-			aria-label={locale === "fr" ? "Navigation principale" : "Main navigation"}
+			aria-label={messages[locale].mainNavigation}
 			className="fixed inset-x-0 bottom-0 z-30 flex items-start justify-around h-[calc(68px+env(safe-area-inset-bottom))] border-t border-hair pt-2.5 bg-background/96 backdrop-blur sm:hidden"
 		>
 			<Link
@@ -144,9 +144,7 @@ function Layout() {
 						NFE
 					</Link>
 					<nav
-						aria-label={
-							locale === "fr" ? "Navigation principale" : "Main navigation"
-						}
+						aria-label={messages[locale].mainNavigation}
 						className="hidden items-center gap-5 ml-4 text-[13px] sm:flex"
 					>
 						<Link
@@ -194,12 +192,12 @@ function Layout() {
 						to="."
 						params={(prev: Record<string, string>) => ({
 							...prev,
-							locale: locale === "fr" ? "en" : "fr",
+							locale: otherLocale(locale),
 						})}
 						search={(prev: Record<string, unknown>) => prev}
 						className={className}
 					>
-						{locale === "fr" ? "English" : "Français"}
+						{messages[locale].otherLanguage}
 					</Link>
 				)}
 			/>

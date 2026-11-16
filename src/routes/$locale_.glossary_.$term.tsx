@@ -5,22 +5,11 @@ import {
 	publicPageLinkClass,
 } from "../components/public-pages/layout";
 import { glossary, glossaryTerm } from "../lib/legal";
+import { intlLocales } from "../lib/messages";
 import { localePath, routeLocale } from "../lib/public-locale";
+import { glossaryMessages } from "../lib/public-messages";
 import { loadLocalePage } from "../lib/public-pages";
 import { breadcrumbJsonLd, publicHead } from "../lib/seo";
-
-const ui = {
-	fr: {
-		profiles: "Voir les profils",
-		related: "Termes associés",
-		back: "Retour au glossaire",
-	},
-	en: {
-		profiles: "See profiles",
-		related: "Related terms",
-		back: "Back to the glossary",
-	},
-} as const;
 
 export const Route = createFileRoute("/$locale_/glossary_/$term")({
 	beforeLoad: ({ params }) => {
@@ -68,7 +57,7 @@ export const Route = createFileRoute("/$locale_/glossary_/$term")({
 						"@id": new URL(path, origin).href,
 						name: term.entry.term,
 						description: term.entry.definition,
-						inLanguage: locale === "fr" ? "fr-FR" : "en-GB",
+						inLanguage: intlLocales[locale],
 						inDefinedTermSet: setUrl,
 					},
 					breadcrumbJsonLd(origin, [
@@ -85,7 +74,7 @@ export const Route = createFileRoute("/$locale_/glossary_/$term")({
 
 function Page() {
 	const { locale, term } = Route.useLoaderData();
-	const t = ui[locale];
+	const t = glossaryMessages[locale];
 	return (
 		<main>
 			<PublicPageLayout

@@ -3,7 +3,7 @@ import { readPostMedia } from "../../lib/media";
 import { postMediaPath } from "../../lib/media-contract";
 import { mediaMessages } from "../../lib/media-messages";
 import { unwrapMedia } from "../../lib/media-upload";
-import type { Locale } from "../../lib/messages";
+import { type Locale, messages } from "../../lib/messages";
 import { Button } from "../ui/button";
 
 class ExpiredMediaCapability extends Error {}
@@ -276,7 +276,7 @@ export function MediaPlayer({
 						variant="outline"
 						onClick={() => renew.current?.()}
 					>
-						{t.retry}
+						{messages[locale].retry}
 					</Button>
 				</figcaption>
 			)}

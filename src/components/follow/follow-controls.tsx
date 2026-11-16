@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { followOptions, setFollowing } from "../../lib/follow";
 import { optimisticFollow } from "../../lib/follow-contract";
 import { followMessages } from "../../lib/follow-messages";
-import type { Locale } from "../../lib/messages";
+import { type Locale, messages } from "../../lib/messages";
 import { Icon } from "../home/icon";
 import { Button } from "../ui/button";
 
@@ -64,13 +64,16 @@ export function FollowControls({
 	if (query.isPending)
 		return (
 			<p role="status" className="text-sm text-muted-foreground">
-				{t.loading}
+				{messages[locale].loading}
 			</p>
 		);
 	if (query.isError)
 		return (
 			<p role="alert">
-				{t.error} <Button onClick={() => query.refetch()}>{t.retry}</Button>
+				{t.error}{" "}
+				<Button onClick={() => query.refetch()}>
+					{messages[locale].retry}
+				</Button>
 			</p>
 		);
 	const state = query.data;

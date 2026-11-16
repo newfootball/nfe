@@ -10,6 +10,7 @@ import { ScoutStatus } from "../components/scouting/scout-status";
 import { Button } from "../components/ui/button";
 import { type Place, PlaceIdSchema, SCOUTING_RADII } from "../lib/geo-contract";
 import { geoMessages } from "../lib/geo-messages";
+import { messages } from "../lib/messages";
 import { getOwnProfile } from "../lib/profile";
 import { LEVELS, POSITIONS } from "../lib/profile-contract";
 import { positionMessages, profileMessages } from "../lib/profile-messages";
@@ -19,6 +20,7 @@ import {
 	type ScoutingRequest,
 	scoutAccess,
 } from "../lib/scouting-input";
+import { scoutingMessages } from "../lib/scouting-messages";
 
 const optional = <T extends z.core.SomeType>(schema: T) =>
 	z.catch(z.optional(schema), undefined);
@@ -92,36 +94,6 @@ export const Route = createFileRoute("/$locale/scouting")({
 	staleTime: 0,
 	component: Page,
 });
-const text = {
-	fr: {
-		title: "Recherche de joueurs",
-		forbidden: "Réservé aux recruteurs et aux clubs.",
-		position: "Poste",
-		anyPosition: "Tous les postes",
-		anyLevel: "Tous les niveaux",
-		openOnly: "Ouverts aux opportunités uniquement",
-		pickCity: "Choisissez une ville pour lancer la recherche.",
-		empty: "Aucun joueur dans cette zone.",
-		error: "Recherche indisponible.",
-		retry: "Réessayer",
-		previous: "Précédent",
-		next: "Suivant",
-	},
-	en: {
-		title: "Player search",
-		forbidden: "Reserved to recruiters and clubs.",
-		position: "Position",
-		anyPosition: "All positions",
-		anyLevel: "All levels",
-		openOnly: "Open to opportunities only",
-		pickCity: "Pick a city to start searching.",
-		empty: "No player in this area.",
-		error: "Search unavailable.",
-		retry: "Retry",
-		previous: "Previous",
-		next: "Next",
-	},
-} as const;
 const control =
 	"w-full h-10 rounded-md border border-hair bg-transparent px-3 text-[14px] outline-none focus:border-primary";
 function Page() {
@@ -129,7 +101,7 @@ function Page() {
 	const { locale } = Route.useRouteContext();
 	const search = Route.useSearch(),
 		navigate = Route.useNavigate();
-	const t = text[locale],
+	const t = scoutingMessages[locale],
 		g = geoMessages[locale],
 		pm = profileMessages[locale];
 	const [cleared, setCleared] = useState(false);
@@ -266,7 +238,7 @@ function Results({
 	input: ScoutingRequest;
 	search: ScoutingSearch;
 }) {
-	const t = text[locale],
+	const t = scoutingMessages[locale],
 		query = useQuery(scoutingOptions(locale, input)),
 		data = query.data,
 		page = input.page;
@@ -277,7 +249,7 @@ function Results({
 				<div role="alert" className="space-y-3 px-4 py-10 sm:px-0">
 					<p className="text-sm text-muted-foreground">{t.error}</p>
 					<Button variant="outline" onClick={() => query.refetch()}>
-						{t.retry}
+						{messages[locale].retry}
 					</Button>
 				</div>
 			)}

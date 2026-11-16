@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { PostLifecyclePanel } from "../components/posts/post-lifecycle-panel";
 import { PostTextForm } from "../components/posts/post-text-form";
 import { SettingsHeader } from "../components/settings";
+import { otherLocale } from "../lib/messages";
 import { getOwnPost } from "../lib/post-text";
 import { postTextMessages } from "../lib/post-text-messages";
 import { privatePostTextResponse } from "../lib/post-text-response";
@@ -42,7 +43,7 @@ function Page() {
 					<Link
 						to="/$locale/post/$id/edit"
 						params={{
-							locale: locale === "fr" ? "en" : "fr",
+							locale: otherLocale(locale),
 							id: Route.useParams().id,
 						}}
 					>
