@@ -1,4 +1,4 @@
-import { isAccountActive } from "./account-lifecycle-anchor.server";
+import { activeAccounts } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
 import {
 	getCookie,
@@ -20,6 +20,7 @@ import {
 	identity,
 	privateResponse,
 } from "./auth-context.server";
+import { collectSuggestions } from "./explore-suggestions";
 import {
 	authorDTO,
 	type ExploreResult,
@@ -226,10 +227,8 @@ async function assemble(
 	rows: Models.DefaultRow[],
 ): Promise<PublicPost[]> {
 	if (!rows.length) return [];
-	const active = await Promise.all(
-		rows.map((row) => isAccountActive(String(row.userId))),
-	);
-	rows = rows.filter((_row, i) => active[i]);
+	const active = await activeAccounts(rows.map((row) => String(row.userId)));
+	rows = rows.filter((row) => active.has(String(row.userId)));
 	if (!rows.length) return [];
 	if (rows.some((r) => r.status !== "PUBLISHED"))
 		throw new Error("Hidden parent");
@@ -259,12 +258,9 @@ async function assemble(
 		Query.limit(ids.length),
 	]);
 	const byId = new Map(visible.map((r) => [r.$id, r]));
-	await Promise.all(
-		rows.map(async (r) => {
-			if (!(await isAccountActive(String(r.userId))))
-				throw new Error("Author withdrawn");
-		}),
-	);
+	const stillActive = await activeAccounts(authors);
+	if (rows.some((r) => !stillActive.has(String(r.userId))))
+		throw new Error("Author withdrawn");
 	return rows.map((r) => {
 		const current = byId.get(r.$id),
 			author = byAuthor.get(String(r.userId));
@@ -371,36 +367,37 @@ async function users(
 	city?: string,
 ): Promise<ExploreUser[]> {
 	const viewer = q || city ? null : await optionalViewer();
-	const results: Models.DefaultRow[] = [];
-	let pivot: Models.DefaultRow | undefined;
 	// Bounded candidate batches avoid downloading all follow edges. A capacity
 	// failure is unavailable, not a false empty result. No browser join/filter.
-	for (let batch = 0; batch < 8; batch++) {
-		const query = [
-			Query.equal("isOnboarded", true),
-			Query.orderDesc("createdAt"),
-			Query.orderDesc("$id"),
-			Query.limit(20),
-			Query.select(authorFields),
-		];
-		if (q) query.push(Query.contains("nameFolded", [q]));
-		if (city) query.push(Query.equal("cityId", city));
-		if (pivot)
-			query.push(
-				seek(
-					"createdAt",
-					new Date(String(pivot.createdAt)).toISOString(),
-					pivot.$id,
-				),
-			);
-		if (viewer) query.push(Query.notEqual("$id", viewer.viewer.id));
-		const allCandidates = await list(c, c.publicDB, "profiles", query);
-		const active = await Promise.all(
-			allCandidates.map((r) => isAccountActive(r.$id)),
-		);
-		const candidates = allCandidates.filter((_r, i) => active[i]);
-		let followed = new Set<string>();
-		if (viewer && candidates.length) {
+	const results = await collectSuggestions<Models.DefaultRow>({
+		batchSize: 20,
+		want: 10,
+		maxBatches: 8,
+		fetchBatch: (pivot) => {
+			const query = [
+				Query.equal("isOnboarded", true),
+				Query.orderDesc("createdAt"),
+				Query.orderDesc("$id"),
+				Query.limit(20),
+				Query.select(authorFields),
+			];
+			if (q) query.push(Query.contains("nameFolded", [q]));
+			if (city) query.push(Query.equal("cityId", city));
+			if (pivot)
+				query.push(
+					seek(
+						"createdAt",
+						new Date(String(pivot.createdAt)).toISOString(),
+						pivot.$id,
+					),
+				);
+			if (viewer) query.push(Query.notEqual("$id", viewer.viewer.id));
+			return list(c, c.publicDB, "profiles", query);
+		},
+		keep: async (rows) => {
+			const active = await activeAccounts(rows.map((r) => r.$id));
+			const candidates = rows.filter((r) => active.has(r.$id));
+			if (!viewer || !candidates.length) return candidates;
 			const edges = await list(
 				c,
 				new TablesDB(viewer.sessionClient),
@@ -415,17 +412,10 @@ async function users(
 					Query.select(["followingId"]),
 				],
 			);
-			followed = new Set(edges.map((r) => String(r.followingId)));
-		}
-		results.push(
-			...candidates
-				.filter((r) => !followed.has(r.$id))
-				.slice(0, 10 - results.length),
-		);
-		if (results.length === 10 || candidates.length < 20) break;
-		if (batch === 7) throw new Error("Suggestion capacity reached");
-		pivot = candidates.at(-1);
-	}
+			const followed = new Set(edges.map((r) => String(r.followingId)));
+			return candidates.filter((r) => !followed.has(r.$id));
+		},
+	});
 	if (!results.length) return [];
 	const ids = results.map((r) => r.$id);
 	const [posts, followers] = await Promise.all([

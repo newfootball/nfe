@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 import { Query } from "node-appwrite";
-import { isAccountActive } from "./account-lifecycle-anchor.server";
+import { activeAccounts } from "./account-lifecycle-anchor.server";
 import {
 	DIRECTORY_CITIES,
 	DIRECTORY_POSITIONS,
@@ -54,96 +54,112 @@ export function renderSitemap(origin: string, entries: SitemapEntry[]) {
 	});
 	return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>`;
 }
+const SITEMAP_TTL_MS = 10 * 60 * 1000;
+let cached: { expiresAt: number; entries: Promise<SitemapEntry[]> } | null =
+	null;
+export function cachedSitemapEntries(
+	load: () => Promise<SitemapEntry[]>,
+	now = Date.now(),
+) {
+	if (cached && cached.expiresAt > now) return cached.entries;
+	const entries = load();
+	const slot = { expiresAt: now + SITEMAP_TTL_MS, entries };
+	cached = slot;
+	entries.catch(() => {
+		if (cached === slot) cached = null;
+	});
+	return entries;
+}
+export function resetSitemapCache() {
+	cached = null;
+}
+async function loadSitemapEntries(): Promise<SitemapEntry[]> {
+	const c = publicReadConnection();
+	const [profiles, posts] = await Promise.all([
+		c.publicDB.listRows({
+			databaseId: c.databaseId,
+			tableId: "profiles",
+			total: false,
+			queries: [
+				Query.equal("isOnboarded", true),
+				Query.orderDesc("updatedAt"),
+				Query.orderDesc("$id"),
+				Query.select(["$id", "updatedAt"]),
+				Query.limit(500),
+			],
+		}),
+		c.publicDB.listRows({
+			databaseId: c.databaseId,
+			tableId: "posts",
+			total: false,
+			queries: [
+				Query.equal("status", "PUBLISHED"),
+				Query.orderDesc("updatedAt"),
+				Query.orderDesc("$id"),
+				Query.select(["$id", "userId", "updatedAt"]),
+				Query.limit(1000),
+			],
+		}),
+	]);
+	// An orphan or withdrawn author must not enter the public sitemap. Check
+	// only authors of this bounded post batch, through keyless permissions.
+	const authorIds = [...new Set(posts.rows.map((row) => String(row.userId)))];
+	const eligible = new Set<string>();
+	for (let offset = 0; offset < authorIds.length; offset += 100) {
+		const rows = await c.publicDB.listRows({
+			databaseId: c.databaseId,
+			tableId: "profiles",
+			total: false,
+			queries: [
+				Query.equal("isOnboarded", true),
+				Query.equal("$id", authorIds.slice(offset, offset + 100)),
+				Query.select(["$id"]),
+				Query.limit(100),
+			],
+		});
+		for (const row of rows.rows) eligible.add(row.$id);
+	}
+	const ids = [
+		...new Set([...profiles.rows.map((row) => row.$id), ...eligible]),
+	];
+	const active = await activeAccounts(ids);
+	return [
+		localizedEntry(""),
+		localizedEntry("/explore"),
+		...[
+			"/about-us",
+			"/contact",
+			"/legal-notice",
+			"/terms",
+			"/sales-terms",
+			"/privacy",
+			"/cookies",
+			"/glossary",
+			...glossaryTermIds("fr").map((id) => `/glossary/${id}`),
+			"/site-map",
+			...DIRECTORY_TYPES.map((v) => `/${v}`),
+			...DIRECTORY_POSITIONS.map((v) => `/players/${v}`),
+			...DIRECTORY_CITIES.map((v) => `/players/city/${v}`),
+		].map((path) => ({ paths: [path] })),
+		...profiles.rows
+			.filter((row) => active.has(row.$id))
+			.map((row) =>
+				localizedEntry(`/user/${encodeURIComponent(row.$id)}`, row.updatedAt),
+			),
+		...posts.rows
+			.filter(
+				(row) =>
+					eligible.has(String(row.userId)) && active.has(String(row.userId)),
+			)
+			.map((row) =>
+				localizedEntry(`/post/${encodeURIComponent(row.$id)}`, row.updatedAt),
+			),
+	];
+}
 export async function sitemapResponse(request: Request) {
 	try {
 		const origin = new URL(request.url).origin;
-		const c = publicReadConnection();
-		const [profiles, posts] = await Promise.all([
-			c.publicDB.listRows({
-				databaseId: c.databaseId,
-				tableId: "profiles",
-				total: false,
-				queries: [
-					Query.equal("isOnboarded", true),
-					Query.orderDesc("updatedAt"),
-					Query.orderDesc("$id"),
-					Query.select(["$id", "updatedAt"]),
-					Query.limit(500),
-				],
-			}),
-			c.publicDB.listRows({
-				databaseId: c.databaseId,
-				tableId: "posts",
-				total: false,
-				queries: [
-					Query.equal("status", "PUBLISHED"),
-					Query.orderDesc("updatedAt"),
-					Query.orderDesc("$id"),
-					Query.select(["$id", "userId", "updatedAt"]),
-					Query.limit(1000),
-				],
-			}),
-		]);
-		// An orphan or withdrawn author must not enter the public sitemap. Check
-		// only authors of this bounded post batch, through keyless permissions.
-		const authorIds = [...new Set(posts.rows.map((row) => String(row.userId)))];
-		const eligible = new Set<string>();
-		for (let offset = 0; offset < authorIds.length; offset += 100) {
-			const rows = await c.publicDB.listRows({
-				databaseId: c.databaseId,
-				tableId: "profiles",
-				total: false,
-				queries: [
-					Query.equal("isOnboarded", true),
-					Query.equal("$id", authorIds.slice(offset, offset + 100)),
-					Query.select(["$id"]),
-					Query.limit(100),
-				],
-			});
-			for (const row of rows.rows) eligible.add(row.$id);
-		}
-		const ids = [
-			...new Set([...profiles.rows.map((row) => row.$id), ...eligible]),
-		];
-		const active = new Set(
-			(
-				await Promise.all(
-					ids.map(async (id) => ((await isAccountActive(id)) ? id : null)),
-				)
-			).filter((id): id is string => id !== null),
-		);
-		const entries: SitemapEntry[] = [
-			localizedEntry(""),
-			localizedEntry("/explore"),
-			...[
-				"/about-us",
-				"/contact",
-				"/legal-notice",
-				"/terms",
-				"/sales-terms",
-				"/privacy",
-				"/cookies",
-				"/glossary",
-				...glossaryTermIds("fr").map((id) => `/glossary/${id}`),
-				"/site-map",
-				...DIRECTORY_TYPES.map((v) => `/${v}`),
-				...DIRECTORY_POSITIONS.map((v) => `/players/${v}`),
-				...DIRECTORY_CITIES.map((v) => `/players/city/${v}`),
-			].map((path) => ({ paths: [path] })),
-			...profiles.rows
-				.filter((row) => active.has(row.$id))
-				.map((row) =>
-					localizedEntry(`/user/${encodeURIComponent(row.$id)}`, row.updatedAt),
-				),
-			...posts.rows
-				.filter(
-					(row) =>
-						eligible.has(String(row.userId)) && active.has(String(row.userId)),
-				)
-				.map((row) =>
-					localizedEntry(`/post/${encodeURIComponent(row.$id)}`, row.updatedAt),
-				),
-		];
+		const entries = await cachedSitemapEntries(loadSitemapEntries);
 		const indexable = isIndexable(origin);
 		return new Response(renderSitemap(origin, entries), {
 			headers: {

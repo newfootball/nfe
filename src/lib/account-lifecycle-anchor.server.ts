@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { AppwriteException, type Models, TablesDB } from "node-appwrite";
+import { AppwriteException, type Models, Query, TablesDB } from "node-appwrite";
 import {
 	type StartAccountDeletion,
 	StartAccountDeletionSchema,
@@ -55,6 +55,39 @@ export async function isAccountActive(userId: string) {
 	const { db, databaseId } = accountLifecycleConnection();
 	const row = await optional(db, databaseId, anchors, userId);
 	return !row || row.state === "ACTIVE";
+}
+const ACTIVE_BATCH = 100;
+export async function activeAccountsWith(
+	db: Pick<TablesDB, "listRows">,
+	databaseId: string,
+	userIds: readonly string[],
+) {
+	const ids = [...new Set(userIds)];
+	const inactive = new Set<string>();
+	const chunks: string[][] = [];
+	for (let i = 0; i < ids.length; i += ACTIVE_BATCH)
+		chunks.push(ids.slice(i, i + ACTIVE_BATCH));
+	await Promise.all(
+		chunks.map(async (chunk) => {
+			const { rows } = await db.listRows<Models.DefaultRow>({
+				databaseId,
+				tableId: anchors,
+				total: false,
+				queries: [
+					Query.equal("$id", chunk),
+					Query.select(["$id", "state"]),
+					Query.limit(chunk.length),
+				],
+			});
+			for (const row of rows) if (row.state !== "ACTIVE") inactive.add(row.$id);
+		}),
+	);
+	return new Set(ids.filter((id) => !inactive.has(id)));
+}
+export function activeAccounts(userIds: readonly string[]) {
+	if (!userIds.length) return Promise.resolve(new Set<string>());
+	const { db, databaseId } = accountLifecycleConnection();
+	return activeAccountsWith(db, databaseId, userIds);
 }
 export async function requireActiveAccount(userId: string) {
 	if (!(await isAccountActive(userId))) throw new AuthFailure("forbidden");
