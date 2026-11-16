@@ -2,12 +2,14 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import {
 	changeInteraction,
-	createComment,
-	readComments,
 	readFavorites,
 	readInteractionState,
-	removeComment,
 } from "./interactions.server";
+import {
+	createComment,
+	readComments,
+	removeComment,
+} from "./interactions-comments.server";
 import {
 	validateCommentCreate,
 	validateCommentDelete,

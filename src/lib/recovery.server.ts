@@ -4,13 +4,14 @@ import {
 	getCookie,
 	setCookie,
 } from "@tanstack/react-start/server";
-import { Account, AppwriteException, Users } from "node-appwrite";
+import { Account, Users } from "node-appwrite";
 import {
 	AuthFailure,
 	boundary,
 	client,
 	configuration,
 	identity,
+	isAppwrite,
 	mutation,
 } from "./auth-context.server";
 import {
@@ -56,8 +57,7 @@ export async function completeReset(
 	try {
 		await deps.revokeAll(userId);
 	} catch (error) {
-		if (!(error instanceof AppwriteException && error.code === 404))
-			throw new AuthFailure("unavailable");
+		if (!isAppwrite(error, 404)) throw new AuthFailure("unavailable");
 	}
 }
 export function requestRecovery(

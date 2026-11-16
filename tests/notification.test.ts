@@ -19,13 +19,13 @@ import {
 	formatNotificationDate,
 	notificationText,
 } from "../src/lib/notification-messages";
+import { deliverClaim } from "../src/lib/notification-outbox.server";
 import {
-	deliverClaim,
 	notificationId,
 	stageLegacyNotification,
 	stageModerationNotification,
 	stageNotification,
-} from "../src/lib/notification-outbox.server";
+} from "../src/lib/notification-staging.server";
 
 const saved = { ...process.env };
 afterEach(() => {
@@ -404,7 +404,7 @@ test("delivery cannot recreate a notification for a deleting participant", async
 
 test("transient account contention retries the whole notification transaction", async () => {
 	const { notificationTransaction } = await import(
-		"../src/lib/notification-outbox.server"
+		"../src/lib/notification-staging.server"
 	);
 	let attempts = 0;
 	const db = {
@@ -574,7 +574,7 @@ test("contention release preserves attempts, while failed release and worker cra
 
 test("permanent 409 is not classified as transient anchor contention", async () => {
 	const { notificationTransaction } = await import(
-		"../src/lib/notification-outbox.server"
+		"../src/lib/notification-staging.server"
 	);
 	let calls = 0;
 	const db = {

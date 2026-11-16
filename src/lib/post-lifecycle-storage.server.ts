@@ -9,8 +9,7 @@ import { Query } from "node-appwrite";
 import { AuthFailure } from "./auth-context.server";
 import { mediaPath } from "./media-contract";
 import { assetTable, databaseId } from "./media-db.server";
-import { storage, storageConfig } from "./media-storage.server";
-import { objectRef } from "./media-upload.server";
+import { objectRef, storage, storageConfig } from "./media-storage.server";
 import { type PurgeAsset, PurgeAssetSchema } from "./post-lifecycle-contract";
 import { eligiblePostAsset } from "./post-lifecycle-policy.server";
 

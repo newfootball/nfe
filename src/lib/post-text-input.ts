@@ -1,6 +1,6 @@
 import { z } from "zod/mini";
 import { FeedIdSchema } from "./feed-input";
-import { validate } from "./profile-input";
+import { makeCursor, validate } from "./input";
 
 const limit = z.int().check(z.gte(1), z.lte(20));
 export const PostStatusSchema = z.nullable(
@@ -29,18 +29,16 @@ export type EditPostTextInput = z.infer<typeof EditPostTextSchema>;
 export const validateOwnPosts = (v: unknown) => validate(OwnPostsSchema, v);
 export const validateOwnPost = (v: unknown) => validate(OwnPostSchema, v);
 export const validatePostText = (v: unknown) => validate(EditPostTextSchema, v);
-export function ownCursor(
+const cursor = makeCursor(
+	OwnCursorSchema,
+	(c, { input, owner }: { input: OwnPostsInput; owner: string }) =>
+		c.owner === owner && c.limit === input.limit,
+);
+export const ownCursor = (
 	owner: string,
 	limit: number,
 	time: string,
 	id: string,
-) {
-	return encodeURIComponent(JSON.stringify({ v: 1, owner, limit, time, id }));
-}
-export function parseOwnCursor(input: OwnPostsInput, owner: string) {
-	if (!input.cursor) return null;
-	const c = OwnCursorSchema.parse(JSON.parse(decodeURIComponent(input.cursor)));
-	if (c.owner !== owner || c.limit !== input.limit)
-		throw new Error("Invalid cursor");
-	return c;
-}
+) => cursor.encode({ v: 1, owner, limit, time, id });
+export const parseOwnCursor = (input: OwnPostsInput, owner: string) =>
+	cursor.decode(input.cursor, { input, owner });

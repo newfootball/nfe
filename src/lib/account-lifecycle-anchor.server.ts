@@ -22,10 +22,13 @@ import {
 } from "./account-suspension-contract";
 import {
 	AuthFailure,
+	appwriteDatabaseId,
 	client,
 	configuration,
 	identity,
+	isAppwrite,
 	mutation,
+	roleKey,
 } from "./auth-context.server";
 import type { Validated } from "./profile-input";
 
@@ -33,20 +36,10 @@ const anchors = "account_lifecycle_anchors";
 const operations = "account_lifecycle_operations";
 export function accountLifecycleConnection() {
 	const config = configuration();
-	const databaseId = process.env.START_APPWRITE_DATABASE;
-	const key = process.env.START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY;
-	if (
-		!databaseId ||
-		!key ||
-		Object.entries(process.env).some(
-			([name, value]) =>
-				name.startsWith("START_APPWRITE_") &&
-				name.endsWith("_KEY") &&
-				name !== "START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY" &&
-				value === key,
-		)
-	)
-		throw new AuthFailure("unavailable");
+	const databaseId = appwriteDatabaseId();
+	const key = roleKey("START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY", {
+		distinctFrom: "all",
+	});
 	return { databaseId, key, db: new TablesDB(client(config).setKey(key)) };
 }
 async function optional(
@@ -58,12 +51,7 @@ async function optional(
 	try {
 		return await db.getRow<Models.DefaultRow>({ databaseId, tableId, rowId });
 	} catch (e) {
-		if (
-			e instanceof AppwriteException &&
-			e.code === 404 &&
-			e.type === "row_not_found"
-		)
-			return null;
+		if (isAppwrite(e, 404) && e.type === "row_not_found") return null;
 		throw e;
 	}
 }
@@ -171,7 +159,7 @@ async function anchor(
 		if (before) await db.updateRow({ ...ref, transactionId, data });
 		else await db.createRow({ ...ref, transactionId, data, permissions: [] });
 	} catch (error) {
-		if (error instanceof AppwriteException && error.code === 409) {
+		if (isAppwrite(error, 409)) {
 			const live = await optional(db, databaseId, anchors, userId);
 			if (!(await usable(db, databaseId, live)))
 				throw new AuthFailure("forbidden");
@@ -287,11 +275,7 @@ export async function beginAccountDeletionWith(
 		try {
 			return await beginOnce(db, databaseId, ownerId, operationId);
 		} catch (error) {
-			if (
-				!(error instanceof AppwriteException && error.code === 409) ||
-				attempt === 3
-			)
-				throw error;
+			if (!isAppwrite(error, 409) || attempt === 3) throw error;
 		}
 	}
 	throw new AuthFailure("unavailable");

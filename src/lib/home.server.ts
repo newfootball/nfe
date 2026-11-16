@@ -1,14 +1,17 @@
 import "@tanstack/react-start/server-only";
 import { createHash } from "node:crypto";
 import { getCookie } from "@tanstack/react-start/server";
-import { AppwriteException, Query, TablesDB } from "node-appwrite";
+import { Query, TablesDB } from "node-appwrite";
 import {
 	AuthFailure,
+	appwriteDatabaseId,
 	boundary,
 	client,
 	configuration,
 	identity,
+	isAppwrite,
 	mutation,
+	roleDB,
 	type Viewer,
 } from "./auth-context.server";
 import {
@@ -35,24 +38,17 @@ const LOCKER_SIZE = 8;
 const FOLLOWING_SCAN = 100;
 const CANDIDATES = 200;
 function connection() {
-	const c = configuration(),
-		databaseId = process.env.START_APPWRITE_DATABASE;
-	if (!databaseId) throw new AuthFailure("unavailable");
-	const separate = (name: string) => {
-		const key = process.env[name];
-		if (!key || key === c.key) throw new AuthFailure("unavailable");
-		return new TablesDB(client(c).setKey(key));
-	};
+	const databaseId = appwriteDatabaseId();
 	return {
 		databaseId,
-		publicDB: new TablesDB(client(c)),
-		reader: () => separate("START_APPWRITE_FEED_READER_KEY"),
-		writer: () => separate("START_APPWRITE_INTERACTION_WRITER_KEY"),
-		admin: () => separate("START_APPWRITE_MODERATION_WRITER_KEY"),
+		publicDB: new TablesDB(client(configuration())),
+		reader: () => roleDB("START_APPWRITE_FEED_READER_KEY"),
+		writer: () => roleDB("START_APPWRITE_INTERACTION_WRITER_KEY"),
+		admin: () => roleDB("START_APPWRITE_MODERATION_WRITER_KEY"),
 	};
 }
 type Connection = ReturnType<typeof connection>;
-const codeOf = (e: unknown) => (e instanceof AppwriteException ? e.code : 0);
+const codeOf = (e: unknown) => (isAppwrite(e) ? e.code : 0);
 async function visiblePost(c: Connection, id: string) {
 	const post = await c.publicDB
 		.getRow({
@@ -202,7 +198,7 @@ async function featured(c: Connection): Promise<Featured | null> {
 		});
 		pinned = String(row.postId);
 	} catch (e) {
-		if (!(e instanceof AppwriteException && e.code === 404)) throw e;
+		if (!isAppwrite(e, 404)) throw e;
 	}
 	const views = await grouped(c, "post_views", "postId", since, CANDIDATES),
 		ids = [...views.keys()],
@@ -325,8 +321,7 @@ export function recordView(input: Validated<{ id: string }>) {
 				permissions: [],
 			});
 		} catch (e) {
-			if (e instanceof AppwriteException && e.code === 409)
-				return { counted: false };
+			if (isAppwrite(e, 409)) return { counted: false };
 			throw e;
 		}
 		return { counted: true };

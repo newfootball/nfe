@@ -11,8 +11,7 @@ import { AuthFailure } from "./auth-context.server";
 import { FeedIdSchema } from "./feed-input";
 import { mediaPath } from "./media-contract";
 import { assetTable, databaseId } from "./media-db.server";
-import { storage } from "./media-storage.server";
-import { objectRef } from "./media-upload.server";
+import { objectRef, storage } from "./media-storage.server";
 import { purgeConfig } from "./post-lifecycle-storage.server";
 
 const inventorySchema = z.strictObject({

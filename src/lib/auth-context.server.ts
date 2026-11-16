@@ -5,7 +5,7 @@ import {
 	getRequest,
 	setResponseHeader,
 } from "@tanstack/react-start/server";
-import { Account, AppwriteException, Client } from "node-appwrite";
+import { Account, AppwriteException, Client, TablesDB } from "node-appwrite";
 import { requireActiveAccount } from "./account-lifecycle-anchor.server";
 import { isTrustedMutation, sessionCookiePolicy } from "./auth-policy";
 import { requestMemo } from "./request-memo";
@@ -19,7 +19,6 @@ type AuthError =
 	| "origin"
 	| "invalid";
 export type Viewer = { id: string; name: string; role: "member" | "admin" };
-type AuthResult<T> = { ok: true; value: T } | { ok: false; error: AuthError };
 export class AuthFailure extends Error {
 	constructor(readonly reason: AuthError) {
 		super("Authentication request failed");
@@ -56,18 +55,96 @@ export function client(config: ReturnType<typeof configuration>) {
 	// Never store a mutable client in module scope or use an admin client for private data.
 	return new Client().setEndpoint(config.endpoint).setProject(config.project);
 }
-export async function boundary<T>(
+type BoundaryResult<T, E extends string> =
+	| { ok: true; value: T }
+	| { ok: false; error: E | "unavailable" };
+type BoundaryOptions<E extends string> = {
+	module?: string;
+	mapError?: (error: unknown) => E | undefined;
+};
+// Maps an expected failure to its public error; anything else is logged and
+// returned as "unavailable" without serializing SDK errors or configuration.
+export async function boundary<T, E extends string = AuthError>(
 	run: () => Promise<T>,
-	module = "auth",
-): Promise<AuthResult<T>> {
+	{
+		module = "auth",
+		mapError = authReason as (error: unknown) => E | undefined,
+	}: BoundaryOptions<E> = {},
+): Promise<BoundaryResult<T, E>> {
 	privateResponse();
 	try {
 		return { ok: true, value: await run() };
 	} catch (error) {
-		if (error instanceof AuthFailure) return { ok: false, error: error.reason };
-		// Do not serialize SDK errors, response bodies, credentials or configuration.
+		const mapped = mapError(error);
+		if (mapped !== undefined) return { ok: false, error: mapped };
 		reportUnexpected(module, error);
 		return { ok: false, error: "unavailable" };
+	}
+}
+export function authReason(error: unknown) {
+	return error instanceof AuthFailure ? error.reason : undefined;
+}
+// Public variant: a failed credential check is reported as "unauthorized".
+export function viewerReason(error: unknown) {
+	const reason = authReason(error);
+	return reason === "credentials" ? "unauthorized" : reason;
+}
+export function isAppwrite(
+	error: unknown,
+	...codes: number[]
+): error is AppwriteException {
+	return (
+		error instanceof AppwriteException &&
+		(codes.length === 0 || codes.includes(error.code))
+	);
+}
+export function appwriteDatabaseId() {
+	const id = process.env.START_APPWRITE_DATABASE;
+	if (!id) throw new AuthFailure("unavailable");
+	return id;
+}
+// A role key must never equal the session key, nor any key named in
+// distinctFrom ("all": every other START_APPWRITE_*_KEY).
+export function roleKey(
+	name: string,
+	{ distinctFrom = [] }: { distinctFrom?: readonly string[] | "all" } = {},
+) {
+	const key = process.env[name];
+	const others =
+		distinctFrom === "all"
+			? Object.keys(process.env).filter(
+					(other) =>
+						other !== name &&
+						other.startsWith("START_APPWRITE_") &&
+						other.endsWith("_KEY"),
+				)
+			: ["START_APPWRITE_SESSION_KEY", ...distinctFrom];
+	if (!key || others.some((other) => process.env[other] === key))
+		throw new AuthFailure("unavailable");
+	return key;
+}
+export function roleDB(
+	name: string,
+	options?: { distinctFrom?: readonly string[] | "all" },
+) {
+	return new TablesDB(client(configuration()).setKey(roleKey(name, options)));
+}
+type TransactionDB = Pick<TablesDB, "createTransaction" | "updateTransaction">;
+// Commits on success; rolls back (best effort) and rethrows on failure.
+export async function withTransaction<T>(
+	db: TransactionDB,
+	run: (transactionId: string) => Promise<T>,
+) {
+	const transactionId = (await db.createTransaction({ ttl: 60 })).$id;
+	try {
+		const value = await run(transactionId);
+		await db.updateTransaction({ transactionId, commit: true });
+		return value;
+	} catch (error) {
+		try {
+			await db.updateTransaction({ transactionId, rollback: true });
+		} catch {}
+		throw error;
 	}
 }
 export function mutation() {
@@ -120,11 +197,7 @@ async function resolveIdentity(
 			sessionClient: client(config).setSession(secret),
 		};
 	} catch (error) {
-		if (
-			error instanceof AuthFailure ||
-			(error instanceof AppwriteException &&
-				[401, 403, 404].includes(error.code))
-		) {
+		if (error instanceof AuthFailure || isAppwrite(error, 401, 403, 404)) {
 			deleteCookie(config.cookie.name, config.cookie.options);
 			throw new AuthFailure("unauthorized");
 		}

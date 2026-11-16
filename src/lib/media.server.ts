@@ -5,14 +5,16 @@ import {
 import "@tanstack/react-start/server-only";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { AppwriteException, Query, TablesDB } from "node-appwrite";
+import { Query, TablesDB } from "node-appwrite";
 import {
 	AuthFailure,
 	client,
 	configuration,
+	boundary as guard,
 	identity,
+	isAppwrite,
 	mutation,
-	privateResponse,
+	viewerReason,
 } from "./auth-context.server";
 import type {
 	AllocateAsset,
@@ -37,38 +39,33 @@ import {
 	transaction,
 } from "./media-db.server";
 import { MediaRetryError } from "./media-policy";
-import { storage } from "./media-storage.server";
+import { objectRef, storage } from "./media-storage.server";
 import {
 	allocate,
 	cancel,
 	finalize,
-	objectRef,
 	resume,
 	signPart,
 } from "./media-upload.server";
-import { reportUnexpected } from "./server-failure.server";
 
-async function boundary<T>(
+const boundary = <T>(
 	run: () => Promise<T>,
 	write = false,
-): Promise<MediaResult<T>> {
-	privateResponse();
-	try {
-		if (write) mutation();
-		return { ok: true, value: await run() };
-	} catch (e) {
-		if (e instanceof AuthFailure)
-			return {
-				ok: false,
-				error: e.reason === "credentials" ? "unauthorized" : e.reason,
-			};
-		if (e instanceof MediaRetryError) return { ok: false, error: e.reason };
-		if (e instanceof AppwriteException && e.code === 409)
-			return { ok: false, error: "conflict" };
-		reportUnexpected("media", e);
-		return { ok: false, error: "unavailable" };
-	}
-}
+): Promise<MediaResult<T>> =>
+	guard(
+		async () => {
+			if (write) mutation();
+			return run();
+		},
+		{
+			module: "media",
+			mapError: (e) => {
+				if (e instanceof MediaRetryError) return e.reason;
+				if (e instanceof AuthFailure) return viewerReason(e);
+				return isAppwrite(e, 409) ? "conflict" : undefined;
+			},
+		},
+	);
 export const allocateMedia = (v: AllocateAsset) =>
 	boundary(() => allocate(v), true);
 export const resumeMedia = (v: AssetRequest) => boundary(() => resume(v), true);

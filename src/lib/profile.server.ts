@@ -3,172 +3,39 @@ import {
 	isAccountActive,
 } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
-import {
-	AppwriteException,
-	Permission,
-	Query,
-	Role,
-	TablesDB,
-} from "node-appwrite";
+import { Query, TablesDB } from "node-appwrite";
 import {
 	AuthFailure,
 	client,
 	configuration,
-	identity,
+	isAppwrite,
 	mutation,
-	privateResponse,
+	withTransaction,
 } from "./auth-context.server";
-import type { Place } from "./geo-contract";
 import { hasLevel, publicProfile } from "./profile-contract";
+import {
+	acl,
+	boundary,
+	clubLabel,
+	database,
+	geoPatch,
+	maybe,
+	type Point,
+	placePoint,
+	recordVerification,
+	self,
+	storedPlace,
+	syncLocation,
+	writer,
+} from "./profile-db.server";
 import type {
 	Onboarding,
 	ProfileEdit,
 	UserTypeChange,
 	Validated,
-	VerificationDecision,
 } from "./profile-input";
 import { isScoutingRole } from "./scouting-input";
-import { reportUnexpected } from "./server-failure.server";
 
-type ProfileError =
-	| "unauthorized"
-	| "forbidden"
-	| "origin"
-	| "invalid"
-	| "unavailable"
-	| "conflict"
-	| "notFound";
-type Result<T> = { ok: true; value: T } | { ok: false; error: ProfileError };
-async function boundary<T>(run: () => Promise<T>): Promise<Result<T>> {
-	privateResponse();
-	try {
-		return { ok: true, value: await run() };
-	} catch (e) {
-		if (e instanceof AuthFailure)
-			return {
-				ok: false,
-				error: e.reason === "credentials" ? "unauthorized" : e.reason,
-			};
-		if (e instanceof AppwriteException && e.code === 409)
-			return { ok: false, error: "conflict" };
-		reportUnexpected("profile", e);
-		return { ok: false, error: "unavailable" };
-	}
-}
-function database() {
-	const id = process.env.START_APPWRITE_DATABASE;
-	if (!id) throw new AuthFailure("unavailable");
-	return id;
-}
-function writer() {
-	const key = process.env.START_APPWRITE_PROFILE_WRITER_KEY;
-	if (!key || key === configuration().key) throw new AuthFailure("unavailable");
-	return new TablesDB(client(configuration()).setKey(key));
-}
-function acl(id: string, published = false) {
-	return published
-		? [Permission.read(Role.any())]
-		: [Permission.read(Role.user(id)), Permission.read(Role.label("admin"))];
-}
-// Coordinates never get Role.any: only the owner and admins may read them.
-export function locationPermissions(id: string) {
-	return [Permission.read(Role.user(id)), Permission.read(Role.label("admin"))];
-}
-type Point = [number, number];
-function pointOf(value: unknown): Point | null {
-	return Array.isArray(value) &&
-		typeof value[0] === "number" &&
-		typeof value[1] === "number"
-		? [value[0], value[1]]
-		: null;
-}
-async function syncLocation(
-	db: TablesDB,
-	read: TablesDB,
-	transactionId: string,
-	id: string,
-	profile: Record<string, unknown>,
-	point: Point | null | undefined,
-) {
-	const existing = await maybe(read, "profile_locations", id);
-	const next =
-		point === undefined
-			? (pointOf(existing?.cityLocation) ?? pointOf(profile.cityLocation))
-			: point;
-	const ref = {
-		databaseId: database(),
-		tableId: "profile_locations",
-		rowId: id,
-		transactionId,
-	};
-	if (!next) {
-		if (existing) await db.deleteRow(ref);
-		return;
-	}
-	const data = {
-		cityLocation: next,
-		userType: profile.userType,
-		position: profile.position,
-		level: profile.level ?? null,
-		isOpen: profile.isOpen ?? null,
-		createdAt: profile.createdAt,
-	};
-	if (existing) await db.updateRow({ ...ref, data });
-	else
-		await db.createRow({ ...ref, data, permissions: locationPermissions(id) });
-}
-type VerificationAction = "REQUESTED" | "APPROVED" | "REJECTED";
-async function recordVerification(
-	db: TablesDB,
-	transactionId: string,
-	userId: string,
-	actorId: string,
-	action: VerificationAction,
-) {
-	await db.createRow({
-		databaseId: database(),
-		tableId: "verification_events",
-		rowId: crypto.randomUUID(),
-		transactionId,
-		data: { userId, actorId, action, createdAt: new Date().toISOString() },
-		permissions: [Permission.read(Role.label("admin"))],
-	});
-}
-async function maybe(db: TablesDB, tableId: string, id: string) {
-	try {
-		return await db.getRow({ databaseId: database(), tableId, rowId: id });
-	} catch (e) {
-		if (e instanceof AppwriteException && e.code === 404) return null;
-		throw e;
-	}
-}
-async function clubLabel(profile: Record<string, unknown>) {
-	if (typeof profile.clubName === "string") return profile.clubName;
-	if (typeof profile.clubId !== "string") return null;
-	const club = await maybe(
-		new TablesDB(client(configuration())),
-		"profiles",
-		profile.clubId,
-	).catch(() => null);
-	return (club?.name as string | null | undefined) ?? null;
-}
-async function self() {
-	const context = await identity();
-	return { ...context, db: new TablesDB(context.sessionClient) };
-}
-async function transaction<T>(db: TablesDB, run: (id: string) => Promise<T>) {
-	const tx = await db.createTransaction({ ttl: 60 });
-	try {
-		const result = await run(tx.$id);
-		await db.updateTransaction({ transactionId: tx.$id, commit: true });
-		return result;
-	} catch (e) {
-		try {
-			await db.updateTransaction({ transactionId: tx.$id, rollback: true });
-		} catch {}
-		throw e;
-	}
-}
 export function readOwnProfile() {
 	return boundary(async () => {
 		const { viewer, user, db } = await self();
@@ -207,35 +74,6 @@ export function readOwnProfile() {
 		};
 	});
 }
-// Public profile rows keep the city name and id only; coordinates go to profile_locations.
-export function geoPatch(place: Place | null) {
-	return {
-		cityId: place?.id ?? null,
-		cityCountry: place?.country ?? null,
-		cityLocation: null,
-	};
-}
-const placePoint = (place: Place | null): Point | null =>
-	place ? [place.lon, place.lat] : null;
-function storedPlace(
-	row: Record<string, unknown>,
-	location?: Record<string, unknown> | null,
-): Place | null {
-	const point = pointOf(location?.cityLocation) ?? pointOf(row.cityLocation);
-	if (
-		typeof row.cityId !== "string" ||
-		typeof row.localisation !== "string" ||
-		!point
-	)
-		return null;
-	return {
-		id: row.cityId,
-		label: row.localisation,
-		lon: point[0],
-		lat: point[1],
-		country: typeof row.cityCountry === "string" ? row.cityCountry : null,
-	};
-}
 export type OwnProfile = Extract<
 	Awaited<ReturnType<typeof readOwnProfile>>,
 	{ ok: true }
@@ -252,7 +90,7 @@ export function initializeProfile(input: Validated<Record<string, never>>) {
 		if (p && d) return { initialized: true as const };
 		const write = writer();
 		try {
-			await transaction(write, async (transactionId) => {
+			await withTransaction(write, async (transactionId) => {
 				await fenceAccounts(transactionId, [viewer.id]);
 				const ref = { databaseId: database(), rowId: viewer.id, transactionId };
 				if (!p)
@@ -283,7 +121,7 @@ export function initializeProfile(input: Validated<Record<string, never>>) {
 					});
 			});
 		} catch (e) {
-			if (!(e instanceof AppwriteException && e.code === 409)) throw e;
+			if (!isAppwrite(e, 409)) throw e;
 			// A concurrent initialization may win. Never upsert or overwrite imported rows.
 			const [afterP, afterD] = await Promise.all([
 				maybe(db, "profiles", viewer.id),
@@ -369,7 +207,7 @@ export function changeUserType(input: Validated<UserTypeChange>) {
 		const scout = isScoutingRole(userType);
 		const verified = d.scoutVerification === "VERIFIED";
 		const request = scout && !verified && d.scoutVerification !== "PENDING";
-		await transaction(db, async (transactionId) => {
+		await withTransaction(db, async (transactionId) => {
 			await fenceAccounts(transactionId, [viewer.id, id]);
 			const ref = { databaseId: database(), rowId: id, transactionId };
 			await db.updateRow({
@@ -419,7 +257,7 @@ async function writePair({
 	after?: (db: TablesDB, transactionId: string) => Promise<void>;
 }) {
 	const db = writer();
-	await transaction(db, async (transactionId) => {
+	await withTransaction(db, async (transactionId) => {
 		await fenceAccounts(transactionId, [id]);
 		const ref = { databaseId: database(), rowId: id, transactionId };
 		await db.updateRow({
@@ -534,101 +372,10 @@ export function readPublicProfile(input: Validated<{ id: string }>) {
 		try {
 			p = await maybe(db, "profiles", input.data.id);
 		} catch (error) {
-			if (
-				error instanceof AppwriteException &&
-				[401, 403, 404].includes(error.code)
-			)
-				return null;
+			if (isAppwrite(error, 401, 403, 404)) return null;
 			throw error;
 		}
 		if (!p?.isOnboarded || !(await isAccountActive(input.data.id))) return null;
 		return publicProfile(p);
-	});
-}
-type PendingVerification = {
-	id: string;
-	name: string | null;
-	userType: string;
-	createdAt: string;
-};
-// Admin queue of recruiter and club accounts waiting for a decision.
-export function listVerifications() {
-	return boundary(async (): Promise<PendingVerification[]> => {
-		const { viewer, db } = await self();
-		if (viewer.role !== "admin") throw new AuthFailure("forbidden");
-		const pending = await db.listRows({
-			databaseId: database(),
-			tableId: "private_profiles",
-			queries: [
-				Query.equal("scoutVerification", "PENDING"),
-				Query.select(["$id"]),
-				Query.orderAsc("$createdAt"),
-				Query.limit(50),
-			],
-			total: false,
-		});
-		const ids = pending.rows.map((r) => r.$id);
-		if (!ids.length) return [];
-		const profiles = await db.listRows({
-			databaseId: database(),
-			tableId: "profiles",
-			queries: [
-				Query.equal("$id", ids),
-				Query.select(["$id", "name", "userType", "createdAt"]),
-				Query.limit(ids.length),
-			],
-			total: false,
-		});
-		const byId = new Map(profiles.rows.map((r) => [r.$id, r]));
-		return ids.flatMap((id) => {
-			const p = byId.get(id);
-			return p && isScoutingRole(p.userType)
-				? [
-						{
-							id,
-							name: (p.name as string | null) ?? null,
-							userType: String(p.userType),
-							createdAt: String(p.createdAt),
-						},
-					]
-				: [];
-		});
-	});
-}
-// Approval opens scouting and shows the public badge; both decisions are audited.
-export function decideVerification(input: Validated<VerificationDecision>) {
-	return boundary(async () => {
-		mutation();
-		const { viewer, db: read } = await self();
-		if (viewer.role !== "admin") throw new AuthFailure("forbidden");
-		if (!input.valid) throw new AuthFailure("invalid");
-		const { id, decision } = input.data;
-		const [p, d] = await Promise.all([
-			maybe(read, "profiles", id),
-			maybe(read, "private_profiles", id),
-		]);
-		if (!p?.isOnboarded || !d || !isScoutingRole(p.userType))
-			throw new AuthFailure("forbidden");
-		const status = decision === "APPROVED" ? "VERIFIED" : "REJECTED";
-		if (d.scoutVerification === status) return { status };
-		const db = writer();
-		await transaction(db, async (transactionId) => {
-			await fenceAccounts(transactionId, [viewer.id, id]);
-			const ref = { databaseId: database(), rowId: id, transactionId };
-			await db.updateRow({
-				...ref,
-				tableId: "private_profiles",
-				data: { scoutVerification: status },
-			});
-			await db.updateRow({
-				...ref,
-				tableId: "profiles",
-				data: {
-					verifiedAt: status === "VERIFIED" ? new Date().toISOString() : null,
-				},
-			});
-			await recordVerification(db, transactionId, id, viewer.id, decision);
-		});
-		return { status };
 	});
 }

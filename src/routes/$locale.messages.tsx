@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { ConversationList } from "../components/messaging/messaging";
+import { ConversationList } from "../components/messaging/conversation-list";
 import { getSession } from "../lib/auth";
 export const Route = createFileRoute("/$locale/messages")({
 	beforeLoad: async ({ params }) => {

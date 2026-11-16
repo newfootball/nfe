@@ -3,7 +3,9 @@ import { chmod, mkdtemp, open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import type { Models } from "node-appwrite";
 import { z } from "zod";
+import { AuthFailure } from "./auth-context.server";
 import {
 	MediaMetadataError,
 	mp4MetadataBoxes,
@@ -74,6 +76,17 @@ export function storageConfig() {
 	if (new URL(c.B2_ENDPOINT).hostname !== `s3.${c.B2_REGION}.backblazeb2.com`)
 		throw new Error("Invalid endpoint");
 	return c;
+}
+export function objectRef(a: Models.DefaultRow) {
+	const config = storageConfig();
+	if (
+		a.provider !== "B2" ||
+		a.bucket !== config.B2_BUCKET_NAME ||
+		!a.objectKey.startsWith(config.START_MEDIA_PREFIX) ||
+		!a.objectKey.endsWith(`/${a.$id}`)
+	)
+		throw new AuthFailure("forbidden");
+	return { Bucket: String(a.bucket), Key: String(a.objectKey) };
 }
 export function storage() {
 	const c = storageConfig();

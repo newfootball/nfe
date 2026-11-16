@@ -1,0 +1,194 @@
+import { accountSuspensions } from "./account-suspension.server";
+import "@tanstack/react-start/server-only";
+import { type Models, Query } from "node-appwrite";
+import { AuthFailure, boundary, isAppwrite } from "./auth-context.server";
+import type {
+	AdminDashboard,
+	AdminPage,
+	AdminPostDTO,
+	ReportDTO,
+} from "./moderation-contract";
+import { admin, connection, get } from "./moderation-db.server";
+import type { AdminPageInput } from "./moderation-input";
+import type { Validated } from "./profile-input";
+
+export function dashboard() {
+	return boundary(async (): Promise<AdminDashboard> => {
+		const viewer = await admin(),
+			c = connection();
+		const count = async (tableId: string, queries: string[] = []) =>
+			(
+				await c.db.listRows({
+					databaseId: c.databaseId,
+					tableId,
+					queries: [...queries, Query.select(["$id"]), Query.limit(1)],
+					total: true,
+				})
+			).total;
+		const [users, onboarded, posts, published, rejected, pending] =
+			await Promise.all([
+				count("profiles"),
+				count("profiles", [Query.equal("isOnboarded", true)]),
+				count("posts"),
+				count("posts", [Query.equal("status", "PUBLISHED")]),
+				count("posts", [Query.equal("status", "REJECTED")]),
+				count("signals", [Query.equal("status", "PENDING")]),
+			]);
+		return {
+			viewerId: viewer.id,
+			users,
+			onboarded,
+			posts,
+			published,
+			rejected,
+			pending,
+		};
+	});
+}
+export function listAdmin(input: Validated<AdminPageInput>) {
+	return boundary(async (): Promise<AdminPage> => {
+		const viewer = await admin();
+		if (!input.valid) throw new AuthFailure("invalid");
+		const { kind, q, status, cursor } = input.data,
+			c = connection(),
+			tableId =
+				kind === "users" ? "profiles" : kind === "posts" ? "posts" : "signals";
+		const queries = [
+			Query.orderDesc("createdAt"),
+			Query.orderDesc("$id"),
+			Query.limit(21),
+		];
+		if (cursor) queries.push(Query.cursorAfter(cursor));
+		if (kind === "reports") {
+			queries.push(Query.equal("status", status));
+			// Exact post/user ID search is bounded and uses existing accepted indexes.
+			if (q) queries.push(Query.equal("postId", q));
+			queries.push(
+				Query.select([
+					"$id",
+					"$updatedAt",
+					"postId",
+					"userId",
+					"reason",
+					"details",
+					"status",
+					"createdAt",
+				]),
+			);
+		} else if (kind === "posts") {
+			queries.push(Query.equal("status", status));
+			if (q) queries.push(Query.equal("$id", q));
+			queries.push(
+				Query.select([
+					"$id",
+					"$updatedAt",
+					"title",
+					"userId",
+					"status",
+					"createdAt",
+					"publishedAt",
+				]),
+			);
+		} else {
+			if (q)
+				queries.push(
+					Query.startsWith(
+						"nameFolded",
+						q.normalize("NFC").toLocaleLowerCase("fr"),
+					),
+				);
+			queries.push(
+				Query.select(["$id", "name", "userType", "isOnboarded", "createdAt"]),
+			);
+		}
+		const r = await c.db.listRows({
+				databaseId: c.databaseId,
+				tableId,
+				queries,
+				total: false,
+			}),
+			rows = r.rows.slice(0, 20);
+		const reports: ReportDTO[] =
+			kind === "reports"
+				? await Promise.all(
+						rows.map(async (s) => {
+							let p: Models.DefaultRow | null = null;
+							try {
+								p = await get("posts", String(s.postId));
+							} catch (e) {
+								if (!isAppwrite(e, 404)) throw e;
+							}
+							return {
+								id: s.$id,
+								postId: String(s.postId),
+								userId: String(s.userId),
+								reason: s.reason,
+								details: typeof s.details === "string" ? s.details : null,
+								status: s.status,
+								createdAt: String(s.createdAt),
+								version: s.$updatedAt,
+								post: p
+									? {
+											title: String(p.title),
+											status: p.status ?? null,
+											version: p.$updatedAt,
+										}
+									: null,
+							};
+						}),
+					)
+				: [];
+		const suspensions =
+			kind === "users"
+				? await accountSuspensions(rows.map((p) => p.$id))
+				: new Map();
+		let posts: AdminPostDTO[] = [];
+		if (kind === "posts" && rows.length) {
+			const scores = await c.db.listRows({
+				databaseId: c.databaseId,
+				tableId: "post_private",
+				queries: [
+					Query.equal(
+						"$id",
+						rows.map((p) => p.$id),
+					),
+					Query.limit(rows.length),
+				],
+				total: false,
+			});
+			const score = new Map(
+				scores.rows.map((r) => [r.$id, r.spamScore as string | null]),
+			);
+			posts = rows.map((p) => {
+				const s = score.get(p.$id);
+				return {
+					id: p.$id,
+					title: String(p.title),
+					userId: String(p.userId),
+					status: p.status,
+					createdAt: String(p.createdAt),
+					publishedAt: typeof p.publishedAt === "string" ? p.publishedAt : null,
+					spamScore: s === "SUSPECT" || s === "SPAM" ? s : "NONE",
+					version: p.$updatedAt,
+				};
+			});
+		}
+		return {
+			viewerId: viewer.id,
+			reports,
+			posts,
+			users:
+				kind === "users"
+					? rows.map((p) => ({
+							id: p.$id,
+							name: typeof p.name === "string" ? p.name : null,
+							userType: String(p.userType),
+							isOnboarded: p.isOnboarded === true,
+							createdAt: String(p.createdAt),
+							suspension: suspensions.get(p.$id) ?? null,
+						}))
+					: [],
+			nextCursor: r.rows.length > 20 ? rows[19]!.$id : null,
+		};
+	});
+}

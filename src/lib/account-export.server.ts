@@ -1,10 +1,5 @@
 import "@tanstack/react-start/server-only";
-import {
-	AppwriteException,
-	type Models,
-	Query,
-	type TablesDB,
-} from "node-appwrite";
+import { type Models, Query, type TablesDB } from "node-appwrite";
 import {
 	type AccountExportStatus,
 	canRequestExport,
@@ -30,7 +25,9 @@ import {
 	boundary,
 	configuration,
 	identity,
+	isAppwrite,
 	mutation,
+	withTransaction,
 } from "./auth-context.server";
 
 const exportTable = "account_data_exports";
@@ -47,25 +44,9 @@ const ref = (databaseId: string, rowId: string, transactionId?: string) => ({
 	transactionId,
 });
 const appwriteError = (e: unknown, code: number, ...types: string[]) =>
-	e instanceof AppwriteException &&
-	e.code === code &&
-	(types.length === 0 || types.includes(String(e.type)));
+	isAppwrite(e, code) && (types.length === 0 || types.includes(String(e.type)));
 const tableMissing = (e: unknown) =>
 	appwriteError(e, 404, "table_not_found", "collection_not_found");
-
-async function transaction<T>(db: TablesDB, fn: (tx: string) => Promise<T>) {
-	const tx = await db.createTransaction({ ttl: 60 });
-	try {
-		const result = await fn(tx.$id);
-		await db.updateTransaction({ transactionId: tx.$id, commit: true });
-		return result;
-	} catch (e) {
-		try {
-			await db.updateTransaction({ transactionId: tx.$id, rollback: true });
-		} catch {}
-		throw e;
-	}
-}
 
 async function latestExport({ db, databaseId }: Db, ownerId: string) {
 	const found = await db.listRows<Row>({
@@ -225,7 +206,7 @@ const exportClaimable = (row: Row, now: number) =>
 	row.state === "QUEUED" || (row.state === "RUNNING" && !leaseLive(row, now));
 
 async function claim({ db, databaseId }: Db, id: string, token: string) {
-	return transaction(db, async (tx) => {
+	return withTransaction(db, async (tx) => {
 		await db.updateRow({
 			...ref(databaseId, id, tx),
 			data: { updatedAt: new Date().toISOString() },
@@ -252,7 +233,7 @@ async function settle(
 	token: string,
 	data: Record<string, unknown>,
 ) {
-	return transaction(db, async (tx) => {
+	return withTransaction(db, async (tx) => {
 		await db.updateRow({
 			...ref(databaseId, id, tx),
 			data: { updatedAt: new Date().toISOString() },

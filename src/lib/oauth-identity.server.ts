@@ -1,14 +1,12 @@
 import "@tanstack/react-start/server-only";
 import { createHash } from "node:crypto";
+import { ID, type Models, Query, TablesDB, Users } from "node-appwrite";
 import {
-	AppwriteException,
-	ID,
-	type Models,
-	Query,
-	TablesDB,
-	Users,
-} from "node-appwrite";
-import { AuthFailure, client, configuration } from "./auth-context.server";
+	AuthFailure,
+	client,
+	configuration,
+	isAppwrite,
+} from "./auth-context.server";
 import {
 	GOOGLE_PROVIDER,
 	type LinkedIdentity,
@@ -64,12 +62,7 @@ export async function identityByUser(
 		return singleIdentity([row], { userId });
 	} catch (error) {
 		// A missing table or any other failure is not "unlinked".
-		if (
-			error instanceof AppwriteException &&
-			error.code === 404 &&
-			error.type === "row_not_found"
-		)
-			return null;
+		if (isAppwrite(error, 404) && error.type === "row_not_found") return null;
 		throw error;
 	}
 }

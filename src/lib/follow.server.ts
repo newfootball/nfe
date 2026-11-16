@@ -1,21 +1,17 @@
 import "@tanstack/react-start/server-only";
 import { getCookie } from "@tanstack/react-start/server";
-import {
-	AppwriteException,
-	ID,
-	Permission,
-	Query,
-	Role,
-	TablesDB,
-} from "node-appwrite";
+import { ID, Permission, Query, Role, TablesDB } from "node-appwrite";
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
 import {
 	AuthFailure,
+	appwriteDatabaseId,
 	boundary,
 	client,
 	configuration,
 	identity,
+	isAppwrite,
 	mutation,
+	roleDB,
 } from "./auth-context.server";
 import type {
 	FollowChange,
@@ -27,20 +23,15 @@ import type { FollowInput, FollowListInput } from "./follow-input";
 import {
 	notificationTransaction,
 	stageNotification,
-} from "./notification-outbox.server";
+} from "./notification-staging.server";
 import { publicProfile } from "./profile-contract";
 import type { Validated } from "./profile-input";
 
 function connection() {
-	const databaseId = process.env.START_APPWRITE_DATABASE;
-	if (!databaseId) throw new AuthFailure("unavailable");
+	const databaseId = appwriteDatabaseId();
 	return { databaseId, db: new TablesDB(client(configuration())) };
 }
-function writer() {
-	const key = process.env.START_APPWRITE_FOLLOW_WRITER_KEY;
-	if (!key || key === configuration().key) throw new AuthFailure("unavailable");
-	return new TablesDB(client(configuration()).setKey(key));
-}
+const writer = () => roleDB("START_APPWRITE_FOLLOW_WRITER_KEY");
 async function visible(id: string) {
 	const { db, databaseId } = connection();
 	try {
@@ -48,8 +39,7 @@ async function visible(id: string) {
 		if (!row.isOnboarded) throw new AuthFailure("forbidden");
 		return publicProfile(row);
 	} catch (e) {
-		if (e instanceof AppwriteException && [401, 403, 404].includes(e.code))
-			throw new AuthFailure("forbidden");
+		if (isAppwrite(e, 401, 403, 404)) throw new AuthFailure("forbidden");
 		throw e;
 	}
 }
@@ -115,9 +105,7 @@ function eventKind(following: boolean, edgeId: string) {
 		: { type: "FOLLOW_REMOVED" as const, eventId: `unfollow:${edgeId}` };
 }
 function concurrentReplay(error: unknown, following: boolean) {
-	return (
-		error instanceof AppwriteException && error.code === (following ? 409 : 404)
-	);
+	return isAppwrite(error, following ? 409 : 404);
 }
 export async function verifyFollowReplay(
 	error: unknown,

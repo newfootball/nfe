@@ -1,19 +1,14 @@
 import "@tanstack/react-start/server-only";
-import {
-	AppwriteException,
-	type Models,
-	Permission,
-	Query,
-	Role,
-	TablesDB,
-} from "node-appwrite";
+import { type Models, Permission, Query, Role, TablesDB } from "node-appwrite";
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
 import {
 	AuthFailure,
+	appwriteDatabaseId,
 	boundary,
 	client,
 	configuration,
 	identity,
+	isAppwrite,
 	mutation,
 } from "./auth-context.server";
 import {
@@ -38,16 +33,11 @@ import {
 	notificationSchemaV2,
 	notificationTransaction,
 	PREFERENCES_TABLE,
-} from "./notification-outbox.server";
+} from "./notification-staging.server";
 import type { Validated } from "./profile-input";
 
-const absent = (e: unknown) =>
-	e instanceof AppwriteException && [401, 403, 404].includes(e.code);
-function databaseId() {
-	const id = process.env.START_APPWRITE_DATABASE;
-	if (!id) throw new AuthFailure("unavailable");
-	return id;
-}
+const absent = (e: unknown) => isAppwrite(e, 401, 403, 404);
+const databaseId = appwriteDatabaseId;
 type Rows = Map<string, Models.DefaultRow>;
 async function rowsById(
 	db: TablesDB,
@@ -355,7 +345,7 @@ export function deleteNotifications(input: Validated<NotificationDeleteInput>) {
 					rowId: row.$id,
 				});
 			} catch (e) {
-				if (!(e instanceof AppwriteException && e.code === 404)) throw e;
+				if (!isAppwrite(e, 404)) throw e;
 			}
 		}
 		return {

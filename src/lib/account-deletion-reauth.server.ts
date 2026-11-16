@@ -1,6 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { AppwriteException } from "node-appwrite";
-import { AuthFailure } from "./auth-context.server";
+import { AuthFailure, isAppwrite } from "./auth-context.server";
 
 /** A Google-only account proves itself by a Google sign-in this recent. */
 export const DELETION_REAUTH_WINDOW_MS = 10 * 60_000;
@@ -46,8 +45,7 @@ export async function reauthenticateDeletion(
 		try {
 			await deps.revoke(opened.userId, opened.$id);
 		} catch (error) {
-			if (!(error instanceof AppwriteException && error.code === 404))
-				throw new AuthFailure("unavailable");
+			if (!isAppwrite(error, 404)) throw new AuthFailure("unavailable");
 		}
 		if (opened.userId !== owner.id) throw new AuthFailure("credentials");
 		return;

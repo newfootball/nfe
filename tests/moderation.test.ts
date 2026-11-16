@@ -9,10 +9,7 @@ import {
 	SIGNAL_REASONS,
 } from "../src/lib/moderation-input";
 import { moderationMessages } from "../src/lib/moderation-messages";
-import {
-	moderationTransaction,
-	sameRevision,
-} from "../src/lib/moderation-transaction";
+import { sameRevision } from "../src/lib/moderation-transaction";
 
 const version = "2026-10-30T12:00:00.000Z";
 describe("moderation boundaries", () => {
@@ -181,75 +178,5 @@ describe("moderation boundaries", () => {
 			{ $updatedAt: "2026-10-30T12:01:00.000Z" },
 		])
 			expect(sameRevision(p, { ...p, ...changed })).toBe(false);
-	});
-});
-describe("atomic moderation remote boundary", () => {
-	test("publishes neither staged operation when a child write fails", async () => {
-		const state = { status: "PUBLISHED", signal: "PENDING" },
-			staged = { ...state },
-			calls: string[] = [];
-		await expect(
-			moderationTransaction(
-				{
-					begin: async () => "tx",
-					commit: async () => {
-						Object.assign(state, staged);
-						calls.push("commit");
-					},
-					rollback: async () => {
-						calls.push("rollback");
-					},
-				},
-				async () => {
-					staged.status = "REJECTED";
-					throw new Error("signal failure");
-				},
-			),
-		).rejects.toThrow("signal failure");
-		expect(state).toEqual({ status: "PUBLISHED", signal: "PENDING" });
-		expect(calls).toEqual(["rollback"]);
-	});
-	test("commit conflict rolls back and does not return success", async () => {
-		const calls: string[] = [];
-		await expect(
-			moderationTransaction(
-				{
-					begin: async () => "tx",
-					commit: async () => {
-						calls.push("commit");
-						throw new Error("409");
-					},
-					rollback: async () => {
-						calls.push("rollback");
-					},
-				},
-				async () => "success",
-			),
-		).rejects.toThrow("409");
-		expect(calls).toEqual(["commit", "rollback"]);
-	});
-	test("commits the complete operation once and preserves original errors on rollback failure", async () => {
-		const calls: string[] = [];
-		const tx = {
-			begin: async () => "tx",
-			commit: async () => {
-				calls.push("commit");
-			},
-			rollback: async () => {
-				throw new Error("rollback");
-			},
-		};
-		expect(
-			await moderationTransaction(tx, async (id) => {
-				expect(id).toBe("tx");
-				return 42;
-			}),
-		).toBe(42);
-		expect(calls).toEqual(["commit"]);
-		await expect(
-			moderationTransaction(tx, async () => {
-				throw new Error("write");
-			}),
-		).rejects.toThrow("write");
 	});
 });

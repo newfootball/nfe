@@ -3,10 +3,8 @@ import { open, rename, rm } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { Query } from "node-appwrite";
 import { consumeAccountDeletions } from "../src/lib/account-deletion.server";
-import {
-	consumeNotifications,
-	notificationConnection,
-} from "../src/lib/notification-outbox.server";
+import { consumeNotifications } from "../src/lib/notification-outbox.server";
+import { notificationConnection } from "../src/lib/notification-staging.server";
 import { DeadlineExceeded, withDeadline } from "./local-runtime-cleanup";
 import { consumerReportSchema } from "./local-runtime-consumer-contract";
 

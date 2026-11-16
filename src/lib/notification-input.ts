@@ -1,6 +1,6 @@
 import { z } from "zod/mini";
+import { validate } from "./input";
 import { MUTABLE_NOTIFICATION_TYPES } from "./notification-contract";
-import type { Validated } from "./profile-input";
 
 const id = z
 	.string()
@@ -29,10 +29,6 @@ const PreferencesSchema = z.strictObject({
 		z.refine((v) => new Set(v).size === v.length),
 	),
 });
-function validate<T>(schema: z.core.$ZodType<T>, input: unknown): Validated<T> {
-	const r = z.safeParse(schema, input);
-	return r.success ? { valid: true, data: r.data } : { valid: false };
-}
 export const validateNotificationPage = (input: unknown) =>
 	validate(PageSchema, input);
 export const validateNotificationMark = (input: unknown) =>

@@ -1,37 +1,20 @@
 import "@tanstack/react-start/server-only";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import {
-	AppwriteException,
 	type Models,
 	Permission,
 	Query,
 	Role,
-	TablesDB,
+	type TablesDB,
 } from "node-appwrite";
-import { z } from "zod";
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
-import { AuthFailure, client, configuration } from "./auth-context.server";
-import type {
-	ModerationNotificationType,
-	NotificationEvent,
-} from "./notification-contract";
+import { isAppwrite } from "./auth-context.server";
 import {
-	isModerationType,
-	MUTABLE_NOTIFICATION_TYPES,
-	NOTIFICATION_TYPES,
-} from "./notification-contract";
-import { ProfileIdSchema } from "./profile-input";
+	NotificationContention,
+	notificationConnection,
+	notificationTransaction,
+} from "./notification-staging.server";
 
-const EventSchema = z.strictObject({
-	version: z.literal(1),
-	eventId: z.string().min(1).max(128),
-	type: z.enum(NOTIFICATION_TYPES),
-	actorId: z.nullable(ProfileIdSchema.shape.id),
-	recipientId: ProfileIdSchema.shape.id,
-	targetId: z.nullable(ProfileIdSchema.shape.id),
-	entityId: ProfileIdSchema.shape.id,
-	occurredAt: z.iso.datetime({ precision: 3 }),
-});
 // Capped exponential backoff with jitter: failures 1..11 wait 2 s doubling up to
 // 5 min, so retries span about 23 min (at least 18 min) before FAILED.
 export const OUTBOX_ATTEMPTS = 12;
@@ -44,161 +27,14 @@ export function outboxRetryDelayMs(attempts: number, random = Math.random) {
 	);
 	return Math.round(capped * (0.8 + 0.4 * random()));
 }
-class NotificationContention extends AppwriteException {
-	constructor() {
-		super("Notification contention", 409, "notification_contention");
-	}
-}
 // Internal operator/test-runner callbacks only; no RPC or environment switch.
 type NotificationDeliveryHooks = {
 	afterClaim?: (row: Models.DefaultRow) => Promise<void>;
 	afterFence?: (row: Models.DefaultRow, transactionId: string) => Promise<void>;
 	beforeAck?: (row: Models.DefaultRow, transactionId: string) => Promise<void>;
 };
-export function notificationId(eventId: string) {
-	return createHash("sha256")
-		.update(`notification-v1:${eventId}`)
-		.digest("hex")
-		.slice(0, 36);
-}
-export function notificationConnection() {
-	const c = configuration(),
-		databaseId = process.env.START_APPWRITE_DATABASE,
-		key = process.env.START_APPWRITE_NOTIFICATION_WRITER_KEY;
-	if (!databaseId || !key || key === c.key)
-		throw new AuthFailure("unavailable");
-	return { databaseId, db: new TablesDB(client(c).setKey(key)) };
-}
-export const PREFERENCES_TABLE = "notification_preferences_v1";
-// Preferences are provisioned by notification-v2. Before that, nothing is muted.
-export async function mutedTypes(userId: string) {
-	const c = notificationConnection();
-	try {
-		const row = await c.db.getRow({
-			databaseId: c.databaseId,
-			tableId: PREFERENCES_TABLE,
-			rowId: userId,
-		});
-		if (row.userId !== userId) return [];
-		const muted = Array.isArray(row.muted) ? row.muted : [];
-		return MUTABLE_NOTIFICATION_TYPES.filter((t) => muted.includes(t));
-	} catch (e) {
-		if (e instanceof AppwriteException && e.code === 404) return [];
-		throw e;
-	}
-}
-let schemaV2 = false;
-// Moderation types exist only once notification-v2 extended the enum. Staging
-// them earlier would abort the moderation transaction, so they are skipped.
-export async function notificationSchemaV2() {
-	if (schemaV2) return true;
-	const c = notificationConnection();
-	try {
-		await c.db.getRow({
-			databaseId: c.databaseId,
-			tableId: "schema_versions",
-			rowId: "notification-v2",
-		});
-		schemaV2 = true;
-	} catch (e) {
-		if (!(e instanceof AppwriteException && e.code === 404)) throw e;
-	}
-	return schemaV2;
-}
-// Internal-only seam: caller MUST pass its open business transaction. No RPC accepts events.
-// The transaction is shared across keys in the same Appwrite project.
-export async function stageNotification(
-	transactionId: string,
-	event: NotificationEvent,
-) {
-	const e = EventSchema.parse(event);
-	if (isModerationType(e.type))
-		throw new Error("Moderation events use stageModerationNotification");
-	if (!e.actorId || !e.targetId)
-		throw new Error("Business actor and target required");
-	if (e.actorId === e.recipientId) return;
-	if ((await mutedTypes(e.recipientId)).some((t) => t === e.type)) return;
-	return stageEvent(transactionId, e, "business");
-}
-// Moderation outcomes never expose the moderator: the actor is stored as unknown.
-export async function stageModerationNotification(
-	transactionId: string,
-	moderatorId: string,
-	event: Omit<NotificationEvent, "type" | "actorId"> & {
-		type: ModerationNotificationType;
-	},
-) {
-	const e = EventSchema.parse({ ...event, actorId: null });
-	if (!isModerationType(e.type) || !e.targetId)
-		throw new Error("Moderation type and target required");
-	if (moderatorId === e.recipientId) return;
-	if (!(await notificationSchemaV2())) return;
-	return stageEvent(transactionId, e, "business");
-}
-// Offline migration seam: caller supplies trusted typed enum/target metadata.
-// Legacy localized content is never parsed to reconstruct an actor.
-export function stageLegacyNotification(
-	transactionId: string,
-	event: NotificationEvent,
-) {
-	const e = EventSchema.parse(event);
-	if (e.actorId !== null || !e.eventId.startsWith("legacy:"))
-		throw new Error("Legacy fallback must have unknown actor");
-	return stageEvent(transactionId, e, "legacy");
-}
-async function stageEvent(
-	transactionId: string,
-	e: NotificationEvent,
-	source: "legacy" | "business",
-) {
-	const c = notificationConnection();
-	const { version: _, ...data } = e;
-	await c.db.createRow({
-		databaseId: c.databaseId,
-		tableId: "notification_outbox_v1",
-		rowId: notificationId(e.eventId),
-		transactionId,
-		data: {
-			...data,
-			source,
-			status: "PENDING",
-			attempts: 0,
-			nextAttemptAt: e.occurredAt,
-		},
-		permissions: [],
-	});
-}
-export async function notificationTransaction<T>(
-	db: TablesDB,
-	run: (transactionId: string) => Promise<T>,
-) {
-	for (let attempt = 0; attempt < 4; attempt++) {
-		const tx = await db.createTransaction({ ttl: 60 });
-		try {
-			const result = await run(tx.$id);
-			await db.updateTransaction({ transactionId: tx.$id, commit: true });
-			return result;
-		} catch (e) {
-			try {
-				await db.updateTransaction({ transactionId: tx.$id, rollback: true });
-			} catch {}
-			if (
-				!(
-					e instanceof AppwriteException &&
-					e.code === 409 &&
-					(e.type === "transaction_conflict" ||
-						e.type === "account_anchor_conflict" ||
-						e.type === "notification_contention")
-				)
-			)
-				throw e;
-			if (attempt === 3) throw new NotificationContention();
-		}
-	}
-	throw new AuthFailure("unavailable");
-}
-const isMissing = (e: unknown) =>
-	e instanceof AppwriteException && e.code === 404;
+
+const isMissing = (e: unknown) => isAppwrite(e, 404);
 async function optionalRow(
 	db: TablesDB,
 	ref: { databaseId: string; tableId: string; rowId: string },

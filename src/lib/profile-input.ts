@@ -1,4 +1,8 @@
 import { z } from "zod/mini";
+import { validate } from "./input";
+
+export { type Validated, validate } from "./input";
+
 import { PlaceSchema } from "./geo-contract";
 import { LEVELS, POSITIONS, USER_TYPES } from "./profile-contract";
 
@@ -108,14 +112,6 @@ export const VerificationDecisionSchema = z.strictObject({
 	id: ProfileIdSchema.shape.id,
 	decision: z.enum(["APPROVED", "REJECTED"]),
 });
-export type Validated<T> = { valid: true; data: T } | { valid: false };
-export function validate<T>(
-	schema: z.core.$ZodType<T>,
-	value: unknown,
-): Validated<T> {
-	const parsed = z.safeParse(schema, value);
-	return parsed.success ? { valid: true, data: parsed.data } : { valid: false };
-}
 export const validateOnboarding = (value: unknown) =>
 	validate(OnboardingSchema, value);
 export const validateEdit = (value: unknown) =>

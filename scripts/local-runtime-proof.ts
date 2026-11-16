@@ -214,7 +214,7 @@ async function proof() {
 		);
 		Object.assign(process.env, await runtimeConfig());
 		const { notificationId, notificationTransaction, stageLegacyNotification } =
-			await import("../src/lib/notification-outbox.server");
+			await import("../src/lib/notification-staging.server");
 		const deliveryEvent = "legacy:local-runtime-smoke-v1",
 			deliveryId = notificationId(deliveryEvent);
 		try {

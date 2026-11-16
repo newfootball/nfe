@@ -5,12 +5,13 @@ import {
 	getCookie,
 	setCookie,
 } from "@tanstack/react-start/server";
-import { Account, AppwriteException, ID, type Models } from "node-appwrite";
+import { Account, ID, type Models } from "node-appwrite";
 import {
 	AuthFailure,
 	boundary,
 	client,
 	identity,
+	isAppwrite,
 	mutation,
 } from "./auth-context.server";
 import type { AuthInput } from "./auth-input";
@@ -79,12 +80,7 @@ export function authenticate(
 					sessionId: "current",
 				});
 			} catch (error) {
-				if (
-					!(
-						error instanceof AppwriteException &&
-						[401, 403, 404].includes(error.code)
-					)
-				) {
+				if (!isAppwrite(error, 401, 403, 404)) {
 					await new Account(
 						client(config).setSession(session.secret),
 					).deleteSession({ sessionId: "current" });
@@ -109,13 +105,7 @@ export function endSession() {
 					sessionId: "current",
 				});
 			} catch (error) {
-				if (
-					!(
-						error instanceof AppwriteException &&
-						[401, 403, 404].includes(error.code)
-					)
-				)
-					throw error;
+				if (!isAppwrite(error, 401, 403, 404)) throw error;
 			}
 		}
 		deleteCookie(config.cookie.name, config.cookie.options);
