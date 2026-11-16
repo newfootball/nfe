@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { Client, Users } from "node-appwrite";
+import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
 import { endpoint, state } from "../scripts/auth-local";
 
 const config = JSON.parse(await readFile(`${state}/credentials.json`, "utf8"));
@@ -10,6 +10,13 @@ const users = new Users(
 		.setProject(config.project)
 		.setKey(config.proofKey),
 );
+const rows = new TablesDB(
+	new Client()
+		.setEndpoint(endpoint)
+		.setProject(config.project)
+		.setKey(config.schemaKey),
+);
+const databaseId = process.env.START_APPWRITE_DATABASE ?? "";
 
 test("real Appwrite logout revokes session before FR/EN offline negative checks", async ({
 	page,
@@ -22,6 +29,34 @@ test("real Appwrite logout revokes session before FR/EN offline negative checks"
 	const email = `${userId}@example.test`;
 	const password = `Synthetic-${crypto.randomUUID()}-Aa1!`;
 	await users.create({ userId, email, password, name });
+	// An onboarded profile lands sign-in on the profile hub, which links the own id.
+	const owner = [Permission.read(Role.user(userId))];
+	await rows.createRow({
+		databaseId,
+		tableId: "profiles",
+		rowId: userId,
+		data: {
+			name,
+			nameFolded: name.toLowerCase(),
+			image: null,
+			biography: null,
+			localisation: "Paris",
+			position: [],
+			foot: [],
+			userType: "USER",
+			isOnboarded: true,
+			createdAt: new Date().toISOString(),
+			updatedAt: null,
+		},
+		permissions: owner,
+	});
+	await rows.createRow({
+		databaseId,
+		tableId: "private_profiles",
+		rowId: userId,
+		data: { role: "USER", fullName: name },
+		permissions: owner,
+	});
 	try {
 		for (const locale of ["fr", "en"] as const) {
 			const labels =
@@ -62,10 +97,8 @@ test("real Appwrite logout revokes session before FR/EN offline negative checks"
 					exact: true,
 				})
 				.click();
-			await expect(page).toHaveURL(
-				new RegExp(`/${locale}/(profile|onboarding)$`),
-			);
-			expect(await page.content()).toContain(userId);
+			await expect(page).toHaveURL(new RegExp(`/${locale}/profile$`));
+			await expect.poll(() => page.content()).toContain(userId);
 			const cookie = (await context.cookies()).find(
 				(value) => value.name === "nfe-session-dev",
 			);
@@ -81,9 +114,7 @@ test("real Appwrite logout revokes session before FR/EN offline negative checks"
 			expect(await page.content()).not.toContain(userId);
 			await context.setOffline(false);
 			await page.goto(`/${locale}/profile`);
-			await expect(page).toHaveURL(
-				new RegExp(`/${locale}/(profile|onboarding)$`),
-			);
+			await expect(page).toHaveURL(new RegExp(`/${locale}/profile$`));
 			const logoutRequest = page.waitForRequest(
 				(value) =>
 					value.url().includes("/_serverFn/") && value.method() === "POST",

@@ -8,7 +8,7 @@ pushes to `main`. A newer push to the same pull request cancels the running one.
 | Job | Checks |
 | --- | --- |
 | `app` | `bun audit`, lint, `tw:check`, unit tests, build, typecheck, `local:repro`, `smoke` (shell, public pages), `smoke:platform` (PWA, manifest, offline) |
-| `platform-auth` | Synthetic Appwrite auth stack in Docker (`auth:prepare`, `auth:up`), then `smoke:platform-auth` (real logout and offline checks); `NFE_AUTH_MIN_MEMORY_GIB=6` fits the hosted runner |
+| `platform-auth` | Synthetic Appwrite auth stack in Docker (`auth:prepare`, `auth:up`), plus an isolated Redis for sign-in rate limits, then `smoke:platform-auth` (provisions the schema, seeds an onboarded profile, real logout and offline checks); `NFE_AUTH_MIN_MEMORY_GIB=6` fits the hosted runner |
 | `image` | Production image build and `scripts/image-smoke.sh` |
 | `appwrite-schema` | `bun audit`, typecheck, schema contract, build |
 

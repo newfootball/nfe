@@ -16,6 +16,8 @@ export async function bootstrap() {
 			project: string;
 			proofKey: string;
 			sessionKey: string;
+			schemaKey?: string;
+			lifecycleKey?: string;
 		};
 	let cookie = "";
 	async function consoleRequest(
@@ -75,10 +77,33 @@ export async function bootstrap() {
 		name: "SSR session creation only",
 		scopes: ["sessions.write"],
 	});
+	const schemaKey = await consoleRequest("/projects/nfe-auth/keys", {
+		keyId: "schema-key",
+		name: "Synthetic schema provisioning",
+		scopes: [
+			"databases.read",
+			"databases.write",
+			"tables.read",
+			"tables.write",
+			"columns.read",
+			"columns.write",
+			"indexes.read",
+			"indexes.write",
+			"rows.read",
+			"rows.write",
+		],
+	});
+	const lifecycleKey = await consoleRequest("/projects/nfe-auth/keys", {
+		keyId: "account-lifecycle-writer",
+		name: "Account lifecycle anchors",
+		scopes: ["rows.read", "rows.write", "users.read", "users.write"],
+	});
 	const config = {
 		project: "nfe-auth",
 		proofKey: proofKey.secret,
 		sessionKey: sessionKey.secret,
+		schemaKey: schemaKey.secret,
+		lifecycleKey: lifecycleKey.secret,
 	};
 	await Bun.write(`${state}/credentials.json`, JSON.stringify(config));
 	await chmod(`${state}/credentials.json`, 0o600);

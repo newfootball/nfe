@@ -143,6 +143,11 @@ async function prepare() {
 		}
 		services[name] = s;
 	}
+	services["auth-state"] = {
+		image: "redis:7.2.4-alpine",
+		networks: ["probe"],
+		ports: ["127.0.0.1:19562:6379"],
+	};
 	await mkdir(state, { recursive: true, mode: 0o700 });
 	await Bun.write(
 		`${state}/compose.json`,
