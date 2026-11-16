@@ -3,7 +3,9 @@ import { resolve } from "node:path";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
 import { bootstrap } from "./feed-bootstrap";
 import { databaseId } from "./feed-capabilities";
-import { endpoint, state } from "./feed-local";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.feed;
 export const timestamp = "2026-01-15T12:34:56.123Z";
 export async function fixtureSetup() {
 	const c = await bootstrap(),

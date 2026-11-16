@@ -1,7 +1,10 @@
 import { resolve } from "node:path";
 import { Client, TablesDB } from "node-appwrite";
 import { bootstrap } from "./auth-bootstrap";
-import { endpoint } from "./auth-local";
+import { suiteOrigin } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
+
+const { endpoint } = localStacks.auth;
 
 const databaseId = "platform-auth-proof";
 
@@ -47,20 +50,20 @@ const proof = Bun.spawn(
 		"--no-install",
 		"playwright",
 		"test",
-		"--config",
-		"playwright.platform-auth.config.ts",
+		"--project",
+		"platform-auth",
 	],
 	{
 		cwd: `${import.meta.dir}/..`,
 		env: {
 			...process.env,
-			START_APP_ORIGIN: "http://127.0.0.1:3572",
+			START_APP_ORIGIN: suiteOrigin("platform-auth"),
 			START_APPWRITE_ENDPOINT: endpoint,
 			START_APPWRITE_PROJECT: credentials.project,
 			START_APPWRITE_SESSION_KEY: credentials.sessionKey,
 			START_APPWRITE_DATABASE: databaseId,
 			START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: credentials.lifecycleKey,
-			START_OAUTH_REDIS_URL: "redis://127.0.0.1:19562",
+			START_OAUTH_REDIS_URL: `redis://127.0.0.1:${localStacks.auth.authStatePort}`,
 			START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 		},
 		stdout: "pipe",

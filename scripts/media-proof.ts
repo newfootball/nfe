@@ -14,6 +14,8 @@ import {
 import { Query } from "node-appwrite";
 import { isOwnerOnlyBucketAcl } from "../src/lib/media-policy";
 import { storage } from "../src/lib/media-storage.server";
+import { suiteOrigin, suitePort } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
 import {
 	databaseId,
 	fixtureSetup,
@@ -21,8 +23,9 @@ import {
 	removeFixtureRows,
 	selectedB2Configuration,
 } from "./media-fixtures";
-import { endpoint, state } from "./media-local";
 import { finalizeMediaProof } from "./media-proof-finalize";
+
+const { endpoint, state } = localStacks.media;
 
 const report: Record<string, unknown> = {
 	status: "running",
@@ -62,7 +65,10 @@ async function runProof() {
 	let server: ReturnType<typeof Bun.spawn> | undefined;
 	let baseline: CORSRule[] | undefined;
 	const ownRule: CORSRule = {
-		AllowedOrigins: ["http://127.0.0.1:3555", "http://localhost:3555"],
+		AllowedOrigins: [
+			suiteOrigin("media"),
+			`http://localhost:${suitePort("media")}`,
+		],
 		AllowedMethods: ["PUT", "GET", "HEAD"],
 		AllowedHeaders: ["content-type", "range"],
 		ExposeHeaders: ["ETag", "Content-Range", "Accept-Ranges"],
@@ -146,7 +152,7 @@ async function runProof() {
 			...b2,
 			START_MEDIA_PREFIX: fixture.prefix,
 			START_MEDIA_READ_TTL_SECONDS: "3",
-			START_APP_ORIGIN: "http://127.0.0.1:3555",
+			START_APP_ORIGIN: suiteOrigin("media"),
 			START_APPWRITE_ENDPOINT: endpoint,
 			START_APPWRITE_PROJECT: c.project,
 			START_APPWRITE_DATABASE: databaseId,
@@ -156,7 +162,7 @@ async function runProof() {
 			START_APPWRITE_MEDIA_WRITER_KEY: c.mediaWriterKey,
 			START_APPWRITE_MEDIA_READER_KEY: c.mediaReaderKey,
 			START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
-			PORT: "3555",
+			PORT: String(suitePort("media")),
 			NODE_ENV: "production",
 		};
 		const log = `${state}/server.log`;
@@ -184,8 +190,8 @@ async function runProof() {
 				"--no-install",
 				"playwright",
 				"test",
-				"--config",
-				"playwright.media.config.ts",
+				"--project",
+				"media-ui",
 				"--reporter=json",
 			],
 			{ cwd: `${import.meta.dir}/..`, env, stdout: "pipe", stderr: "pipe" },

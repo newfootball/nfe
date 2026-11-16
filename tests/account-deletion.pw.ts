@@ -3,13 +3,16 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { fromCrossJSON, toJSON } from "seroval";
-import { state } from "../scripts/moderation-local";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
+
+const { state } = localStacks.moderation;
 
 // This file is run only by the isolated account proof runner, against its own fixtures.
 if (process.env.NFE_ACCOUNT_DELETION_SYNTHETIC !== "1")
 	throw new Error("Dedicated account deletion proof required");
 const testDirectory = dirname(fileURLToPath(import.meta.url));
-const origin = "http://127.0.0.1:3574";
+const origin = suiteOrigin("account-deletion");
 const fixture = JSON.parse(await readFile(`${state}/fixture.json`, "utf8")) as {
 	actors: { id: string; secret: string; password: string }[];
 };
@@ -154,7 +157,7 @@ test("normal: real account fence and withdrawal", async ({
 	context,
 }) => {
 	const { Client, TablesDB } = await import("node-appwrite");
-	const { endpoint } = await import("../scripts/moderation-local");
+	const { endpoint } = localStacks.moderation;
 	const credentials = JSON.parse(
 		await readFile(`${state}/credentials.json`, "utf8"),
 	) as {
@@ -340,7 +343,7 @@ test("auth-crash: resume after expired lease and interrupt after Auth removal", 
 	request,
 }) => {
 	const { Client, TablesDB } = await import("node-appwrite");
-	const { endpoint } = await import("../scripts/moderation-local");
+	const { endpoint } = localStacks.moderation;
 	const credentials = JSON.parse(
 		await readFile(`${state}/credentials.json`, "utf8"),
 	) as { project: string; proofKey: string };
@@ -397,7 +400,7 @@ test("recovery: finish after Auth removal and retain foreign data", async ({
 	const { Client, TablesDB, Users, Query } = await import("node-appwrite");
 	const { S3Client, ListObjectVersionsCommand, ListMultipartUploadsCommand } =
 		await import("@aws-sdk/client-s3");
-	const { endpoint } = await import("../scripts/moderation-local");
+	const { endpoint } = localStacks.moderation;
 	const credentials = JSON.parse(
 		await readFile(`${state}/credentials.json`, "utf8"),
 	) as { project: string; proofKey: string };
@@ -545,7 +548,7 @@ test("normal: mounted own deletion blocks on ambiguous allocation", async ({
 	const blocked = fixture.actors[3];
 	if (!blocked) throw new Error("Blocked actor missing");
 	const { Client, TablesDB } = await import("node-appwrite");
-	const { endpoint } = await import("../scripts/moderation-local");
+	const { endpoint } = localStacks.moderation;
 	const credentials = JSON.parse(
 		await readFile(`${state}/credentials.json`, "utf8"),
 	) as { project: string; proofKey: string };
@@ -607,7 +610,7 @@ test("normal: foreign shared reference blocks purge and retains exact versions",
 	const { S3Client, ListObjectVersionsCommand } = await import(
 		"@aws-sdk/client-s3"
 	);
-	const { endpoint } = await import("../scripts/moderation-local");
+	const { endpoint } = localStacks.moderation;
 	const credentials = JSON.parse(
 		await readFile(`${state}/credentials.json`, "utf8"),
 	) as { project: string; proofKey: string };

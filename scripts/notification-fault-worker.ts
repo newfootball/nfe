@@ -2,7 +2,9 @@
 import { chmod } from "node:fs/promises";
 import type { Models } from "node-appwrite";
 import { consumeNotifications } from "../src/lib/notification-outbox.server";
-import { state } from "./notification-local";
+import { localStacks } from "./local-stacks";
+
+const { state } = localStacks.notification;
 
 const phase = process.argv[2],
 	nonce = process.argv[3];

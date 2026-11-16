@@ -37,7 +37,6 @@ Decision (2026-11, issue #54): the Appwrite-backed Playwright suites (`auth`,
   loopback port, at least 8 GiB of Docker memory, up to 3 minutes to become
   healthy), so the full set is hours of runner time per night.
 
-They stay manual, through each suite's `scripts/<suite>-local.ts` stack and
-`scripts/<suite>-proof.ts` runner (package scripts exist for `auth`, `profile`,
-`recovery`, `feed` and `media`). Revisit when a credential-free subset is worth a scheduled job;
+They stay manual, through `bun run <stack>:prepare|up|down` and
+`bun run <suite>:proof`: see [e2e.md](e2e.md). Revisit when a credential-free subset is worth a scheduled job;
 `platform-auth` already runs on every pull request as the first one.

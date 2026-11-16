@@ -1,8 +1,11 @@
 import { chmod, mkdir } from "node:fs/promises";
+import { suiteOrigin, suitePort } from "./e2e-suites";
 import { bootstrap } from "./feed-bootstrap";
 import { databaseId } from "./feed-capabilities";
 import { fixtureSetup } from "./feed-fixtures";
-import { endpoint, state } from "./feed-local";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.feed;
 
 const c = await bootstrap();
 if (!(await Bun.file(`${state}/capabilities-ready`).exists())) {
@@ -75,7 +78,7 @@ const proxy = Bun.serve({
 });
 const env = {
 	...process.env,
-	START_APP_ORIGIN: "http://127.0.0.1:3554",
+	START_APP_ORIGIN: suiteOrigin("feed"),
 	START_APPWRITE_ENDPOINT: "http://127.0.0.1:19565/v1",
 	START_APPWRITE_PROJECT: c.project,
 	START_APPWRITE_SESSION_KEY: c.sessionKey,
@@ -85,7 +88,7 @@ const env = {
 	START_APPWRITE_DATABASE: databaseId,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 	START_FEED_TRACE: "1",
-	PORT: "3554",
+	PORT: String(suitePort("feed")),
 	NODE_ENV: "production",
 };
 const log = `${state}/server.log`;
@@ -116,8 +119,8 @@ try {
 			"--no-install",
 			"playwright",
 			"test",
-			"--config",
-			"playwright.feed.config.ts",
+			"--project",
+			"feed",
 			...(process.env.NFE_FEED_PROOF_PHASE === "performance"
 				? ["--grep", "declared synthetic performance"]
 				: []),

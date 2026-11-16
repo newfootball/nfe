@@ -7,12 +7,13 @@ import {
 	type Page,
 	test,
 } from "@playwright/test";
+import { suiteOrigin } from "../scripts/e2e-suites";
 import { mediaMessages } from "../src/lib/media-messages";
 import { mediaNetworkWitness } from "./media-network-witness";
 
 /**
  * Author runner integration (not the public shell smoke configuration):
- * - Include this file in playwright.media.config.ts, workers=1, retries=0,
+ * - Run via the media-ui project in playwright.config.ts, workers=1, retries=0,
  *   baseURL=http://127.0.0.1:3555; keep trace/screenshot/video OFF.
  * - Run media.pw.ts FIRST, then this file, before media-proof.ts cleanup.
  *   That runner supplies isolated Appwrite, real private B2/CORS, existing
@@ -28,7 +29,7 @@ import { mediaNetworkWitness } from "./media-network-witness";
  * media-proof.ts AFTER all suites. Do not log fixture data or signed URLs.
  * No RPC helper uploads/publications are used as mounted-component evidence.
  */
-const origin = "http://127.0.0.1:3555";
+const origin = suiteOrigin("media");
 const state = fileURLToPath(
 	new URL("../scripts/.media-local/", import.meta.url),
 );

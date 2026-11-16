@@ -1,14 +1,17 @@
 import { chmod, mkdir } from "node:fs/promises";
+import { suiteOrigin, suitePort } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
 import { databaseId, fixtures } from "./notification-fixtures";
-import { endpoint, state } from "./notification-local";
 import { notificationProxy } from "./notification-proxy";
+
+const { endpoint, state } = localStacks.notification;
 
 const { c, fixture } = await fixtures();
 
 const proxy = notificationProxy(endpoint, c.notificationKey);
 const env = {
 	...process.env,
-	START_APP_ORIGIN: "http://127.0.0.1:3588",
+	START_APP_ORIGIN: suiteOrigin("notifications"),
 	START_APPWRITE_ENDPOINT: proxy.endpoint,
 	NFE_NOTIFICATION_PROXY_ENDPOINT: proxy.endpoint,
 	NFE_NOTIFICATION_PROXY_CONTROL: proxy.control,
@@ -25,7 +28,7 @@ const env = {
 	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: c.accountKey,
 	START_APPWRITE_DATABASE: databaseId,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
-	PORT: "3588",
+	PORT: String(suitePort("notifications")),
 	NODE_ENV: "production",
 };
 const secrets = [
@@ -72,8 +75,8 @@ try {
 			"--no-install",
 			"playwright",
 			"test",
-			"--config",
-			"playwright.notifications.config.ts",
+			"--project",
+			"notifications",
 		],
 		{ cwd: `${import.meta.dir}/..`, env, stdout: "pipe", stderr: "pipe" },
 	);

@@ -1,8 +1,10 @@
 import { chmod } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
+import { localStacks } from "./local-stacks";
 import { bootstrap } from "./moderation-bootstrap";
-import { endpoint, state } from "./moderation-local";
+
+const { endpoint, state } = localStacks.moderation;
 
 export const databaseId = "moderation-proof";
 export async function fixtures() {

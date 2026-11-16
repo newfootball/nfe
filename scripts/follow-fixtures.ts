@@ -2,7 +2,9 @@ import { chmod } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
 import { bootstrap } from "./follow-bootstrap";
-import { endpoint, state } from "./follow-local";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.follow;
 
 export const databaseId = "follow-proof";
 export async function fixtures() {

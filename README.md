@@ -13,6 +13,7 @@ bun run lint && bun run test && bun run build && bun run typecheck
 ```
 
 `bun run local` starts the synthetic local runtime (Docker required).
+End-to-end suites and their commands: [docs/e2e.md](docs/e2e.md).
 
 ### Google sign-in in the local runtime
 

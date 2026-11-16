@@ -6,7 +6,8 @@ import { type APIResponse, expect, test } from "@playwright/test";
 import type { QueryClient } from "@tanstack/react-query";
 import { Client, Permission, Query, Role, TablesDB } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
-import { endpoint, state } from "../scripts/notification-local";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 import type { NotificationPage } from "../src/lib/notification-contract";
 import { legacyNotification } from "../src/lib/notification-contract";
 import { formatNotificationDate } from "../src/lib/notification-messages";
@@ -20,8 +21,10 @@ import {
 } from "../src/lib/notification-outbox.server";
 import { expectSignedInAs } from "./signed-in";
 
+const { endpoint, state } = localStacks.notification;
+
 const databaseId = "notifications-proof",
-	origin = "http://127.0.0.1:3588";
+	origin = suiteOrigin("notifications");
 if (
 	process.env.NFE_NOTIFICATIONS_SYNTHETIC !== "1" ||
 	process.env.START_APPWRITE_DATABASE !== databaseId ||

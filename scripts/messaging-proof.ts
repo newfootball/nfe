@@ -1,14 +1,17 @@
 import { chmod, mkdir } from "node:fs/promises";
+import { suiteOrigin, suitePort } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
 import { bootstrap } from "./messaging-bootstrap";
 import { databaseId, fixtures } from "./messaging-fixtures";
-import { endpoint, state } from "./messaging-local";
+
+const { endpoint, state } = localStacks.messaging;
 
 const c = await bootstrap(),
 	fixture = await fixtures();
-const origin = "http://127.0.0.1:3590";
+const origin = suiteOrigin("messaging");
 const probe = Bun.serve({
 	hostname: "127.0.0.1",
-	port: 3590,
+	port: suitePort("messaging"),
 	fetch: () => new Response(""),
 });
 probe.stop(true);
@@ -29,7 +32,7 @@ const server = Bun.spawn(["bun", "server.ts"], {
 		START_APPWRITE_FEED_READER_KEY: c.readerKey,
 		START_APPWRITE_DATABASE: databaseId,
 		START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
-		PORT: "3590",
+		PORT: String(suitePort("messaging")),
 		NODE_ENV: "production",
 	},
 	stdout: Bun.file(log),
@@ -71,8 +74,8 @@ try {
 			"--no-install",
 			"playwright",
 			"test",
-			"--config",
-			"playwright.messaging.config.ts",
+			"--project",
+			"messaging",
 		],
 		{
 			cwd: `${import.meta.dir}/..`,

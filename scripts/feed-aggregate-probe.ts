@@ -1,7 +1,9 @@
 import { Client, Query, TablesDB } from "node-appwrite";
 import { bootstrap } from "./feed-bootstrap";
 import { databaseId } from "./feed-capabilities";
-import { endpoint } from "./feed-local";
+import { localStacks } from "./local-stacks";
+
+const { endpoint } = localStacks.feed;
 
 const c = await bootstrap();
 const db = new TablesDB(

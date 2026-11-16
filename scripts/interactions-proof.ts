@@ -1,13 +1,16 @@
 import { chmod, mkdir } from "node:fs/promises";
+import { suiteOrigin, suitePort } from "./e2e-suites";
 import { databaseId, fixtures } from "./interactions-fixtures";
-import { endpoint, state } from "./interactions-local";
 import { proofProxy } from "./interactions-proxy";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.interactions;
 
 const { c, fixture } = await fixtures();
 const proxy = proofProxy(endpoint, c.writerKey);
 const env = {
 	...process.env,
-	START_APP_ORIGIN: "http://127.0.0.1:3571",
+	START_APP_ORIGIN: suiteOrigin("interactions"),
 	START_APPWRITE_ENDPOINT: proxy.endpoint,
 	NFE_INTERACTION_PROXY_CONTROL: proxy.control,
 	NFE_INTERACTION_PROXY_TOKEN: proxy.token,
@@ -18,7 +21,7 @@ const env = {
 	START_APPWRITE_FEED_READER_KEY: c.readerKey,
 	START_APPWRITE_DATABASE: databaseId,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
-	PORT: "3571",
+	PORT: String(suitePort("interactions")),
 	NODE_ENV: "production",
 };
 const secrets = [
@@ -62,8 +65,8 @@ try {
 			"--no-install",
 			"playwright",
 			"test",
-			"--config",
-			"playwright.interactions.config.ts",
+			"--project",
+			"interactions",
 		],
 		{ cwd: `${import.meta.dir}/..`, env, stdout: "pipe", stderr: "pipe" },
 	);

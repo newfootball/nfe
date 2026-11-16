@@ -9,12 +9,15 @@ import {
 	Users,
 } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
-import { endpoint, state } from "../scripts/interactions-local";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 import type {
 	FavoritePage,
 	InteractionChange,
 } from "../src/lib/interactions-contract";
 import { expectSignedInAs } from "./signed-in";
+
+const { endpoint, state } = localStacks.interactions;
 
 const databaseId = "interactions-proof";
 if (process.env.START_APPWRITE_DATABASE !== databaseId)
@@ -31,7 +34,7 @@ function actor(i: number) {
 const a = actor(0),
 	b = actor(1),
 	admin = actor(2),
-	origin = "http://127.0.0.1:3571",
+	origin = suiteOrigin("interactions"),
 	id = "social-public";
 const base = () => new Client().setEndpoint(endpoint).setProject(c.project);
 const db = new TablesDB(base().setKey(c.proofKey));

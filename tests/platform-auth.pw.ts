@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
-import { endpoint, state } from "../scripts/auth-local";
+import { localStacks } from "../scripts/local-stacks";
+
+const { endpoint, state } = localStacks.auth;
 
 const config = JSON.parse(await readFile(`${state}/credentials.json`, "utf8"));
 const users = new Users(

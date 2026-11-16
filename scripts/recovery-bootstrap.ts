@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { chmod } from "node:fs/promises";
-import { endpoint, state } from "./recovery-local";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.recovery;
 export async function bootstrapRecovery() {
 	if (
 		process.env.NFE_AUTH_SYNTHETIC !== "1" ||

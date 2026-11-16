@@ -1,18 +1,53 @@
 import { defineConfig } from "@playwright/test";
+import {
+	type E2eSuite,
+	type E2eSuiteName,
+	e2eSuiteNames,
+	e2eSuites,
+	selectedSuites,
+	suiteOrigin,
+} from "./scripts/e2e-suites";
 
-const port = process.env.START_SMOKE_PORT ?? "3501";
+const command = process.argv.slice(2);
+const selected = selectedSuites(command);
+if (
+	command.includes("test") &&
+	!command.includes("--list") &&
+	selected.length === 0
+)
+	throw new Error(
+		`Select a suite with --project <name> (${e2eSuiteNames.join(", ")}); see docs/e2e.md.`,
+	);
+
+function project(name: E2eSuiteName) {
+	const suite: E2eSuite = e2eSuites[name];
+	const grep = suite.grepEnv ? process.env[suite.grepEnv] : undefined;
+	return {
+		name,
+		testMatch: suite.testMatch,
+		timeout: suite.timeout,
+		workers: suite.parallel ? undefined : 1,
+		retries: 0,
+		dependencies: suite.dependencies,
+		grep: grep ? new RegExp(grep) : undefined,
+		use: {
+			baseURL: suiteOrigin(name),
+			headless: true,
+			channel: process.env.PLAYWRIGHT_CHANNEL,
+			...suite.use,
+		},
+	};
+}
+
 export default defineConfig({
 	testDir: "./tests",
-	testMatch: ["shell.pw.ts", "public-pages.pw.ts"],
-	use: {
-		baseURL: `http://127.0.0.1:${port}`,
-		headless: true,
-		channel: process.env.PLAYWRIGHT_CHANNEL,
-	},
-	webServer: {
-		command: "bun run start",
-		url: `http://127.0.0.1:${port}/fr`,
-		reuseExistingServer: false,
-		env: { NODE_ENV: "production", PORT: port },
-	},
+	projects: e2eSuiteNames.map(project),
+	webServer: selected
+		.filter((name) => (e2eSuites[name] as E2eSuite).webServer)
+		.map((name) => ({
+			command: "bun run start",
+			url: `${suiteOrigin(name)}/fr`,
+			reuseExistingServer: false,
+			env: { NODE_ENV: "production", PORT: String(e2eSuites[name].port) },
+		})),
 });

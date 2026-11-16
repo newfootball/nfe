@@ -1,8 +1,10 @@
 import { chmod } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
+import { localStacks } from "./local-stacks";
 import { bootstrap } from "./notification-bootstrap";
-import { endpoint, state } from "./notification-local";
+
+const { endpoint, state } = localStacks.notification;
 
 export const databaseId = "notifications-proof";
 async function provisionSchema(db: TablesDB) {

@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url";
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { Client, TablesDB } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 import { databaseId } from "../scripts/post-text-fixtures";
-import { endpoint, state } from "../scripts/post-text-local";
 import type {
 	OwnPost,
 	OwnPostsPage,
@@ -13,8 +14,10 @@ import type {
 } from "../src/lib/post-text-contract";
 import { expectSignedInAs } from "./signed-in";
 
+const { endpoint, state } = localStacks["post-text"];
+
 const testRoot = dirname(fileURLToPath(import.meta.url));
-const origin = "http://127.0.0.1:3570";
+const origin = suiteOrigin("post-text");
 const c = JSON.parse(await readFile(`${state}/credentials.json`, "utf8"));
 const fixture = JSON.parse(await readFile(`${state}/fixture.json`, "utf8")) as {
 	actors: { id: string; email: string; secret: string; password: string }[];

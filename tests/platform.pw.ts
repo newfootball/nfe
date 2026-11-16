@@ -1,8 +1,9 @@
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
+import { suiteOrigin } from "../scripts/e2e-suites";
 
-const origin = "http://127.0.0.1:3572";
+const origin = suiteOrigin("platform");
 const legacyScript = resolve("dist/client/sw.js");
 
 test("manifest, locale redirects, theme, responsive layout and hydration", async ({

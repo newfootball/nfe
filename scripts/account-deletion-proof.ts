@@ -13,8 +13,11 @@ import {
 } from "@aws-sdk/client-s3";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
 import { isOwnerOnlyBucketAcl } from "../src/lib/media-policy";
+import { suiteOrigin, suitePort } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
 import { databaseId, fixtures } from "./moderation-fixtures";
-import { endpoint, state } from "./moderation-local";
+
+const { endpoint, state } = localStacks.moderation;
 
 // prepare/up/down are deliberately separate moderation-local commands. Never target a remote Appwrite.
 async function main() {
@@ -446,9 +449,9 @@ async function main() {
 			PATH: process.env.PATH ?? "/usr/bin:/bin",
 			HOME: process.env.HOME ?? "",
 			NODE_ENV: "production",
-			PORT: "3574",
+			PORT: String(suitePort("account-deletion")),
 			NFE_ACCOUNT_DELETION_SYNTHETIC: "1",
-			START_APP_ORIGIN: "http://127.0.0.1:3574",
+			START_APP_ORIGIN: suiteOrigin("account-deletion"),
 			START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 			START_APPWRITE_ENDPOINT: endpoint,
 			START_APPWRITE_PROJECT: c.project,
@@ -501,7 +504,7 @@ async function main() {
 				try {
 					if (
 						(
-							await fetch("http://127.0.0.1:3574/en/about", {
+							await fetch(`${suiteOrigin("account-deletion")}/en/about`, {
 								signal: AbortSignal.timeout(2000),
 							})
 						).ok
@@ -522,8 +525,8 @@ async function main() {
 					"--no-install",
 					"playwright",
 					"test",
-					"--config",
-					"playwright.account-deletion.config.ts",
+					"--project",
+					"account-deletion",
 					"--grep",
 					`${phase}:`,
 				],

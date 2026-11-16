@@ -1,16 +1,19 @@
 import { chmod, mkdir } from "node:fs/promises";
 import { bootstrap } from "./auth-bootstrap";
-import { endpoint, state } from "./auth-local";
+import { suiteOrigin, suitePort } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.auth;
 
 const credentials = await bootstrap();
 const env = {
 	...process.env,
-	START_APP_ORIGIN: "http://127.0.0.1:3511",
+	START_APP_ORIGIN: suiteOrigin("auth"),
 	START_APPWRITE_ENDPOINT: endpoint,
 	START_APPWRITE_PROJECT: credentials.project,
 	START_APPWRITE_SESSION_KEY: credentials.sessionKey,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
-	PORT: "3511",
+	PORT: String(suitePort("auth")),
 	NODE_ENV: "production",
 };
 const log = `${state}/server.log`;
@@ -33,15 +36,7 @@ try {
 		await Bun.sleep(250);
 	}
 	const test = Bun.spawn(
-		[
-			"bun",
-			"x",
-			"--no-install",
-			"playwright",
-			"test",
-			"--config",
-			"playwright.auth.config.ts",
-		],
+		["bun", "x", "--no-install", "playwright", "test", "--project", "auth"],
 		{ cwd: `${import.meta.dir}/..`, env, stdout: "pipe", stderr: "pipe" },
 	);
 	const [out, err, code] = await Promise.all([

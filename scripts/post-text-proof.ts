@@ -1,14 +1,17 @@
 import { chmod, mkdir } from "node:fs/promises";
+import { suiteOrigin, suitePort } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
 import { bootstrap } from "./post-text-bootstrap";
 import { databaseId, fixtures } from "./post-text-fixtures";
-import { endpoint, state } from "./post-text-local";
+
+const { endpoint, state } = localStacks["post-text"];
 
 const c = await bootstrap(),
 	fixture = await fixtures();
-const origin = "http://127.0.0.1:3570";
+const origin = suiteOrigin("post-text");
 const probe = Bun.serve({
 	hostname: "127.0.0.1",
-	port: 3570,
+	port: suitePort("post-text"),
 	fetch: () => new Response(""),
 });
 probe.stop(true);
@@ -28,7 +31,7 @@ const server = Bun.spawn(["bun", "server.ts"], {
 		START_APPWRITE_FEED_READER_KEY: c.readerKey,
 		START_APPWRITE_DATABASE: databaseId,
 		START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
-		PORT: "3570",
+		PORT: String(suitePort("post-text")),
 		NODE_ENV: "production",
 	},
 	stdout: Bun.file(log),
@@ -66,8 +69,8 @@ try {
 			"--no-install",
 			"playwright",
 			"test",
-			"--config",
-			"playwright.post-text.config.ts",
+			"--project",
+			"post-text",
 		],
 		{
 			cwd: `${import.meta.dir}/..`,

@@ -1,11 +1,14 @@
 import { chmod, mkdir } from "node:fs/promises";
+import { suiteOrigin, suitePort } from "./e2e-suites";
 import { databaseId, fixtures } from "./follow-fixtures";
-import { endpoint, state } from "./follow-local";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.follow;
 
 const { c, fixture } = await fixtures();
 const env = {
 	...process.env,
-	START_APP_ORIGIN: "http://127.0.0.1:3570",
+	START_APP_ORIGIN: suiteOrigin("follow"),
 	START_APPWRITE_ENDPOINT: endpoint,
 	START_APPWRITE_PROJECT: c.project,
 	START_APPWRITE_SESSION_KEY: c.sessionKey,
@@ -17,7 +20,7 @@ const env = {
 	START_APPWRITE_MESSAGING_WRITER_KEY: c.messagingWriterKey,
 	START_APPWRITE_DATABASE: databaseId,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
-	PORT: "3570",
+	PORT: String(suitePort("follow")),
 	NODE_ENV: "production",
 };
 const secrets = [
@@ -56,15 +59,7 @@ try {
 	}
 	if (!ready) throw new Error("Follow proof server not ready");
 	const p = Bun.spawn(
-		[
-			"bun",
-			"x",
-			"--no-install",
-			"playwright",
-			"test",
-			"--config",
-			"playwright.follow.config.ts",
-		],
+		["bun", "x", "--no-install", "playwright", "test", "--project", "follow"],
 		{ cwd: `${import.meta.dir}/..`, env, stdout: "pipe", stderr: "pipe" },
 	);
 	const [out, err, exit] = await Promise.all([

@@ -1,8 +1,10 @@
 import { chmod } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Client, TablesDB, Users } from "node-appwrite";
+import { localStacks } from "./local-stacks";
 import { bootstrap } from "./messaging-bootstrap";
-import { endpoint, state } from "./messaging-local";
+
+const { endpoint, state } = localStacks.messaging;
 export const databaseId = "messaging-proof";
 export const timestamp = "1998-07-12T12:34:56.123Z";
 export type FixtureActor = {

@@ -3,8 +3,10 @@ import { chmod } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import { Client, Permission, Role, TablesDB } from "node-appwrite";
+import { localStacks } from "./local-stacks";
 import { bootstrap } from "./public-bootstrap";
-import { endpoint, state } from "./public-local";
+
+const { endpoint, state } = localStacks.public;
 
 const c = await bootstrap();
 const admin = new TablesDB(

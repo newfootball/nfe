@@ -12,14 +12,17 @@ import {
 import { Query } from "node-appwrite";
 import { isOwnerOnlyBucketAcl } from "../src/lib/media-policy";
 import { storage } from "../src/lib/media-storage.server";
+import { suiteOrigin, suitePort } from "./e2e-suites";
 import { proofProxy } from "./interactions-proxy";
+import { localStacks } from "./local-stacks";
 import {
 	databaseId,
 	fixtureSetup,
 	generateMediaFixtures,
 	selectedB2Configuration,
 } from "./post-lifecycle-fixtures";
-import { endpoint, state } from "./post-lifecycle-local";
+
+const { endpoint, state } = localStacks["post-lifecycle"];
 
 // This entry point is run only after the coordinator grants the exclusive backend lease.
 assert.equal(
@@ -33,7 +36,7 @@ const b2 = await selectedB2Configuration();
 const proxy = proofProxy(endpoint, c.interactionWriterKey);
 Object.assign(process.env, b2, { START_MEDIA_PREFIX: fixture.prefix });
 const { s3 } = storage(),
-	origin = "http://127.0.0.1:3556";
+	origin = suiteOrigin("post-lifecycle");
 const sensitive = [
 	proxy.token,
 	...Object.values(c),
@@ -186,7 +189,7 @@ try {
 								: "",
 			START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 			NFE_LIFECYCLE_PHASE: phase,
-			PORT: "3556",
+			PORT: String(suitePort("post-lifecycle")),
 			NODE_ENV: "production",
 		};
 		server = Bun.spawn(["bun", "server.ts"], {
@@ -233,8 +236,8 @@ try {
 				"--no-install",
 				"playwright",
 				"test",
-				"--config",
-				"playwright.post-lifecycle.config.ts",
+				"--project",
+				"post-lifecycle",
 				"--grep",
 				`^.*${phase}:`,
 			],

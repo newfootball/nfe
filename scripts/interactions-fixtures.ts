@@ -2,7 +2,9 @@ import { chmod } from "node:fs/promises";
 import { resolve } from "node:path";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
 import { bootstrap } from "./interactions-bootstrap";
-import { endpoint, state } from "./interactions-local";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.interactions;
 
 export const databaseId = "interactions-proof";
 export async function fixtures() {

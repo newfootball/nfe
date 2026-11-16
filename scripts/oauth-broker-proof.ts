@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { Account, Client, Users } from "node-appwrite";
 import { mappedSession } from "../src/lib/oauth-broker-policy";
 import { confirmBrokerSession } from "../src/lib/oauth-confirm";
-import { endpoint, state } from "./recovery-local";
+import { suiteOrigin } from "./e2e-suites";
+import { localStacks } from "./local-stacks";
+
+const { endpoint, state } = localStacks.recovery;
 
 if (
 	process.env.NFE_AUTH_SYNTHETIC !== "1" ||
@@ -59,7 +62,7 @@ try {
 	await assert.rejects(denied);
 	assert.equal(issueCalls, 0);
 	const native = await fetch(
-		`${endpoint}/account/sessions/oauth2/google?success=http://127.0.0.1:3522/fr&failure=http://127.0.0.1:3522/fr`,
+		`${endpoint}/account/sessions/oauth2/google?success=${suiteOrigin("recovery")}/fr&failure=${suiteOrigin("recovery")}/fr`,
 		{
 			headers: { "X-Appwrite-Project": c.project, Accept: "application/json" },
 			redirect: "manual",

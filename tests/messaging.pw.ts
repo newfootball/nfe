@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url";
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { Client, type Models, Query, TablesDB } from "node-appwrite";
 import { fromCrossJSON, toJSON } from "seroval";
+import { suiteOrigin } from "../scripts/e2e-suites";
+import { localStacks } from "../scripts/local-stacks";
 import { databaseId, type Fixture } from "../scripts/messaging-fixtures";
-import { endpoint, state } from "../scripts/messaging-local";
 import type {
 	ConversationPage,
 	MessagePage,
@@ -13,8 +14,10 @@ import type {
 	PrivateMessage,
 } from "../src/lib/messaging-contract";
 
+const { endpoint, state } = localStacks.messaging;
+
 const testRoot = dirname(fileURLToPath(import.meta.url));
-const origin = "http://127.0.0.1:3590";
+const origin = suiteOrigin("messaging");
 const c = JSON.parse(await readFile(`${state}/credentials.json`, "utf8"));
 const fixture = JSON.parse(
 	await readFile(`${state}/fixture.json`, "utf8"),
