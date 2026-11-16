@@ -28,6 +28,7 @@ export const requiredRuntimeEnv = [
 	"B2_REGION",
 	"B2_ENDPOINT",
 	"START_MEDIA_PREFIX",
+	"START_OAUTH_REDIS_URL",
 ] as const;
 
 /** Required only when `START_GOOGLE_ENABLED=true`. */
@@ -36,7 +37,6 @@ export const googleRuntimeEnv = [
 	"START_GOOGLE_CLIENT_SECRET",
 	"START_OAUTH_BROKER_KEY",
 	"START_OAUTH_PROVISIONER_KEY",
-	"START_OAUTH_REDIS_URL",
 ] as const;
 
 /** Optional tuning read by the server or the Start modules. */
@@ -242,6 +242,6 @@ export function describeProblems(problems: RuntimeEnvProblems) {
 		lines.push(
 			`  forbidden in production (unset them): ${problems.forbidden.join(", ")}`,
 		);
-	lines.push("See docs/migration/start-production.md for the variable table.");
+	lines.push("See docs/production.md for the variable table.");
 	return lines.join("\n");
 }

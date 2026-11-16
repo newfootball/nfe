@@ -42,8 +42,9 @@ START_GOOGLE_CLIENT_SECRET=...
 3. `bun run build`, `bun run local release`, then `bun run local start <digest>`.
 
 At launch only, the runtime injects the client plus `START_GOOGLE_ENABLED`,
-`START_OAUTH_BROKER_KEY`, `START_OAUTH_PROVISIONER_KEY` and `START_OAUTH_REDIS_URL`
-into the app process. The persisted `.local-runtime/runtime.json` never holds them
+`START_OAUTH_BROKER_KEY` and `START_OAUTH_PROVISIONER_KEY` into the app process.
+`START_OAUTH_REDIS_URL` is always injected: password sign-in is rate-limited in
+Redis and fails closed without it. The persisted `.local-runtime/runtime.json` never holds them
 and is still rejected if it does. Without both keys in `.env.local`, Google stays
 hidden.
 

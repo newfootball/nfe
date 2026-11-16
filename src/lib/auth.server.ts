@@ -14,6 +14,7 @@ import {
 	mutation,
 } from "./auth-context.server";
 import type { AuthInput } from "./auth-input";
+import { signInLimit } from "./oauth-state.server";
 
 export type { AuthError, AuthResult, Viewer } from "./auth-context.server";
 export function readSession() {
@@ -35,6 +36,7 @@ export function authenticate(
 		const config = mutation();
 		if (!input.valid) throw new AuthFailure("credentials");
 		const data = input.data;
+		await signInLimit(data.email);
 		// Public signup respects Appwrite account policies. Key scope is sessions.write only.
 		if (signup) {
 			try {

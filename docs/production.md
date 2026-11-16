@@ -79,12 +79,12 @@ Example values are placeholders.
 | `B2_REGION` | server | yes | `eu-central-003` | `media-storage.server.ts` |
 | `B2_ENDPOINT` | server | yes | `https://s3.eu-central-003.backblazeb2.com` | `media-storage.server.ts`; must match `B2_REGION` |
 | `START_MEDIA_PREFIX` | server | yes | `media/` | `media-storage.server.ts` (object key prefix, must end with `/`) |
+| `START_OAUTH_REDIS_URL` | server | yes | `rediss://redis:6379` | `oauth-state.server.ts` (shared rate limits for password sign-in, sign-up, recovery and Google; `rediss:` only, sign-in fails closed without it) |
 | `START_GOOGLE_ENABLED` | server | no (`false`) | `true` | `oauth.server.ts` |
 | `START_GOOGLE_CLIENT_ID` | server | if Google enabled | `<client id>.apps.googleusercontent.com` | `oauth.server.ts` |
 | `START_GOOGLE_CLIENT_SECRET` | server | if Google enabled | `<client secret>` | `oauth.server.ts` |
 | `START_OAUTH_BROKER_KEY` | server | if Google enabled | `<api key: users.read, sessions.write>` | `oauth.server.ts` |
 | `START_OAUTH_PROVISIONER_KEY` | server | if Google enabled | `<api key: users.write, rows.read, rows.write>` | `oauth-identity.server.ts` |
-| `START_OAUTH_REDIS_URL` | server | if Google enabled | `redis://redis:6379` | `oauth-state.server.ts` |
 | `START_RECOVERY_INVALIDATION_CONFIRMED` | server | no | `2.6.2` | `recovery.server.ts` (must equal the deployed Appwrite version to enable recovery invalidation) |
 | `START_TRUST_PROXY` | server | no (`true`) | `true` | `server/production.ts` |
 | `PORT` | server | no (`3000`) | `3000` | `server/production.ts` |
