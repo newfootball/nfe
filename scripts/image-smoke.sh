@@ -42,6 +42,7 @@ fail() {
 	echo "B2_REGION=eu-central-003"
 	echo "B2_ENDPOINT=https://s3.eu-central-003.backblazeb2.com"
 	echo "START_MEDIA_PREFIX=media/"
+	echo "START_OAUTH_REDIS_URL=rediss://redis.invalid:6379"
 } >"$envfile"
 
 echo "1. boot without configuration must fail listing names only"
@@ -51,6 +52,7 @@ status=$?
 set -e
 [ "$status" -ne 0 ] || fail "container started without configuration"
 echo "$output" | grep -q "missing: START_APP_ORIGIN" || fail "missing variable names not reported: $output"
+echo "$output" | grep -q "START_OAUTH_REDIS_URL" || fail "missing Redis URL not reported: $output"
 
 echo "2. start container"
 docker run -d --name "$name" --env-file "$envfile" -p "127.0.0.1:${port}:3000" "$image" >/dev/null

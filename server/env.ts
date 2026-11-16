@@ -231,6 +231,6 @@ export function describeProblems(problems: RuntimeEnvProblems) {
 		lines.push(
 			`  forbidden in production (unset them): ${problems.forbidden.join(", ")}`,
 		);
-	lines.push("See docs/migration/start-production.md for the variable table.");
+	lines.push("See docs/production.md for the variable table.");
 	return lines.join("\n");
 }
