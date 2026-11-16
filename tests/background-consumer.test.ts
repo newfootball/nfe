@@ -157,3 +157,33 @@ test("stop waits for the in-flight run within its deadline", async () => {
 	hung = performance.now() - started < 200;
 	expect(hung).toBe(true);
 });
+
+test("media purges run after notifications and report their own failure", async () => {
+	const order: string[] = [];
+	const ok = await runBackgroundConsumers({
+		deletions: async () => [],
+		notifications: async () => {
+			order.push("notifications");
+			return { examined: 0, delivered: 0, failed: 0 };
+		},
+		media: async () => {
+			order.push("media");
+			return { examined: 3, purged: 2, failed: 1 };
+		},
+	});
+	expect(order).toEqual(["notifications", "media"]);
+	expect(ok.media).toEqual({ examined: 3, purged: 2, failed: 1 });
+	const failed = await runBackgroundConsumers({
+		deletions: async () => [],
+		notifications: async () => ({ examined: 0, delivered: 0, failed: 0 }),
+		media: async () => {
+			throw new TypeError("storage");
+		},
+	});
+	expect(failed.media).toEqual({
+		examined: 0,
+		purged: 0,
+		failed: 0,
+		error: "TypeError",
+	});
+});

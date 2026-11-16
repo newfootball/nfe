@@ -9,6 +9,7 @@ import {
 	TablesDB,
 	Users,
 } from "node-appwrite";
+import { stripMp4Metadata } from "../src/lib/media-metadata";
 import { bootstrap } from "./media-bootstrap";
 import { endpoint, state } from "./media-local";
 
@@ -197,6 +198,19 @@ export async function generateMediaFixtures() {
 		);
 		assert.equal(await p.exited, 0, "Fixture generation failed");
 		assert(Bun.file(path).size < 20 * 1024 ** 2);
+		await chmod(path, 0o600);
+	}
+	// Uploads refuse container metadata (ffmpeg always writes an encoder tag).
+	const generated = new File(
+		[await Bun.file(path).arrayBuffer()],
+		"video.mp4",
+		{
+			type: "video/mp4",
+		},
+	);
+	const stripped = await stripMp4Metadata(generated);
+	if (stripped !== generated) {
+		await Bun.write(path, stripped);
 		await chmod(path, 0o600);
 	}
 	if (!(await Bun.file(`${state}/thumbnail.webp`).exists())) {

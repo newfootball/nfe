@@ -36,6 +36,7 @@ import {
 	row,
 	transaction,
 } from "./media-db.server";
+import { MediaRetryError } from "./media-policy";
 import { storage } from "./media-storage.server";
 import {
 	allocate,
@@ -61,6 +62,7 @@ async function boundary<T>(
 				ok: false,
 				error: e.reason === "credentials" ? "unauthorized" : e.reason,
 			};
+		if (e instanceof MediaRetryError) return { ok: false, error: e.reason };
 		if (e instanceof AppwriteException && e.code === 409)
 			return { ok: false, error: "conflict" };
 		reportUnexpected("media", e);

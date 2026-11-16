@@ -7,6 +7,7 @@ import {
 	AbortMultipartUploadCommand,
 	CompleteMultipartUploadCommand,
 	CreateMultipartUploadCommand,
+	DeleteObjectCommand,
 	HeadObjectCommand,
 	ListMultipartUploadsCommand,
 	ListObjectVersionsCommand,
@@ -14,12 +15,18 @@ import {
 	UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { AppwriteException, type Models, Query } from "node-appwrite";
+import {
+	AppwriteException,
+	type Models,
+	Query,
+	type TablesDB,
+} from "node-appwrite";
 import { AuthFailure } from "./auth-context.server";
 import {
 	type AllocateAsset,
 	AllocateAssetSchema,
 	type AssetRequest,
+	mediaPath,
 	type PartRequest,
 } from "./media-contract";
 import {
@@ -38,7 +45,13 @@ import {
 	transaction,
 	uploadDTO,
 } from "./media-db.server";
-import { expectedPartBytes, inspectParts } from "./media-policy";
+import {
+	expectedPartBytes,
+	inspectParts,
+	MediaRetryError,
+	ValidationSlots,
+	withinDailyQuota,
+} from "./media-policy";
 import {
 	MediaContentError,
 	storage,
@@ -146,7 +159,33 @@ export async function allocate(input: AllocateAsset) {
 			],
 			total: false,
 		});
-		if (active.rows.length >= 20) throw new AuthFailure("forbidden");
+		if (active.rows.length >= 20) throw new MediaRetryError("limit");
+		// Rolling 24h window over every allocation, cancelled and rejected included.
+		const recent = await db.listRows({
+			databaseId: databaseId(),
+			tableId: assetTable,
+			queries: [
+				Query.equal("ownerId", ownerId),
+				Query.greaterThan(
+					"createdAt",
+					new Date(Date.now() - 86_400_000).toISOString(),
+				),
+				Query.select(["$id", "byteSize"]),
+				Query.limit(config.START_MEDIA_DAILY_UPLOADS),
+			],
+			total: false,
+		});
+		if (
+			!withinDailyQuota(
+				recent.rows.map((r) => ({ byteSize: r.byteSize })),
+				v.byteSize,
+				{
+					uploads: config.START_MEDIA_DAILY_UPLOADS,
+					bytes: config.START_MEDIA_DAILY_BYTES,
+				},
+			)
+		)
+			throw new MediaRetryError("limit");
 		const now = new Date().toISOString();
 		try {
 			a = await transaction(async (_db, tx) => {
@@ -221,10 +260,24 @@ export async function signPart(input: PartRequest) {
 		s3.destroy();
 	}
 }
+const validationSlots = new ValidationSlots();
 export async function finalize(input: AssetRequest) {
 	const { ownerId } = await mediaSelf();
-	let a = await ownAsset(input.assetId, ownerId);
+	const a = await ownAsset(input.assetId, ownerId);
 	if (["READY", "ATTACHED"].includes(a.state)) return uploadDTO(a);
+	const release = validationSlots.acquire(
+		ownerId,
+		storageConfig().START_MEDIA_VALIDATION_CONCURRENCY,
+	);
+	if (!release) throw new MediaRetryError("busy");
+	try {
+		return await finalizeClaimed(a, ownerId);
+	} finally {
+		release();
+	}
+}
+async function finalizeClaimed(asset: Models.DefaultRow, ownerId: string) {
+	let a = asset;
 	const claimed = await claim(a.$id, ownerId, "FINALIZING", [
 		"UPLOADING",
 		"FINALIZING",
@@ -303,16 +356,18 @@ export async function finalize(input: AssetRequest) {
 			}),
 		);
 	} catch (e) {
-		// Persist exact version even on rejected content. A transient failure is replayable.
+		// A transient failure is replayable; rejected content is purged from storage.
+		const rejected =
+			(e instanceof AuthFailure && e.reason === "invalid") ||
+			e instanceof MediaContentError;
+		let released: Models.DefaultRow | undefined;
 		try {
-			await fencedPatch(a.$id, ownerId, "FINALIZING", token, {
+			released = await fencedPatch(a.$id, ownerId, "FINALIZING", token, {
 				leaseUntil: null,
-				...((e instanceof AuthFailure && e.reason === "invalid") ||
-				e instanceof MediaContentError
-					? { state: "REJECTED" }
-					: {}),
+				...(rejected ? { state: "REJECTED" } : {}),
 			});
 		} catch {} // A superseding claim/recovery owns the row; stale workers cannot clear its lease.
+		if (released?.state === "REJECTED") await purgeQuietly(released.$id);
 		throw e;
 	} finally {
 		s3.destroy();
@@ -337,21 +392,116 @@ export async function cancel(input: AssetRequest) {
 		);
 		return current;
 	});
-	if (a.uploadId && !a.versionId) {
-		const { s3 } = storage();
-		try {
-			await s3.send(
-				new AbortMultipartUploadCommand({
-					...objectRef(a),
-					UploadId: a.uploadId,
-				}),
-			);
-		} catch (e) {
-			if ((e as { name: string }).name !== "NoSuchUpload") throw e;
-		} finally {
-			s3.destroy();
+	// Storage is freed now; the background consumer retries a failed purge.
+	await purgeQuietly(a.$id);
+	return { cancelled: true as const };
+}
+
+const discarded = ["CANCELLED", "REJECTED"];
+async function referenced(db: TablesDB, a: Models.DefaultRow) {
+	const media = await db.listRows({
+		databaseId: databaseId(),
+		tableId: "media",
+		queries: [
+			Query.equal("bucket", String(a.bucket)),
+			Query.equal("objectKey", String(a.objectKey)),
+			Query.limit(1),
+		],
+		total: false,
+	});
+	const profiles = await db.listRows({
+		databaseId: databaseId(),
+		tableId: "profiles",
+		queries: [Query.equal("image", mediaPath(a.$id)), Query.limit(1)],
+		total: false,
+	});
+	return media.rows.length > 0 || profiles.rows.length > 0;
+}
+async function purgeKey(ref: { Bucket: string; Key: string }) {
+	const { s3 } = storage();
+	try {
+		const uploads = await s3.send(
+			new ListMultipartUploadsCommand({
+				Bucket: ref.Bucket,
+				Prefix: ref.Key,
+				MaxUploads: 100,
+			}),
+		);
+		const versions = await s3.send(
+			new ListObjectVersionsCommand({
+				Bucket: ref.Bucket,
+				Prefix: ref.Key,
+				MaxKeys: 100,
+			}),
+		);
+		if (uploads.IsTruncated || versions.IsTruncated)
+			throw new AuthFailure("invalid");
+		for (const u of uploads.Uploads ?? [])
+			if (u.Key === ref.Key && u.UploadId)
+				try {
+					await s3.send(
+						new AbortMultipartUploadCommand({ ...ref, UploadId: u.UploadId }),
+					);
+				} catch (e) {
+					if ((e as { name?: string }).name !== "NoSuchUpload") throw e;
+				}
+		for (const v of [
+			...(versions.Versions ?? []),
+			...(versions.DeleteMarkers ?? []),
+		])
+			if (v.Key === ref.Key && v.VersionId)
+				await s3.send(
+					new DeleteObjectCommand({ ...ref, VersionId: v.VersionId }),
+				);
+	} finally {
+		s3.destroy();
+	}
+}
+// Deletes every version, delete marker and pending multipart upload of a discarded asset key.
+export async function purgeDiscarded(id: string) {
+	const db = mediaDB(true),
+		a = await row(db, assetTable, id);
+	if (!discarded.includes(a.state)) throw new AuthFailure("forbidden");
+	const ref = objectRef(a);
+	if (await referenced(db, a)) throw new AuthFailure("forbidden");
+	await purgeKey(ref);
+	await transaction(async (db, tx) => {
+		const current = await row(db, assetTable, id, tx);
+		if (!discarded.includes(current.state)) throw new AuthFailure("forbidden");
+		await patch(db, id, { uploadId: null, versionId: null }, tx);
+	});
+}
+async function purgeQuietly(id: string) {
+	try {
+		await purgeDiscarded(id);
+		return true;
+	} catch {
+		return false;
+	}
+}
+export async function consumeMediaPurges(limit: number) {
+	const db = mediaDB(true);
+	const pending = await db.listRows({
+		databaseId: databaseId(),
+		tableId: assetTable,
+		queries: [
+			Query.equal("state", discarded),
+			Query.or([Query.isNotNull("versionId"), Query.isNotNull("uploadId")]),
+			Query.lessThan("updatedAt", new Date(Date.now() - 60_000).toISOString()),
+			Query.orderAsc("updatedAt"),
+			Query.limit(limit),
+		],
+		total: false,
+	});
+	let purged = 0,
+		failed = 0;
+	for (const a of pending.rows) {
+		if (await purgeQuietly(a.$id)) purged++;
+		else {
+			failed++;
+			// Rotate a failing row behind the rest of the queue.
+			await patch(db, a.$id, {}).catch(() => {});
 		}
 	}
-	// Completed versions are retained for explicit replayable orphan recovery.
-	return { cancelled: true as const };
+	return { examined: pending.rows.length, purged, failed };
 }

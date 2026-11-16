@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { Query, type TablesDB, TablesDBIndexType } from "node-appwrite";
+import { provisionMediaQuotaV1 } from "./media-quota-v1.mts";
 import {
 	mediaV3Digest,
 	mediaV3Tables,
@@ -96,5 +97,6 @@ export async function provisionMediaV3(db: TablesDB, databaseId: string) {
 			data: { digest: mediaV3Digest, appliedAt: new Date().toISOString() },
 			permissions: [],
 		});
+	await provisionMediaQuotaV1(db, databaseId);
 	return { version: mediaV3Version, digest: mediaV3Digest };
 }

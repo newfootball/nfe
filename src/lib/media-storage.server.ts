@@ -4,6 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { z } from "zod";
+import {
+	MediaMetadataError,
+	mp4MetadataBoxes,
+	webpMetadataChunks,
+} from "./media-metadata";
 import { inspectContent } from "./media-policy";
 
 const ConfigSchema = z.object({
@@ -45,6 +50,24 @@ const ConfigSchema = z.object({
 		.min(1000)
 		.max(120000)
 		.default(60000),
+	START_MEDIA_DAILY_UPLOADS: z.coerce
+		.number()
+		.int()
+		.min(1)
+		.max(1000)
+		.default(40),
+	START_MEDIA_DAILY_BYTES: z.coerce
+		.number()
+		.int()
+		.min(1)
+		.max(50 * 1024 ** 3)
+		.default(2 * 1024 ** 3),
+	START_MEDIA_VALIDATION_CONCURRENCY: z.coerce
+		.number()
+		.int()
+		.min(1)
+		.max(16)
+		.default(2),
 });
 export function storageConfig() {
 	const c = ConfigSchema.parse(process.env);
@@ -93,11 +116,32 @@ async function run(args: string[], timeout: number) {
 		throw new MediaContentError("Content processing failed");
 	return output;
 }
-let active = 0;
+async function assertNoMetadata(path: string, asset: StoredAsset) {
+	try {
+		if (asset.kind !== "video") {
+			if (webpMetadataChunks(await Bun.file(path).bytes()).length)
+				throw new MediaContentError("Metadata present");
+			return;
+		}
+		const handle = await open(path, "r");
+		try {
+			const boxes = await mp4MetadataBoxes(async (offset, length) => {
+				const buffer = new Uint8Array(length);
+				const { bytesRead } = await handle.read(buffer, 0, length, offset);
+				return buffer.subarray(0, bytesRead);
+			}, asset.byteSize);
+			if (boxes.length) throw new MediaContentError("Metadata present");
+		} finally {
+			await handle.close();
+		}
+	} catch (e) {
+		if (e instanceof MediaMetadataError)
+			throw new MediaContentError("Unsupported content");
+		throw e;
+	}
+}
 export async function validateVersion(asset: StoredAsset) {
-	if (active >= 2) throw new Error("Processing busy");
 	const { s3, config } = storage();
-	active++;
 	let dir: string | undefined;
 	try {
 		if (
@@ -147,6 +191,8 @@ export async function validateVersion(asset: StoredAsset) {
 		}
 		if (size !== asset.byteSize || hash.digest("hex") !== asset.sha256)
 			throw new MediaContentError("Object hash mismatch");
+		// Location/EXIF data is never published: clients strip it, the server refuses it.
+		await assertNoMetadata(path, asset);
 		const probe = await run(
 			[
 				"ffprobe",
@@ -207,7 +253,6 @@ export async function validateVersion(asset: StoredAsset) {
 		return metadata;
 	} finally {
 		if (dir) await rm(dir, { recursive: true, force: true });
-		active--;
 		s3.destroy();
 	}
 }
