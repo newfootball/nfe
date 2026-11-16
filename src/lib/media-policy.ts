@@ -140,3 +140,42 @@ export function inspectContent(
 		throw new Error("Unsupported image");
 	return { width: v.width, height: v.height, codec: "webp" };
 }
+
+export class MediaRetryError extends Error {
+	constructor(readonly reason: "busy" | "limit") {
+		super(`Media ${reason}`);
+	}
+}
+
+// One validation per owner, bounded process-wide, so one account cannot starve others.
+export class ValidationSlots {
+	private owners = new Set<string>();
+	acquire(ownerId: string, limit: number) {
+		if (this.owners.has(ownerId) || this.owners.size >= limit) return null;
+		this.owners.add(ownerId);
+		let held = true;
+		return () => {
+			if (held) this.owners.delete(ownerId);
+			held = false;
+		};
+	}
+	get active() {
+		return this.owners.size;
+	}
+}
+
+export function withinDailyQuota(
+	recent: { byteSize?: unknown }[],
+	nextBytes: number,
+	limits: { uploads: number; bytes: number },
+) {
+	if (recent.length + 1 > limits.uploads) return false;
+	let bytes = nextBytes;
+	for (const row of recent) {
+		const size = row.byteSize;
+		if (typeof size !== "number" || !Number.isSafeInteger(size) || size < 0)
+			return false;
+		bytes += size;
+	}
+	return bytes <= limits.bytes;
+}

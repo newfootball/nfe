@@ -7,6 +7,7 @@ import {
 	type PartRequest,
 	type UploadAsset,
 } from "./media-contract";
+import { stripMp4Metadata } from "./media-metadata";
 
 export type TransferApi = {
 	allocateAsset: (input: {
@@ -103,6 +104,7 @@ export function putPart(
 export class MediaTransfer {
 	private asset: UploadAsset | undefined;
 	private sha256: string | undefined;
+	private source: Blob | undefined;
 	private requestId = crypto.randomUUID();
 	private controller: AbortController | undefined;
 	private running: Promise<string | undefined> | undefined;
@@ -157,7 +159,8 @@ export class MediaTransfer {
 		)
 			throw new MediaUploadError("invalid");
 		this.emit("hashing");
-		this.sha256 ??= await fingerprint(this.file);
+		this.source ??= await this.prepare();
+		this.sha256 ??= await fingerprint(this.source);
 		signal.throwIfAborted();
 		this.asset = unwrapMedia(
 			this.asset
@@ -186,6 +189,15 @@ export class MediaTransfer {
 			throw new MediaUploadError("conflict");
 		return asset;
 	}
+	// Location and other user metadata never leave the device; images are canvas re-encoded.
+	private async prepare(): Promise<Blob> {
+		if (this.kind !== "video") return this.file;
+		try {
+			return await stripMp4Metadata(this.file);
+		} catch {
+			throw new MediaUploadError("invalid");
+		}
+	}
 	private async uploadParts(asset: UploadAsset, signal: AbortSignal) {
 		let completed = uploadedBytes(asset);
 		for (
@@ -194,7 +206,10 @@ export class MediaTransfer {
 			offset += MEDIA_PART_BYTES, partNumber++
 		) {
 			signal.throwIfAborted();
-			const slice = this.file.slice(offset, offset + MEDIA_PART_BYTES);
+			const slice = (this.source ?? this.file).slice(
+				offset,
+				offset + MEDIA_PART_BYTES,
+			);
 			if (
 				asset.parts.some(
 					(part) => part.number === partNumber && part.bytes === slice.size,

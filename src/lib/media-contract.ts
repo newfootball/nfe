@@ -76,7 +76,9 @@ export type MediaResult<T> =
 				| "invalid"
 				| "origin"
 				| "unavailable"
-				| "conflict";
+				| "conflict"
+				| "busy"
+				| "limit";
 	  };
 export type MediaRead = { url: string; expiresAt: number; mimetype: string };
 // Public descriptors contain no storage location and never expire.

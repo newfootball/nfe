@@ -5,9 +5,12 @@ type NotificationBatch = {
 	failed: number;
 };
 
+type MediaPurgeBatch = { examined: number; purged: number; failed: number };
+
 export type BackgroundConsumers = {
 	deletions: () => Promise<DeletionStep[]>;
 	notifications: () => Promise<NotificationBatch>;
+	media?: () => Promise<MediaPurgeBatch>;
 	budgetMs?: number;
 	now?: () => number;
 };
@@ -18,6 +21,7 @@ const errorName = (error: unknown) =>
 export async function runBackgroundConsumers({
 	deletions,
 	notifications,
+	media,
 	budgetMs = 8000,
 	now = Date.now,
 }: BackgroundConsumers) {
@@ -51,7 +55,23 @@ export async function runBackgroundConsumers({
 	} catch (error) {
 		notification.error = errorName(error);
 	}
-	return { deletions: deletion, notifications: notification };
+	if (!media) return { deletions: deletion, notifications: notification };
+	let purge: MediaPurgeBatch & { error?: string } = {
+		examined: 0,
+		purged: 0,
+		failed: 0,
+	};
+	try {
+		const batch = await media();
+		purge = {
+			examined: batch.examined,
+			purged: batch.purged,
+			failed: batch.failed,
+		};
+	} catch (error) {
+		purge.error = errorName(error);
+	}
+	return { deletions: deletion, notifications: notification, media: purge };
 }
 
 export function internalConsumerAuthorized(

@@ -1,0 +1,148 @@
+export type ReadRange = (offset: number, length: number) => Promise<Uint8Array>;
+export type MetadataBox = { offset: number; type: string };
+
+const METADATA_BOXES = new Set(["udta", "meta", "uuid"]);
+const CONTAINER_BOXES = new Set(["moov", "trak", "mdia", "minf"]);
+const MAX_MOOV_BYTES = 64 * 1024 ** 2;
+const MAX_BOXES = 4096;
+const FREE = new Uint8Array([0x66, 0x72, 0x65, 0x65]);
+
+export class MediaMetadataError extends Error {}
+const fail = (): never => {
+	throw new MediaMetadataError("Invalid container");
+};
+const fourcc = (b: Uint8Array, at: number) =>
+	String.fromCharCode(
+		b[at] ?? 0,
+		b[at + 1] ?? 0,
+		b[at + 2] ?? 0,
+		b[at + 3] ?? 0,
+	);
+
+function boxHeader(b: Uint8Array, at: number, end: number, topLevel: boolean) {
+	if (end - at < 8) fail();
+	const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+	const small = view.getUint32(at);
+	let size = small,
+		header = 8;
+	if (small === 1) {
+		if (end - at < 16) fail();
+		size = Number(view.getBigUint64(at + 8));
+		header = 16;
+	} else if (small === 0) {
+		if (!topLevel) fail();
+		size = Number.POSITIVE_INFINITY;
+	}
+	return { type: fourcc(b, at + 4), size, header };
+}
+
+function walk(
+	b: Uint8Array,
+	base: number,
+	found: MetadataBox[],
+	depth: number,
+) {
+	let at = 0,
+		count = 0;
+	while (at < b.byteLength) {
+		if (++count > MAX_BOXES || depth > 8) fail();
+		const box = boxHeader(b, at, b.byteLength, false);
+		if (
+			!Number.isSafeInteger(box.size) ||
+			box.size < box.header ||
+			at + box.size > b.byteLength
+		)
+			fail();
+		if (METADATA_BOXES.has(box.type))
+			found.push({ offset: base + at, type: box.type });
+		else if (CONTAINER_BOXES.has(box.type))
+			walk(
+				b.subarray(at + box.header, at + box.size),
+				base + at + box.header,
+				found,
+				depth + 1,
+			);
+		at += box.size;
+	}
+}
+
+function topLength(
+	box: { size: number; header: number },
+	at: number,
+	size: number,
+) {
+	const length = box.size === Number.POSITIVE_INFINITY ? size - at : box.size;
+	if (
+		!Number.isSafeInteger(length) ||
+		length < box.header ||
+		at + length > size
+	)
+		fail();
+	return length;
+}
+// Locates every metadata box (user data, iTunes/QuickTime meta, XMP uuid) at the top level
+// and inside the movie/track hierarchy, reading only box headers and the bounded moov box.
+export async function mp4MetadataBoxes(read: ReadRange, size: number) {
+	const found: MetadataBox[] = [];
+	let at = 0,
+		count = 0,
+		moov = false;
+	while (at < size) {
+		if (++count > MAX_BOXES) fail();
+		const head = await read(at, Math.min(16, size - at));
+		const box = boxHeader(head, 0, head.byteLength, true);
+		const length = topLength(box, at, size);
+		if (METADATA_BOXES.has(box.type))
+			found.push({ offset: at, type: box.type });
+		else if (box.type === "moov") {
+			if (moov || length > MAX_MOOV_BYTES) fail();
+			moov = true;
+			const body = await read(at + box.header, length - box.header);
+			if (body.byteLength !== length - box.header) fail();
+			walk(body, at + box.header, found, 0);
+		}
+		at += length;
+	}
+	if (!moov) fail();
+	return found;
+}
+
+export function webpMetadataChunks(b: Uint8Array) {
+	if (b.byteLength < 12 || fourcc(b, 0) !== "RIFF" || fourcc(b, 8) !== "WEBP")
+		fail();
+	const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+	const end = Math.min(b.byteLength, 8 + view.getUint32(4, true));
+	const found: MetadataBox[] = [];
+	let at = 12;
+	while (at < end) {
+		if (end - at < 8) fail();
+		const type = fourcc(b, at),
+			length = view.getUint32(at + 4, true);
+		if (at + 8 + length > end) fail();
+		if (type === "EXIF" || type === "XMP ") found.push({ offset: at, type });
+		at += 8 + length + (length % 2);
+	}
+	return found;
+}
+
+const blobReader =
+	(file: Blob): ReadRange =>
+	async (offset, length) =>
+		new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
+
+// Renames metadata boxes to `free` in place: offsets, sizes and media samples are unchanged.
+export async function stripMp4Metadata(file: File): Promise<File> {
+	const boxes = await mp4MetadataBoxes(blobReader(file), file.size);
+	if (!boxes.length) return file;
+	const parts: BlobPart[] = [];
+	let cursor = 0;
+	for (const box of boxes.sort((a, b) => a.offset - b.offset)) {
+		parts.push(file.slice(cursor, box.offset + 4), FREE);
+		cursor = box.offset + 8;
+	}
+	parts.push(file.slice(cursor));
+	return new File(parts, file.name, {
+		type: file.type,
+		lastModified: file.lastModified,
+	});
+}

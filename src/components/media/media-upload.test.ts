@@ -74,8 +74,15 @@ function fixture(file: File) {
 		},
 	};
 }
-const video = (size: number) =>
-	new File([new Uint8Array(size)], "match.mp4", { type: "video/mp4" });
+const video = (size: number) => {
+	const bytes = new Uint8Array(size),
+		view = new DataView(bytes.buffer);
+	view.setUint32(0, 8);
+	bytes.set([0x6d, 0x6f, 0x6f, 0x76], 4);
+	view.setUint32(8, size - 8);
+	bytes.set([0x6d, 0x64, 0x61, 0x74], 12);
+	return new File([bytes], "match.mp4", { type: "video/mp4" });
+};
 describe("client media transfers", () => {
 	test("fingerprints selected bytes using SHA-256", async () => {
 		expect(await fingerprint(new Blob(["abc"]))).toBe(

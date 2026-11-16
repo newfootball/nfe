@@ -3,6 +3,7 @@ import {
 	internalConsumerAuthorized,
 	runBackgroundConsumers,
 } from "./background-consumer";
+import { consumeMediaPurges } from "./media-upload.server";
 import { consumeNotifications } from "./notification-outbox.server";
 
 export const internalConsumerHeader = "x-nfe-internal";
@@ -19,6 +20,7 @@ export async function internalConsumeResponse(request: Request) {
 	const result = await runBackgroundConsumers({
 		deletions: () => consumeAccountDeletions(5),
 		notifications: () => consumeNotifications(20),
+		media: () => consumeMediaPurges(10),
 	});
 	return Response.json(result, { headers });
 }
