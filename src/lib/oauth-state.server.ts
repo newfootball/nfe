@@ -91,20 +91,43 @@ export async function limit(
 		if (Number(result) > cap) throw new RateLimited();
 	});
 }
-export async function requestLimit(action: string, target: string) {
-	await limit("global", "all", 100, 60);
-	await limit(action, target);
+/**
+ * Site-wide ceiling of one flow, keyed apart from every other flow and from
+ * per-target windows: a flood of one flow (recovery, verification, password
+ * change, challenge capture or finish, Google start) cannot close another.
+ * Each ceiling still fails closed for every instance once reached.
+ */
+export const FLOW_CEILINGS = {
+	recovery: 100,
+	verify: 100,
+	"password-change": 100,
+	"oauth-unlink": 100,
+	"challenge-capture:reset": 100,
+	"challenge-capture:verify": 100,
+	"challenge-finish:reset": 100,
+	"challenge-finish:verify": 100,
+	"oauth-start": 40,
+} as const;
+export type Flow = keyof typeof FLOW_CEILINGS;
+export async function flowLimit(flow: Flow, check: typeof limit = limit) {
+	await check(`flow:${flow}`, "all", FLOW_CEILINGS[flow], 60);
+}
+/** Flow ceiling first, then the per-target window of that same flow. */
+export async function requestLimit(
+	flow: Exclude<Flow, "oauth-start" | `challenge-${string}`>,
+	target: string,
+	check: typeof limit = limit,
+) {
+	await flowLimit(flow, check);
+	await check(flow, target);
 }
 /**
  * The Google start is public: it gets its own site-wide ceiling instead of the
  * 5 / 15 min per-target window, so a handful of forged starts cannot close
- * Google for everyone. It is counted first and refused starts never reach the
- * shared window: two of its windows (2 x 40) stay under the shared 100, which
- * leaves password recovery reachable during a flood of starts. Fail closed.
+ * Google for everyone, and a flood of starts never reaches another flow.
  */
 export async function startLimit(check: typeof limit = limit) {
-	await check("oauth-start", "all", 40, 60);
-	await check("global", "all", 100, 60);
+	await flowLimit("oauth-start", check);
 }
 /**
  * Password sign-in and sign-up run through a client carrying an API key, which

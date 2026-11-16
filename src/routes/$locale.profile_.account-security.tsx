@@ -33,14 +33,18 @@ export const Route = createFileRoute("/$locale/profile_/account-security")({
 			throw new Error("Profile unavailable");
 		}
 		// The Google section is optional: its failure never hides account security.
-		return { email: r.value.email, google: google.ok ? google.value : null };
+		return {
+			email: r.value.email,
+			hasPassword: r.value.hasPassword,
+			google: google.ok ? google.value : null,
+		};
 	},
 	staleTime: 0,
 	gcTime: 0,
 	component: Page,
 });
 function Page() {
-	const { email, google } = Route.useLoaderData();
+	const { email, hasPassword, google } = Route.useLoaderData();
 	const { google: outcome } = Route.useSearch();
 	const { locale } = Route.useRouteContext();
 	const t = profileMessages[locale];
@@ -89,7 +93,7 @@ function Page() {
 				/>
 			)}
 			<AccountExportForm locale={locale} />
-			<AccountDeletionForm locale={locale} />
+			<AccountDeletionForm locale={locale} hasPassword={hasPassword} />
 		</section>
 	);
 }

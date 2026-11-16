@@ -194,24 +194,12 @@ test("only a link takes a password, and only from a signed-in account", async ()
 	expect(missing.log).toEqual([]);
 });
 
-test("the public start has its own ceiling, counted before the shared one", async () => {
+test("the public start has its own ceiling and never charges another flow", async () => {
 	const seen: unknown[][] = [];
 	await startLimit(async (...call) => {
 		seen.push(call);
 	});
-	expect(seen).toEqual([
-		["oauth-start", "all", 40, 60],
-		["global", "all", 100, 60],
-	]);
-	// A refused start is not charged to the window shared with other flows.
-	const refused: string[] = [];
-	await expect(
-		startLimit(async (action) => {
-			refused.push(action);
-			throw new Error("Request unavailable");
-		}),
-	).rejects.toThrow("Request unavailable");
-	expect(refused).toEqual(["oauth-start"]);
+	expect(seen).toEqual([["flow:oauth-start", "all", 40, 60]]);
 });
 
 const item = { userId: "user-a", subject: "sub-a" };

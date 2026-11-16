@@ -1,9 +1,20 @@
 import "@tanstack/react-start/server-only";
-import { AppwriteException, type Models, Query, TablesDB } from "node-appwrite";
+import {
+	Account,
+	AppwriteException,
+	type Models,
+	Query,
+	TablesDB,
+	Users,
+} from "node-appwrite";
 import {
 	type StartAccountDeletion,
 	StartAccountDeletionSchema,
 } from "./account-deletion-contract";
+import {
+	type DeletionOwner,
+	reauthenticateDeletion,
+} from "./account-deletion-reauth.server";
 import {
 	AuthFailure,
 	client,
@@ -31,7 +42,7 @@ export function accountLifecycleConnection() {
 		)
 	)
 		throw new AuthFailure("unavailable");
-	return { databaseId, db: new TablesDB(client(config).setKey(key)) };
+	return { databaseId, key, db: new TablesDB(client(config).setKey(key)) };
 }
 async function optional(
 	db: TablesDB,
@@ -158,9 +169,34 @@ export async function fenceAccounts(
 export async function beginAccountDeletion(
 	input: Validated<StartAccountDeletion>,
 ) {
+	let owner: DeletionOwner | undefined;
 	return beginAuthorized(input, {
 		checkOrigin: mutation,
-		getIdentity: async () => (await identity()).viewer.id,
+		getIdentity: async () => {
+			const { user, session } = await identity();
+			owner = {
+				id: user.$id,
+				email: user.email,
+				hasPassword: Boolean(user.passwordUpdate),
+				sessionCreatedAt: session.$createdAt,
+			};
+			return user.$id;
+		},
+		reauthenticate: (password) => {
+			if (!owner) throw new AuthFailure("unauthorized");
+			const config = configuration();
+			return reauthenticateDeletion(owner, password, {
+				verify: (email, secret) =>
+					new Account(client(config)).createEmailPasswordSession({
+						email,
+						password: secret,
+					}),
+				revoke: (userId, sessionId) =>
+					new Users(
+						client(config).setKey(accountLifecycleConnection().key),
+					).deleteSession({ userId, sessionId }),
+			});
+		},
 		start: async (ownerId, operationId) => {
 			const { db, databaseId } = accountLifecycleConnection();
 			return beginAccountDeletionWith(db, databaseId, ownerId, operationId);
@@ -172,6 +208,7 @@ export async function beginAuthorized(
 	services: {
 		checkOrigin: () => unknown;
 		getIdentity: () => Promise<string>;
+		reauthenticate: (password: string | undefined) => Promise<unknown>;
 		start: (
 			ownerId: string,
 			operationId: string,
@@ -183,6 +220,7 @@ export async function beginAuthorized(
 	if (!ownerId || !input.valid) throw new AuthFailure("invalid");
 	const parsed = StartAccountDeletionSchema.safeParse(input.data);
 	if (!parsed.success) throw new AuthFailure("invalid");
+	await services.reauthenticate(parsed.data.password);
 	return services.start(ownerId, parsed.data.requestId);
 }
 

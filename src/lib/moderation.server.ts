@@ -23,7 +23,12 @@ import type {
 	AdminPostDTO,
 	ReportDTO,
 } from "./moderation-contract";
-import { spamScore } from "./moderation-contract";
+import {
+	REPORT_QUOTA,
+	reportQuotaReached,
+	reportQuotaSince,
+	spamScore,
+} from "./moderation-contract";
 import type {
 	AdminPageInput,
 	DecisionInput,
@@ -122,7 +127,22 @@ export function createReport(input: Validated<ReportInput>) {
 			],
 			total: false,
 		});
-		if (existing.rows.length) return { created: false };
+		if (existing.rows.length) return { created: false, limited: false };
+		// Per-account cap across all posts: one account cannot flood the queue
+		// or push many posts past the spam thresholds on its own.
+		const recent = await c.db.listRows({
+			databaseId: c.databaseId,
+			tableId: "signals",
+			queries: [
+				Query.equal("userId", viewer.id),
+				Query.greaterThanEqual("createdAt", reportQuotaSince(Date.now())),
+				Query.limit(REPORT_QUOTA.count),
+				Query.select(["$id"]),
+			],
+			total: false,
+		});
+		if (reportQuotaReached(recent.rows.length))
+			return { created: false, limited: true };
 		await atomic(async (db, databaseId, tx) => {
 			await fenceAccounts(tx, [viewer.id, String(p.userId)]);
 			await anchor(db, databaseId, tx, p);
@@ -181,7 +201,7 @@ export function createReport(input: Validated<ReportInput>) {
 					transactionId: tx,
 				});
 		});
-		return { created: true };
+		return { created: true, limited: false };
 	});
 }
 export function dashboard() {

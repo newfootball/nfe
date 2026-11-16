@@ -127,6 +127,7 @@ test("begin rejects origin, identity and forged input before starting a journal"
 	const services = {
 		checkOrigin: () => {},
 		getIdentity: async () => "alice",
+		reauthenticate: async (_password: string | undefined) => {},
 		start: async (ownerId: string, operationId: string) => {
 			starts++;
 			return { ownerId, operationId, phase: "PREPARING" };
@@ -156,7 +157,30 @@ test("begin rejects origin, identity and forged input before starting a journal"
 	await expect(beginAuthorized(forged, services)).rejects.toBeInstanceOf(
 		AuthFailure,
 	);
+	await expect(
+		beginAuthorized(valid, {
+			...services,
+			reauthenticate: async () => {
+				throw new AuthFailure("credentials");
+			},
+		}),
+	).rejects.toBeInstanceOf(AuthFailure);
 	expect(starts).toBe(0);
+	const typed: (string | undefined)[] = [];
+	await beginAuthorized(
+		validateStartAccountDeletion({
+			requestId: id,
+			confirmation: "DELETE_ALL_SENT_RECEIVED",
+			password: "current secret",
+		}),
+		{
+			...services,
+			reauthenticate: async (password) => {
+				typed.push(password);
+			},
+		},
+	);
+	expect(typed).toEqual(["current secret"]);
 	expect(await beginAuthorized(valid, services)).toMatchObject({
 		ownerId: "alice",
 		operationId: id,

@@ -98,6 +98,7 @@ export async function identity() {
 			account,
 			viewer,
 			user,
+			session,
 			sessionClient: client(config).setSession(secret),
 		};
 	} catch (error) {

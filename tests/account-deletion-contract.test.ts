@@ -29,6 +29,18 @@ test("account deletion requires an explicit all-messages confirmation", () => {
 	).toBe(false);
 });
 
+test("account deletion carries the current password, bounded, when one is sent", () => {
+	const input = { requestId, confirmation: "DELETE_ALL_SENT_RECEIVED" };
+	expect(
+		StartAccountDeletionSchema.safeParse({ ...input, password: "secret" })
+			.success,
+	).toBe(true);
+	for (const password of ["", "x".repeat(257), 42, null])
+		expect(
+			StartAccountDeletionSchema.safeParse({ ...input, password }).success,
+		).toBe(false);
+});
+
 test("recovery accepts only a valid operation identifier", () => {
 	expect(
 		ResumeAccountDeletionSchema.safeParse({ operationId: requestId }).success,
