@@ -1,4 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import { reinstateAccount, suspendAccount } from "./account-suspension.server";
+import {
+	validateReinstate,
+	validateSuspend,
+} from "./account-suspension-contract";
 import {
 	createReport,
 	dashboard,
@@ -27,3 +32,9 @@ export const moderateReport = createServerFn({ method: "POST" })
 export const moderatePost = createServerFn({ method: "POST" })
 	.validator(validatePostDecision)
 	.handler(({ data }) => decidePost(data));
+export const suspendUser = createServerFn({ method: "POST" })
+	.validator(validateSuspend)
+	.handler(({ data }) => suspendAccount(data));
+export const reinstateUser = createServerFn({ method: "POST" })
+	.validator(validateReinstate)
+	.handler(({ data }) => reinstateAccount(data));

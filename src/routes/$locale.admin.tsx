@@ -18,11 +18,17 @@ import {
 } from "../components/admin/admin-panels";
 import { fieldClass, SettingsHeader } from "../components/settings";
 import { Button } from "../components/ui/button";
+import type {
+	ReinstateInput,
+	SuspendInput,
+} from "../lib/account-suspension-contract";
 import {
 	getAdminPage,
 	getModerationDashboard,
 	moderatePost,
 	moderateReport,
+	reinstateUser,
+	suspendUser,
 } from "../lib/moderation";
 import {
 	type AdminViewInput,
@@ -137,6 +143,12 @@ function Page() {
 	const verify = useAdminMutation((data: VerificationDecision) =>
 		decideScoutVerification({ data }),
 	);
+	const suspend = useAdminMutation((data: SuspendInput) =>
+		suspendUser({ data }),
+	);
+	const reinstate = useAdminMutation((data: ReinstateInput) =>
+		reinstateUser({ data }),
+	);
 	if (!result.ok)
 		return (
 			<section className="space-y-6">
@@ -156,12 +168,16 @@ function Page() {
 		decision.isError ||
 		postDecision.isError ||
 		retype.isError ||
-		verify.isError;
+		verify.isError ||
+		suspend.isError ||
+		reinstate.isError;
 	const busy =
 		decision.isPending ||
 		postDecision.isPending ||
 		retype.isPending ||
-		verify.isPending;
+		verify.isPending ||
+		suspend.isPending ||
+		reinstate.isPending;
 	const empty =
 		page && !page.users.length && !page.reports.length && !page.posts.length;
 	return (
@@ -339,6 +355,12 @@ function Page() {
 										id: u.id,
 										userType: userType as UserTypeChange["userType"],
 									})
+								}
+								onSuspend={(reason, endsAt) =>
+									suspend.mutate({ userId: u.id, reason, endsAt })
+								}
+								onReinstate={() =>
+									reinstate.mutate({ userId: u.id, reason: "" })
 								}
 							/>
 						))}

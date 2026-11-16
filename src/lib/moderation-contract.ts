@@ -1,3 +1,4 @@
+import type { AccountSuspensionDTO } from "./account-suspension-contract";
 import type {
 	POST_STATUSES,
 	SIGNAL_REASONS,
@@ -20,6 +21,7 @@ export type AdminUserDTO = {
 	userType: string;
 	isOnboarded: boolean;
 	createdAt: string;
+	suspension: AccountSuspensionDTO | null;
 };
 export type AdminPostDTO = {
 	id: string;

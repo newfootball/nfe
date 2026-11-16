@@ -1,6 +1,7 @@
 // No Appwrite connection or secrets. Not named *.test.*: root `bun test` stays isolated.
 import assert from "node:assert/strict";
 import { accountExportTables } from "./account-export-v1-contract.mts";
+import { accountSuspensionTables } from "./account-suspension-v1-contract.mts";
 import { homeV1Columns, homeV1Tables } from "./home-v1-contract.mts";
 import { mapping, publicProfile } from "./mapping.mts";
 import {
@@ -167,6 +168,23 @@ for (const [name, table] of Object.entries(accountExportTables)) {
 	);
 	for (const index of table.indexes)
 		for (const column of index.columns) assert.ok(table.columns[column]);
+}
+for (const [name, table] of Object.entries(accountSuspensionTables)) {
+	assert.ok(
+		!tables[name] &&
+			!homeV1Tables[name] &&
+			!oauthIdentityTables[name] &&
+			!scoutingV1Tables[name] &&
+			!accountExportTables[name],
+		`account-suspension-v1 table ${name} collides`,
+	);
+	for (const index of table.indexes)
+		for (const column of index.columns) assert.ok(table.columns[column]);
+	for (const sensitive of ["email", "password", "token", "secret", "name"])
+		assert.ok(
+			!(sensitive in table.columns),
+			`account-suspension-v1 ${name} must not store ${sensitive}`,
+		);
 }
 process.stdout.write(
 	`contract: ${Object.keys(mapping).length} models, ${Object.keys(enums).length} enums, privacy allowlist and index references passed\n`,
