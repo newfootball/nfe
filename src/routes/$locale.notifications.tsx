@@ -1,28 +1,24 @@
 import {
 	useInfiniteQuery,
 	useMutation,
-	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Icon, type IconName } from "../components/home/icon";
 import { Jersey } from "../components/home/jersey";
+import { NotificationPreferencesForm } from "../components/notification-preferences";
 import { Button } from "../components/ui/button";
 import { getSession } from "../lib/auth";
 import { type Locale, messages } from "../lib/messages";
 import {
 	notificationOptions,
-	notificationPreferencesOptions,
 	removeNotifications,
-	setNotificationPreferences,
 	setNotificationsRead,
 	unreadNotificationOptions,
 } from "../lib/notification";
 import {
 	isModerationType,
-	MUTABLE_NOTIFICATION_TYPES,
-	type MutableNotificationType,
 	type Notification,
 } from "../lib/notification-contract";
 import type {
@@ -345,75 +341,19 @@ function Preferences({
 	viewerId: string;
 	locale: Locale;
 }) {
-	const t = notificationMessages[locale],
-		client = useQueryClient(),
-		options = notificationPreferencesOptions(viewerId),
-		prefs = useQuery(options),
-		[saved, setSaved] = useState(false);
-	const save = useMutation({
-		mutationFn: async (muted: MutableNotificationType[]) => {
-			const r = await setNotificationPreferences({ data: { viewerId, muted } });
-			if (!r.ok) throw new Error(r.error);
-			return r.value;
-		},
-		onMutate: () => setSaved(false),
-		onSuccess: (value) => {
-			client.setQueryData(options.queryKey, value);
-			setSaved(true);
-		},
-	});
-	const muted = prefs.data?.muted ?? [];
 	return (
 		<details className="border-t border-hair pt-4 group">
 			<summary className="flex items-center justify-between list-none cursor-pointer [&::-webkit-details-marker]:hidden">
-				<span className={kicker}>{t.preferences}</span>
+				<span className={kicker}>
+					{notificationMessages[locale].preferences}
+				</span>
 				<Icon
 					name="arrow"
 					className="size-4 text-muted-foreground transition-transform group-open:rotate-90"
 				/>
 			</summary>
-			<div className="space-y-3 pt-3">
-				{prefs.isPending && <Status>{messages[locale].loading}</Status>}
-				{prefs.isError && <p role="alert">{t.error}</p>}
-				{prefs.data && !prefs.data.available && (
-					<p className="text-sm text-muted-foreground">
-						{t.preferencesUnavailable}
-					</p>
-				)}
-				{prefs.data?.available && (
-					<fieldset disabled={save.isPending} className="space-y-1">
-						<legend className="pb-2 text-sm text-muted-foreground">
-							{t.preferencesHint}
-						</legend>
-						{MUTABLE_NOTIFICATION_TYPES.map((type) => (
-							<label
-								key={type}
-								className="flex items-center justify-between gap-4 py-2 text-sm cursor-pointer"
-							>
-								{t.types[type]}
-								<input
-									type="checkbox"
-									className="size-4 accent-primary"
-									data-testid={`notification-pref-${type}`}
-									checked={!muted.includes(type)}
-									onChange={(e) =>
-										save.mutate(
-											e.target.checked
-												? muted.filter((m) => m !== type)
-												: [...muted, type],
-										)
-									}
-								/>
-							</label>
-						))}
-					</fieldset>
-				)}
-				{save.isError && <p role="alert">{t.error}</p>}
-				{saved && (
-					<p role="status" className="text-xs text-muted-foreground">
-						{t.preferencesSaved}
-					</p>
-				)}
+			<div className="pt-3">
+				<NotificationPreferencesForm viewerId={viewerId} locale={locale} />
 			</div>
 		</details>
 	);

@@ -9,6 +9,7 @@ import {
 } from "node-appwrite";
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
 import { isAppwrite } from "./auth-context.server";
+import { pushDelivered } from "./notification-push.server";
 import {
 	NotificationContention,
 	notificationConnection,
@@ -171,6 +172,14 @@ export async function deliverClaim(
 	);
 }
 // Explicit operator runner only, bounded both per invocation and per event. No scheduler.
+// Push is best effort: the in-app notification is already acknowledged.
+async function pushedCount(row: Models.DefaultRow) {
+	try {
+		return (await pushDelivered(row)).sent;
+	} catch {
+		return 0;
+	}
+}
 export async function consumeNotifications(
 	limit = 20,
 	hooks: NotificationDeliveryHooks = {},
@@ -195,7 +204,8 @@ export async function consumeNotifications(
 		total: false,
 	});
 	let delivered = 0,
-		failed = 0;
+		failed = 0,
+		pushed = 0;
 	for (const row of rows.rows) {
 		let owned: Models.DefaultRow | null = null;
 		try {
@@ -204,6 +214,7 @@ export async function consumeNotifications(
 			await hooks.afterClaim?.(owned);
 			await deliverClaim(owned, hooks);
 			delivered++;
+			pushed += await pushedCount(owned);
 		} catch (error) {
 			const contention = error instanceof NotificationContention;
 			if (!contention) failed++;
@@ -234,7 +245,7 @@ export async function consumeNotifications(
 			}
 		}
 	}
-	return { examined: rows.rows.length, delivered, failed };
+	return { examined: rows.rows.length, delivered, failed, pushed };
 }
 // Gauges for telemetry: Appwrite may cap large totals, which still alerts.
 export async function notificationOutboxCounts() {

@@ -2,6 +2,7 @@
 // Every check here reports variable NAMES only; values never reach logs or responses.
 // Keep this list aligned with the `process.env` reads in `src/lib/*.server.ts`.
 import { isGlitchtipDsn, isTrackingLabel } from "./error-tracking";
+import { vapidConfig } from "./web-push-env";
 
 /** Required at boot: the server refuses to listen when any of these is missing. */
 export const requiredRuntimeEnv = [
@@ -63,7 +64,16 @@ export const clientForbiddenEnvNames: readonly string[] = [
 	"START_CONTACT_TO",
 	"START_TURNSTILE_SECRET_KEY",
 	"START_GLITCHTIP_DSN",
+	"START_WEB_PUSH_PRIVATE_KEY",
+	"START_WEB_PUSH_SUBJECT",
 ];
+
+/** Optional Web Push (VAPID): all three or none. */
+export const webPushRuntimeEnv = [
+	"START_WEB_PUSH_PUBLIC_KEY",
+	"START_WEB_PUSH_PRIVATE_KEY",
+	"START_WEB_PUSH_SUBJECT",
+] as const;
 
 type RuntimeConfig = {
 	host: string;
@@ -170,6 +180,10 @@ function collectInvalid(env: Env) {
 		[
 			"START_RELEASE (letters, digits, . _ @ + -)",
 			present(env.START_RELEASE) && !isTrackingLabel(env.START_RELEASE.trim()),
+		],
+		[
+			"START_WEB_PUSH_* (all three set, valid VAPID key pair, mailto: or https: subject)",
+			webPushRuntimeEnv.some((name) => present(env[name])) && !vapidConfig(env),
 		],
 		[
 			"START_MEDIA_PREFIX (path prefix ending with /)",

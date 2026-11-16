@@ -27,6 +27,7 @@ import type {
 	NotificationPreferencesInput,
 	NotificationViewerInput,
 } from "./notification-input";
+import { pushSettings, writePushMuted } from "./notification-push.server";
 import {
 	mutedTypes,
 	notificationConnection,
@@ -364,6 +365,7 @@ export function readNotificationPreferences(
 			viewerId: viewer.id,
 			muted: await mutedTypes(viewer.id),
 			available: await notificationSchemaV2(),
+			push: await pushSettings(viewer.id),
 		};
 	});
 }
@@ -375,7 +377,9 @@ export function writeNotificationPreferences(
 		if (!input.valid) throw new AuthFailure("invalid");
 		if (!(await notificationSchemaV2())) throw new AuthFailure("unavailable");
 		const c = notificationConnection(),
-			muted = input.data.muted;
+			{ muted, pushMuted } = input.data,
+			push = pushMuted && (await pushSettings(viewer.id));
+		if (pushMuted && !push?.available) throw new AuthFailure("unavailable");
 		await notificationTransaction(c.db, async (transactionId) => {
 			await fenceAccounts(transactionId, [viewer.id]);
 			await c.db.upsertRow({
@@ -390,11 +394,13 @@ export function writeNotificationPreferences(
 				},
 				permissions: [Permission.read(Role.user(viewer.id))],
 			});
+			if (pushMuted) await writePushMuted(transactionId, viewer.id, pushMuted);
 		});
 		return {
 			viewerId: viewer.id,
 			muted: await mutedTypes(viewer.id),
 			available: true,
+			push: await pushSettings(viewer.id),
 		};
 	});
 }

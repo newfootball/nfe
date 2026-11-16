@@ -293,12 +293,25 @@ test("account deletion erases the Google identity, then its audit events", async
 		return [];
 	});
 	expect(exports.op()).toMatchObject({ phase: "DELETING", step: 20 });
-	const after = await eraseStep(20, async () => []);
+	// Push preferences and subscriptions (notification-v3) close the cleanup.
+	const pushPrefs = await eraseStep(20, async (tableId) => {
+		expect(tableId).toBe("notification_push_preferences_v1");
+		return [{ $id: "alice" }];
+	});
+	expect(pushPrefs.deleted).toEqual(["notification_push_preferences_v1:alice"]);
+	expect(pushPrefs.op()).toMatchObject({ phase: "DELETING", step: 21 });
+	const devices = await eraseStep(21, async (tableId) => {
+		expect(tableId).toBe("push_subscriptions_v1");
+		return [{ $id: "device-1" }];
+	});
+	expect(devices.deleted).toEqual(["push_subscriptions_v1:device-1"]);
+	expect(devices.op()).toMatchObject({ phase: "DELETING", step: 22 });
+	const after = await eraseStep(22, async () => []);
 	expect(after.op()).toMatchObject({ phase: "POSTS", step: 0 });
 });
 
 test("deletion completes where the identity, preference or export tables were never provisioned", async () => {
-	for (const step of [16, 17, 18, 19]) {
+	for (const step of [16, 17, 18, 19, 20, 21]) {
 		const skipped = await eraseStep(step, tableMissing);
 		expect(skipped.deleted).toEqual([]);
 		expect(skipped.op()).toMatchObject({ phase: "DELETING", step: step + 1 });

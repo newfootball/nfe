@@ -23,6 +23,20 @@ export const notificationMessages = {
 			"Choisissez les notifications que vous souhaitez recevoir.",
 		preferencesUnavailable: "Préférences bientôt disponibles.",
 		preferencesSaved: "Préférences enregistrées",
+		inApp: "Dans l’app",
+		push: "Push",
+		pushTitle: "Notifications push",
+		pushHint:
+			"Recevez les notifications sur cet appareil, même quand NFE est fermé. Les décisions de modération sont toujours envoyées.",
+		pushEnable: "Activer sur cet appareil",
+		pushDisable: "Désactiver sur cet appareil",
+		pushOn: "Activées sur cet appareil",
+		pushUnsupported:
+			"Ce navigateur ne prend pas en charge les notifications push.",
+		pushDenied:
+			"Les notifications sont bloquées pour ce site dans les réglages du navigateur.",
+		pushUnavailable: "Notifications push bientôt disponibles.",
+		pushError: "Impossible de modifier les notifications push",
 		types: {
 			LIKE: "J’aime sur vos publications",
 			COMMENT: "Commentaires sur vos publications",
@@ -51,6 +65,19 @@ export const notificationMessages = {
 		preferencesHint: "Choose which notifications you want to receive.",
 		preferencesUnavailable: "Preferences coming soon.",
 		preferencesSaved: "Preferences saved",
+		inApp: "In-app",
+		push: "Push",
+		pushTitle: "Push notifications",
+		pushHint:
+			"Get notifications on this device, even when NFE is closed. Moderation decisions are always sent.",
+		pushEnable: "Turn on for this device",
+		pushDisable: "Turn off for this device",
+		pushOn: "On for this device",
+		pushUnsupported: "This browser does not support push notifications.",
+		pushDenied:
+			"Notifications are blocked for this site in the browser settings.",
+		pushUnavailable: "Push notifications coming soon.",
+		pushError: "Unable to change push notifications",
 		types: {
 			LIKE: "Likes on your posts",
 			COMMENT: "Comments on your posts",

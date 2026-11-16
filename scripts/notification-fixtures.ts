@@ -47,6 +47,9 @@ async function provisionSchema(db: TablesDB) {
 	await (
 		await import(`${directory}/notification-v2.mts`)
 	).provisionNotificationV2(db, databaseId);
+	await (
+		await import(`${directory}/notification-v3.mts`)
+	).provisionNotificationV3(db, databaseId);
 	const { provisionMessaging } = await import(`${directory}/messaging.mts`);
 	await provisionMessaging(db, databaseId);
 	await (await import(`${directory}/media-v3.mts`)).provisionMediaV3(

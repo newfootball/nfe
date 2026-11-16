@@ -2,12 +2,15 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AccountDeletionForm } from "../components/account-deletion-form";
 import { AccountExportForm } from "../components/account-export-form";
 import { GoogleLink, type GoogleLinkOutcome } from "../components/google-link";
+import { NotificationPreferencesForm } from "../components/notification-preferences";
 import {
 	Chevron,
 	SettingsHeader,
 	SettingsLinks,
 	SettingsSection,
 } from "../components/settings";
+import { getSession } from "../lib/auth";
+import { notificationMessages } from "../lib/notification-messages";
 import { getGoogleLink } from "../lib/oauth-link";
 import { profileMessages } from "../lib/profile-messages";
 import { getVerification } from "../lib/recovery";
@@ -22,7 +25,11 @@ export const Route = createFileRoute("/$locale/profile_/account-security")({
 		return google ? { google } : {};
 	},
 	loader: async ({ params }) => {
-		const [r, google] = await Promise.all([getVerification(), getGoogleLink()]);
+		const [r, google, session] = await Promise.all([
+			getVerification(),
+			getGoogleLink(),
+			getSession(),
+		]);
 		if (!r.ok) {
 			if (r.error === "unauthorized")
 				throw redirect({
@@ -37,6 +44,7 @@ export const Route = createFileRoute("/$locale/profile_/account-security")({
 			email: r.value.email,
 			hasPassword: r.value.hasPassword,
 			google: google.ok ? google.value : null,
+			viewerId: session.ok && session.value ? session.value.id : null,
 		};
 	},
 	staleTime: 0,
@@ -44,7 +52,7 @@ export const Route = createFileRoute("/$locale/profile_/account-security")({
 	component: Page,
 });
 function Page() {
-	const { email, hasPassword, google } = Route.useLoaderData();
+	const { email, hasPassword, google, viewerId } = Route.useLoaderData();
 	const { google: outcome } = Route.useSearch();
 	const { locale } = Route.useRouteContext();
 	const t = profileMessages[locale];
@@ -91,6 +99,11 @@ function Page() {
 					hasPassword={google.hasPassword}
 					outcome={outcome}
 				/>
+			)}
+			{viewerId && (
+				<SettingsSection title={notificationMessages[locale].title}>
+					<NotificationPreferencesForm viewerId={viewerId} locale={locale} />
+				</SettingsSection>
 			)}
 			<AccountExportForm locale={locale} />
 			<AccountDeletionForm locale={locale} hasPassword={hasPassword} />
