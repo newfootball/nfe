@@ -70,7 +70,7 @@ Example values are placeholders.
 | `START_APPWRITE_MODERATION_WRITER_KEY` | server | yes | `<api key>` | `moderation.server.ts` |
 | `START_APPWRITE_NOTIFICATION_WRITER_KEY` | server | yes | `<api key>` | `notification-outbox.server.ts` |
 | `START_APPWRITE_LIFECYCLE_WRITER_KEY` | server | yes | `<api key>` | `post-lifecycle-db.server.ts` |
-| `START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY` | server | yes | `<api key>` | `account-deletion.server.ts`, `account-lifecycle-anchor.server.ts` |
+| `START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY` | server | yes | `<api key>` | `account-deletion.server.ts`, `account-lifecycle-anchor.server.ts`, `recovery.server.ts` (session revocation after a reset) |
 | `START_APPWRITE_MEDIA_READER_KEY` | server | yes | `<api key>` | `media-db.server.ts` |
 | `START_APPWRITE_MEDIA_WRITER_KEY` | server | yes | `<api key>` | `media-db.server.ts` |
 | `B2_APPLICATION_KEY_ID` | server | yes | `0031234567890000000000001` | `media-storage.server.ts` (S3 client, presigned URLs) |
