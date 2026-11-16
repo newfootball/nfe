@@ -740,6 +740,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 	await expect(
 		french.getByRole("heading", { name: "Modifier mon profil" }),
 	).toBeVisible();
+	await french.getByRole("tab", { name: "Préférences", exact: true }).click();
 	await french
 		.getByRole("combobox", { name: "Langue préférée", exact: true })
 		.selectOption("fr");

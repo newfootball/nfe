@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { setPreferredLocale } from "../../lib/locale";
 import type { Locale } from "../../lib/messages";
 import { saveProfile } from "../../lib/profile";
@@ -17,14 +17,29 @@ const labelClass = "text-sm font-medium";
 const chip =
 	"relative cursor-pointer rounded-full border border-hair px-3 py-1.5 text-sm transition-colors hover:border-foreground has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+const TABS = ["identity", "pitch", "clubSection", "settings"] as const;
+type Tab = (typeof TABS)[number];
+
+function Panel({
+	id,
+	active,
+	children,
+}: {
+	id: Tab;
+	active: Tab;
+	children: ReactNode;
+}) {
 	return (
-		<fieldset className="border-t border-hair pt-5">
-			<legend className="float-left mb-4 w-full text-lg font-bold">
-				{title}
-			</legend>
-			<div className="clear-both space-y-4">{children}</div>
-		</fieldset>
+		<div
+			role="tabpanel"
+			id={`panel-${id}`}
+			aria-labelledby={`tab-${id}`}
+			data-tab={id}
+			hidden={active !== id}
+			className="space-y-4"
+		>
+			{children}
+		</div>
 	);
 }
 
@@ -39,6 +54,8 @@ export function ProfileForm({
 	const t = profileMessages[locale];
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [tab, setTab] = useState<Tab>("identity");
+	const jumping = useRef(false);
 	const p = own.profile;
 	const d = own.details;
 	async function refresh() {
@@ -86,15 +103,64 @@ export function ProfileForm({
 					· {t.roleReadonly}
 				</p>
 			</header>
-			<AvatarEditor
-				key={own.id}
-				viewerId={own.id}
-				locale={locale}
-				image={p?.image ?? null}
-			/>
 			<p className="text-sm text-muted-foreground">{t.privateNotice}</p>
+			<div
+				role="tablist"
+				aria-label={t.edit}
+				className="flex gap-1 overflow-x-auto border-b border-hair"
+				onKeyDown={(event) => {
+					const i = TABS.indexOf(tab);
+					const index: Record<string, number> = {
+						ArrowRight: (i + 1) % TABS.length,
+						ArrowLeft: (i - 1 + TABS.length) % TABS.length,
+						Home: 0,
+						End: TABS.length - 1,
+					};
+					const next = TABS[index[event.key] ?? -1];
+					if (!next) return;
+					event.preventDefault();
+					setTab(next);
+					document.getElementById(`tab-${next}`)?.focus();
+				}}
+			>
+				{TABS.map((v) => (
+					<button
+						key={v}
+						type="button"
+						role="tab"
+						id={`tab-${v}`}
+						aria-selected={tab === v}
+						aria-controls={`panel-${v}`}
+						tabIndex={tab === v ? 0 : -1}
+						onClick={() => setTab(v)}
+						className="-mb-px shrink-0 cursor-pointer border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-selected:border-primary aria-selected:text-foreground"
+					>
+						{t[v]}
+					</button>
+				))}
+			</div>
+			<div hidden={tab !== "identity"}>
+				<AvatarEditor
+					key={own.id}
+					viewerId={own.id}
+					locale={locale}
+					image={p?.image ?? null}
+				/>
+			</div>
 			<form
 				className="space-y-8"
+				onInvalidCapture={(event) => {
+					const target = event.target as HTMLInputElement;
+					const owner = target.closest<HTMLElement>("[data-tab]")?.dataset
+						.tab as Tab | undefined;
+					if (jumping.current || !owner || owner === tab) return;
+					jumping.current = true;
+					setTab(owner);
+					requestAnimationFrame(() => {
+						jumping.current = false;
+						target.reportValidity();
+					});
+				}}
 				onSubmit={async (event) => {
 					event.preventDefault();
 					setBusy(true);
@@ -154,7 +220,7 @@ export function ProfileForm({
 					}
 				}}
 			>
-				<Group title={t.identity}>
+				<Panel id="identity" active={tab}>
 					{field("name", t.name, p?.name ?? "", "text", true, 128)}
 					<CityField
 						locale={locale}
@@ -183,8 +249,8 @@ export function ProfileForm({
 						)}
 						{field("fullName", t.fullName, d?.fullName ?? "", "text", false)}
 					</div>
-				</Group>
-				<Group title={t.pitch}>
+				</Panel>
+				<Panel id="pitch" active={tab}>
 					<fieldset className="space-y-2">
 						<legend className={`${labelClass} mb-2`}>{t.position}</legend>
 						<div className="flex flex-wrap gap-2">
@@ -220,8 +286,8 @@ export function ProfileForm({
 						</div>
 					</fieldset>
 					{field("license", t.license, d?.license ?? "", "text", false)}
-				</Group>
-				<Group title={t.clubSection}>
+				</Panel>
+				<Panel id="clubSection" active={tab}>
 					<div className="grid grid-cols-[6rem_1fr] gap-4">
 						<label className="block space-y-1.5">
 							<span className={labelClass}>{t.jerseyNumber}</span>
@@ -257,8 +323,8 @@ export function ProfileForm({
 							)}
 						</div>
 					)}
-				</Group>
-				<Group title={t.settings}>
+				</Panel>
+				<Panel id="settings" active={tab}>
 					<label className="block space-y-1.5">
 						<span className={labelClass}>{t.locale}</span>
 						<select className={inputClass} name="locale" defaultValue={locale}>
@@ -285,7 +351,7 @@ export function ProfileForm({
 							{t.security}
 						</Link>
 					</p>
-				</Group>
+				</Panel>
 				<div className="space-y-2 border-t border-hair pt-5">
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
