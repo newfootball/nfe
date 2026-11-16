@@ -23,6 +23,7 @@ import { interactionMessages } from "../../lib/interactions-messages";
 import type { Locale } from "../../lib/messages";
 import { Icon } from "../home/icon";
 import { Button } from "../ui/button";
+import { ShareButton } from "./share-button";
 
 type Change =
 	| { kind: "like" | "favorite"; active: boolean }
@@ -240,18 +241,11 @@ export function SocialInteractions({
 					<Icon name="comment" className="size-[19px]" />
 					<span aria-hidden="true">{s.comments}</span>
 				</button>
-				<button
-					type="button"
-					aria-label={t.share}
-					onClick={() => {
-						const url = `${window.location.origin}/${locale}/post/${id}`;
-						if (navigator.share) void navigator.share({ url }).catch(() => {});
-						else void navigator.clipboard?.writeText(url).catch(() => {});
-					}}
+				<ShareButton
+					path={`/${locale}/post/${id}`}
+					locale={locale}
 					className={action}
-				>
-					<Icon name="share" className="size-[19px]" />
-				</button>
+				/>
 				<span className="ml-auto flex items-center gap-4">
 					{s.viewerId ? (
 						<>

@@ -5,6 +5,7 @@ import { interactionOptions, setInteraction } from "../../lib/interactions";
 import { optimisticInteraction } from "../../lib/interactions-contract";
 import { interactionMessages } from "../../lib/interactions-messages";
 import type { Locale } from "../../lib/messages";
+import { ShareButton } from "../interactions/share-button";
 import { Icon } from "./icon";
 
 type Toggle = { kind: "like" | "favorite"; active: boolean };
@@ -80,19 +81,12 @@ export function ActionBar({
 				<Icon name="comment" className="size-[19px]" />
 				{state?.comments ?? post._count.comments}
 			</Link>
-			<button
-				type="button"
-				aria-label={locale === "fr" ? "Partager" : "Share"}
-				onClick={() => {
-					const url = `${window.location.origin}/${locale}/post/${post.id}`;
-					if (navigator.share)
-						void navigator.share({ title: post.title, url }).catch(() => {});
-					else void navigator.clipboard?.writeText(url).catch(() => {});
-				}}
+			<ShareButton
+				path={`/${locale}/post/${post.id}`}
+				title={post.title}
+				locale={locale}
 				className={base}
-			>
-				<Icon name="share" className="size-[19px]" />
-			</button>
+			/>
 			<button
 				type="button"
 				aria-pressed={saved}

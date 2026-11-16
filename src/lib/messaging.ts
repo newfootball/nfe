@@ -7,6 +7,7 @@ import {
 	searchMessagePeers,
 	sendPrivateMessage,
 } from "./messaging.server";
+import { messagingLivePolling } from "./messaging-contract";
 import {
 	validateMarkRead,
 	validateMessagePage,
@@ -46,6 +47,7 @@ export function messageHistoryOptions(ownerId: string, peerId: string) {
 		getNextPageParam: (p) => p.nextCursor,
 		staleTime: 0,
 		retry: false,
+		...messagingLivePolling,
 	});
 }
 export function conversationsOptions(ownerId: string) {
@@ -62,6 +64,7 @@ export function conversationsOptions(ownerId: string) {
 		getNextPageParam: (p) => p.nextCursor,
 		staleTime: 0,
 		retry: false,
+		...messagingLivePolling,
 	});
 }
 export function messagePeersOptions(ownerId: string, q: string) {

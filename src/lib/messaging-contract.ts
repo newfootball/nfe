@@ -74,3 +74,7 @@ export type MessagingError =
 export type MessagingResult<T> =
 	| { ok: true; value: T }
 	| { ok: false; error: MessagingError };
+export const messagingLivePolling = {
+	refetchInterval: 10_000,
+	refetchIntervalInBackground: false,
+} as const;
