@@ -1,6 +1,7 @@
 // Runtime configuration contract of the production Start server (Refs #64).
 // Every check here reports variable NAMES only; values never reach logs or responses.
 // Keep this list aligned with the `process.env` reads in `src/lib/*.server.ts`.
+import { isGlitchtipDsn, isTrackingLabel } from "./error-tracking";
 
 /** Required at boot: the server refuses to listen when any of these is missing. */
 export const requiredRuntimeEnv = [
@@ -59,6 +60,9 @@ export const optionalRuntimeEnv = [
 	"START_CONTACT_TO",
 	"START_TURNSTILE_SITE_KEY",
 	"START_TURNSTILE_SECRET_KEY",
+	"START_GLITCHTIP_DSN",
+	"START_GLITCHTIP_ENVIRONMENT",
+	"START_RELEASE",
 ] as const;
 
 /** Local/synthetic switches that must never be set on a production process. */
@@ -83,6 +87,7 @@ export const clientForbiddenEnvNames: readonly string[] = [
 	"START_CONTACT_SMTP_PASSWORD",
 	"START_CONTACT_TO",
 	"START_TURNSTILE_SECRET_KEY",
+	"START_GLITCHTIP_DSN",
 ];
 
 export type RuntimeConfig = {
@@ -176,6 +181,20 @@ function collectInvalid(env: Env) {
 			present(env.B2_ENDPOINT) &&
 				present(env.B2_REGION) &&
 				!isB2Endpoint(env.B2_ENDPOINT, env.B2_REGION),
+		],
+		[
+			"START_GLITCHTIP_DSN (https://<key>@<host>/<project id>)",
+			present(env.START_GLITCHTIP_DSN) &&
+				!isGlitchtipDsn(env.START_GLITCHTIP_DSN.trim()),
+		],
+		[
+			"START_GLITCHTIP_ENVIRONMENT (letters, digits, . _ @ + -)",
+			present(env.START_GLITCHTIP_ENVIRONMENT) &&
+				!isTrackingLabel(env.START_GLITCHTIP_ENVIRONMENT.trim()),
+		],
+		[
+			"START_RELEASE (letters, digits, . _ @ + -)",
+			present(env.START_RELEASE) && !isTrackingLabel(env.START_RELEASE.trim()),
 		],
 		[
 			"START_MEDIA_PREFIX (path prefix ending with /)",

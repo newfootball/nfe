@@ -1,6 +1,12 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import {
+	type ErrorComponentProps,
+	Link,
+	useRouter,
+	useRouterState,
+} from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { useReportError } from "../../lib/error-tracking";
 import { feedOptions } from "../../lib/feed";
 import type { PublicPost } from "../../lib/feed-contract";
 import { feedMessages } from "../../lib/feed-messages";
@@ -137,10 +143,11 @@ export function FeedRoutePending() {
 	const locale = useActiveLocale();
 	return <FeedPending locale={locale} />;
 }
-export function FeedRouteError() {
+export function FeedRouteError({ error }: Partial<ErrorComponentProps>) {
 	const locale = useActiveLocale(),
 		router = useRouter(),
 		t = feedMessages[locale];
+	useReportError(error, "feed");
 	return (
 		<section role="alert" className="space-y-4">
 			<h1>{t.error}</h1>

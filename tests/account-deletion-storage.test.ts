@@ -44,7 +44,15 @@ mock.module("../src/lib/media-upload.server", () => ({
 		return { Bucket: a.bucket, Key: a.objectKey };
 	},
 	...Object.fromEntries(
-		["allocate", "resume", "signPart", "finalize", "cancel"].map((name) => [
+		[
+			"allocate",
+			"resume",
+			"signPart",
+			"finalize",
+			"cancel",
+			"purgeDiscarded",
+			"consumeMediaPurges",
+		].map((name) => [
 			name,
 			() => {
 				throw new Error(`${name} is not mocked`);

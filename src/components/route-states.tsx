@@ -1,4 +1,10 @@
-import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import {
+	type ErrorComponentProps,
+	Link,
+	useRouter,
+	useRouterState,
+} from "@tanstack/react-router";
+import { useReportError } from "../lib/error-tracking";
 import { type Locale, messages } from "../lib/messages";
 import { Button, buttonVariants } from "./ui/button";
 
@@ -33,10 +39,11 @@ export function RouteNotFound() {
 	);
 }
 
-export function RouteError() {
+export function RouteError({ error }: Partial<ErrorComponentProps>) {
 	const locale = useRouteLocale(),
 		router = useRouter(),
 		t = messages[locale];
+	useReportError(error, "route");
 	return (
 		<section role="alert" className="space-y-4">
 			<h1 className="font-display text-2xl font-semibold">{t.error}</h1>

@@ -1,6 +1,7 @@
 // Unexpected server failures caught by a result boundary. The counter lives on
 // globalThis because the built app bundle and the production entry each load
 // their own copy of this module in the same process.
+import { trackError } from "./error-tracking";
 import { jsonLine, redactText } from "./redact";
 
 const counterKey = Symbol.for("nfe.boundaryFailures");
@@ -69,4 +70,5 @@ export function reportBoundaryFailure(
 			jsonLine("boundary_failure", describeFailure(module, error, requestId)),
 		);
 	} catch {}
+	trackError(error, { module, requestId });
 }

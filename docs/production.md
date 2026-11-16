@@ -40,10 +40,10 @@ bun run image:smoke     # scripts/image-smoke.sh nfe-start:local
 | Other static files | `Cache-Control: public, max-age=3600, must-revalidate`; dotfiles and traversal never resolve |
 | Forwarded headers | `X-Forwarded-Proto` and `X-Forwarded-Host` (first value, validated) rebuild the public URL when `START_TRUST_PROXY` is not `false`. The app only ever runs behind Traefik, so the default is `true`. |
 | Alias hosts | any host different from `START_APP_ORIGIN` gets `308` to the canonical origin (`www.nfe-foot.com` → `nfe-foot.com`); non-idempotent methods get `421`. Health paths are exempt. The `__Host-nfe-session` cookie requires one canonical https origin. |
-| SIGTERM / SIGINT | `/healthz` turns `503`, new requests get `503`; in-flight requests and the running consumer tick drain for up to 8 s (consumer budget 6 s), then open connections are closed and the process exits `0`. This stays under Docker's default 10 s stop timeout; Coolify is set to a 30 s stop grace. |
+| SIGTERM / SIGINT | `/healthz` turns `503`, new requests get `503`; in-flight requests and the running consumer tick drain for up to 8 s (consumer budget 6 s), pending GlitchTip events are flushed in the remaining budget, then open connections are closed and the process exits `0`. This stays under Docker's default 10 s stop timeout; Coolify is set to a 30 s stop grace. |
 | Background consumer | every 5 s the process runs account deletions and the notification outbox in-process (`server/consumer.ts`); it logs `consumer` only when there was work and `consumer_failed` with an error name only |
 | Notification outbox | a failed delivery is retried with capped exponential backoff and ±20 % jitter (2 s doubling up to 5 min); after 12 attempts (about 23 min, at least 18 min) the event becomes `FAILED` and needs operator recovery |
-| Errors | handler failures log `request_failed method=… path=…` only and return `500`; no error object, body or header is serialized |
+| Errors | handler failures log `request_failed method=… path=…` only and return `500`; no error object, body or header is serialized in logs; with `START_GLITCHTIP_DSN` the scrubbed error also goes to GlitchTip |
 | Logs | one `listening host= port= origin= appwrite=<host> trustProxy=` line at boot; configuration values are never printed |
 | Metrics | every 60 s one `metrics` JSON line (requests, status classes, p50/p95/p99, inflight, RSS, heap, `/tmp` free, `notificationsPending`, `notificationsFailed`); each breached threshold logs `threshold_breached alert=<name>` (see the runbook) |
 
@@ -98,6 +98,12 @@ Example values are placeholders.
 | `START_CONTACT_SMTP_HOST`, `START_CONTACT_SMTP_PORT`, `START_CONTACT_TO` | server | no | `smtp.gmail.com`, `465`, the SMTP user | contact form relay and recipient inbox |
 | `START_TURNSTILE_SITE_KEY`, `START_TURNSTILE_SECRET_KEY` | server | no | unset: no Turnstile challenge, the other bot checks still apply | Cloudflare Turnstile widget on the contact form (create it for `nfe-foot.com` in the Cloudflare dashboard) |
 | `VITE_APP_NAME` | client (build time) | no | `NFE` | `env-public.ts`, `routes/$locale.tsx`; inlined by Vite, never a secret |
+| `START_GLITCHTIP_DSN` | server | no (reporting off) | `https://<key>@glitchtip.example.com/<project id>` | `server/production.ts` → `server/glitchtip.ts` (server errors and alerts); malformed value fails boot |
+| `START_GLITCHTIP_ENVIRONMENT` | server | no (`production`) | `staging` | GlitchTip environment of server events |
+| `START_RELEASE` | server | no | `3f2a9c1` (commit sha, Coolify `SOURCE_COMMIT`) | GlitchTip release of server events |
+| `VITE_GLITCHTIP_DSN` | client (build time, Docker `ARG`) and runtime | no (reporting off) | `https://<key>@glitchtip.example.com/<project id>` | `lib/error-tracking.ts`; public by design (it only allows sending events), use a separate browser project. Also set at runtime so its host is allowed in the CSP `connect-src` |
+| `VITE_GLITCHTIP_ENVIRONMENT` | client (build time, Docker `ARG`) | no (`production`) | `staging` | GlitchTip environment of browser events |
+| `VITE_RELEASE` | client (build time, Docker `ARG`) | no | `3f2a9c1` | GlitchTip release of browser events; set it to the same value as `START_RELEASE` |
 
 Refused in production (boot fails if set): `START_LOCAL_RUNTIME`, `START_FEED_TRACE`,
 `START_LIFECYCLE_SYNTHETIC_PROJECT`, `START_LIFECYCLE_SYNTHETIC_PREFIX`,
@@ -109,6 +115,42 @@ from every `START_APPWRITE_*_KEY`; boot fails otherwise and Google stays unavail
 `START_OAUTH_REGISTRY_PATH` is no longer read: remove it once the import below is done.
 Start does not read Resend/SMTP variables. In-app notifications are delivered by the consumer
 running inside the same process; no extra container or variable is needed.
+
+## Error tracking and alerts (GlitchTip)
+
+Reporting uses the Sentry SDKs (`@sentry/bun`, `@sentry/browser`) against GlitchTip. Each side
+is off until its DSN is set: without `START_GLITCHTIP_DSN` the server never loads the SDK, and
+without `VITE_GLITCHTIP_DSN` at build time the browser never downloads the SDK chunk.
+
+| Source | What is sent |
+| --- | --- |
+| Boundary failures (`boundary_failure` log line) | the error with tags `module`, `request_id` |
+| Handler failures (`request_failed`, `500`) and Bun server errors | the error with tags `module=server`, `request_id`, `path` |
+| Uncaught exceptions / unhandled rejections (server) | the error |
+| Browser `error` / `unhandledrejection` | the error with its stack and the document `request_id` (`<meta name="nfe-request-id">`) |
+| `RouteError` (root `errorComponent`) | the error it renders, tag `boundary=route` |
+| `threshold_breached` | a `warning` message `threshold_breached: <alert>`, tag `alert`, one issue per alert name |
+| `consumer_failed` | an `error` message `consumer_failed`, tag `alert` |
+
+Every event carries `release` and `environment`. PII never leaves the app: the SDKs run with
+user, cookie, header, body, query-string and frame-variable collection off, no breadcrumbs and
+no request integration, and `server/scrub.ts` (`beforeSend`) drops `user`, keeps only the method
+and the query-free URL of `request`, removes sensitive keys (cookie, authorization, token,
+session, email, password…) and redacts emails, bearer tokens and long secrets from messages.
+The JSON log lines on stdout stay unchanged.
+
+How an alert reaches a human:
+
+1. Create two GlitchTip projects (`nfe-start-server`, `nfe-start-browser`); set the server DSN
+   as `START_GLITCHTIP_DSN` (runtime) and the browser DSN as the `VITE_GLITCHTIP_DSN` build
+   argument, then redeploy.
+2. In the server project, add an alert rule "new issue" (and "issue seen again" for
+   regressions) sending to the on-call email or webhook. `threshold_breached` and
+   `consumer_failed` arrive as issues, so they page through the same rule.
+3. Uptime Kuma keeps watching `GET /readyz` and `GET /healthz`: it covers the case where the
+   process is down and cannot report anything itself.
+
+Until a DSN is configured, alerts remain stdout lines in the Coolify logs only.
 
 ## Coolify setup (manual, not done by this PR)
 
