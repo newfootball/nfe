@@ -30,6 +30,28 @@ export const DIRECTORY_CITIES = [
 	"bordeaux",
 	"lille",
 ] as const;
+export type DirectoryCity = (typeof DIRECTORY_CITIES)[number];
+const CITY_LABELS: Record<DirectoryCity, string> = {
+	paris: "Paris",
+	marseille: "Marseille",
+	lyon: "Lyon",
+	toulouse: "Toulouse",
+	nice: "Nice",
+	nantes: "Nantes",
+	strasbourg: "Strasbourg",
+	montpellier: "Montpellier",
+	bordeaux: "Bordeaux",
+	lille: "Lille",
+};
+/** Display name of a directory city; slugs are not names (accents, hyphens). */
+export function cityLabel(city: DirectoryCity) {
+	return CITY_LABELS[city];
+}
+export function directoryPath(input: Omit<DirectoryEntry, "page">) {
+	if (input.position) return `/players/${input.position}`;
+	if (input.city) return `/players/city/${input.city}`;
+	return `/${input.type}`;
+}
 export const directoryLabels = {
 	fr: {
 		players: "Joueurs",
@@ -82,7 +104,7 @@ const positionTitles = {
 export type DirectoryEntry = {
 	type: (typeof DIRECTORY_TYPES)[number];
 	position?: (typeof DIRECTORY_POSITIONS)[number];
-	city?: (typeof DIRECTORY_CITIES)[number];
+	city?: DirectoryCity;
 	page?: number;
 };
 export function directoryTitle(locale: "fr" | "en", input: DirectoryEntry) {
@@ -93,6 +115,6 @@ export function directoryTitle(locale: "fr" | "en", input: DirectoryEntry) {
 		);
 	const title = directoryLabels[locale][input.type];
 	return input.city
-		? `${title} ${locale === "fr" ? "à" : "in"} ${input.city[0]?.toUpperCase()}${input.city.slice(1)}`
+		? `${title} ${locale === "fr" ? "à" : "in"} ${cityLabel(input.city)}`
 		: title;
 }

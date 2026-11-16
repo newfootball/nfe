@@ -8,29 +8,45 @@ import {
 import { ReportForm } from "../components/moderation/report-form";
 import { RouteNotFound } from "../components/route-states";
 import { postOptions } from "../lib/feed";
-import { getPublicPageContext } from "../lib/public-pages";
-import { publicHead } from "../lib/seo";
+import { postMediaPath } from "../lib/media-contract";
+import { getLocalePageContext } from "../lib/public-pages";
+import { publicHead, videoJsonLd } from "../lib/seo";
 export const Route = createFileRoute("/$locale/post/$id")({
 	loader: async ({ params, context }) => {
 		const [p, seo] = await Promise.all([
 			context.queryClient.ensureQueryData(
 				postOptions(context.locale, params.id),
 			),
-			getPublicPageContext(),
+			getLocalePageContext({ data: { locale: context.locale } }),
 		]);
 		if (!p) throw notFound();
 		return { post: p, seo };
 	},
-	head: ({ loaderData, params }) =>
-		loaderData
-			? publicHead(
-					loaderData.seo.origin,
-					`/${params.locale}/post/${encodeURIComponent(params.id)}`,
-					params.locale === "en" ? "en" : "fr",
-					loaderData.post.title,
-					loaderData.post.description,
-				)
-			: {},
+	head: ({ loaderData }) => {
+		if (!loaderData) return {};
+		const { post, seo } = loaderData;
+		const path = `/${seo.locale}/post/${encodeURIComponent(post.id)}`;
+		return publicHead(
+			seo.origin,
+			path,
+			seo.locale,
+			post.title,
+			post.description || post.title,
+			{
+				type: "video.other",
+				image: { url: post.mediaPreview, alt: post.title, large: true },
+				jsonLd: [
+					videoJsonLd(
+						seo.origin,
+						path,
+						seo.locale,
+						post,
+						postMediaPath(post.id, "video"),
+					),
+				],
+			},
+		);
+	},
 	headers: () => ({ "Cache-Control": "private, no-store" }),
 	pendingComponent: FeedRoutePending,
 	errorComponent: FeedRouteError,

@@ -22,8 +22,7 @@ test("historical pages expose localized content and metadata without JavaScript"
 			"glossary",
 			locale === "fr" ? "glossary/gardien" : "glossary/goalkeeper",
 			"site-map",
-			"splash",
-		]) {
+		].map((rest) => `${locale}/${rest}`)) {
 			const response = await page.goto(`${baseURL}/${path}`);
 			expect(response?.status()).toBe(200);
 			await expect(page.locator("html")).toHaveAttribute("lang", locale);
@@ -40,20 +39,48 @@ test("historical pages expose localized content and metadata without JavaScript"
 				"content",
 				"noindex, nofollow",
 			);
+			const twin = path.replace(/^(fr|en)/, locale === "fr" ? "en" : "fr");
+			if (!path.includes("glossary/"))
+				await expect(
+					page.locator(
+						`link[rel="alternate"][hreflang="${locale === "fr" ? "en" : "fr"}"]`,
+					),
+				).toHaveAttribute("href", `${baseURL}/${twin}`);
+			await expect(
+				page.locator('link[rel="alternate"][hreflang="x-default"]'),
+			).toHaveAttribute(
+				"href",
+				/\/(about-us|contact|legal-notice|privacy|terms|sales-terms|cookies|glossary|site-map|clubs|players)/,
+			);
+			await expect(page.locator('header a[href="/sign-up"]')).toBeVisible();
 		}
+		for (const legacy of ["about-us", "players/city/paris?page=2"]) {
+			const redirect = await context.request.get(`${baseURL}/${legacy}`, {
+				maxRedirects: 0,
+			});
+			expect(redirect.status()).toBeGreaterThanOrEqual(300);
+			expect(redirect.status()).toBeLessThan(400);
+			expect(redirect.headers().location).toBe(`/${locale}/${legacy}`);
+		}
+		expect((await page.goto(`${baseURL}/de/about-us`))?.status()).toBe(404);
+		expect((await page.goto(`${baseURL}/splash`))?.status()).toBe(200);
+		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+			"href",
+			`${baseURL}/splash`,
+		);
 		await page.locator('a[href="/splash/continue"]').click();
 		expect(
 			(await context.cookies()).find((cookie) => cookie.name === "seen_splash")
 				?.value,
 		).toBe("true");
 		await expect(page).toHaveURL(new RegExp(`/${locale}$`));
-		await page.goto(`${baseURL}/about-us`);
+		await page.goto(`${baseURL}/${locale}/about-us`);
 		const signupResponse = page.waitForResponse(
 			(response) =>
 				response.url() === `${baseURL}/sign-up` &&
 				response.request().isNavigationRequest(),
 		);
-		await page.locator('a[href="/sign-up"]').click();
+		await page.locator('header a[href="/sign-up"]').click();
 		expect((await signupResponse).status()).toBe(200);
 		await expect(page).toHaveURL(`${baseURL}/sign-up`);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -180,19 +207,34 @@ test("glossary terms resolve from either language id and unknown ids 404", async
 			extraHTTPHeaders: { "Accept-Language": locale },
 		});
 		const page = await context.newPage();
+		const foreign = await context.request.get(
+			`${baseURL}/${locale}/glossary/${slug}`,
+			{ maxRedirects: 0 },
+		);
+		expect(foreign.status()).toBe(301);
+		expect(foreign.headers().location).toBe(`/${locale}/glossary/${own}`);
 		expect((await page.goto(`${baseURL}/glossary/${slug}`))?.status()).toBe(
 			200,
 		);
+		await expect(page).toHaveURL(`${baseURL}/${locale}/glossary/${own}`);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(term);
 		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
 			"href",
-			`${baseURL}/glossary/${own}`,
+			`${baseURL}/${locale}/glossary/${own}`,
 		);
-		await page.goto(`${baseURL}/glossary`);
-		await expect(page.locator(`a[href="/glossary/${own}"]`)).toHaveCount(1);
-		expect((await page.goto(`${baseURL}/glossary/unknown`))?.status()).toBe(
-			404,
+		await expect(
+			page.locator('link[rel="alternate"][hreflang="x-default"]'),
+		).toHaveAttribute(
+			"href",
+			`${baseURL}/glossary/${locale === "fr" ? own : slug}`,
 		);
+		await page.goto(`${baseURL}/${locale}/glossary`);
+		await expect(
+			page.locator(`a[href="/${locale}/glossary/${own}"]`),
+		).toHaveCount(1);
+		expect(
+			(await page.goto(`${baseURL}/${locale}/glossary/unknown`))?.status(),
+		).toBe(404);
 		await context.close();
 	}
 });

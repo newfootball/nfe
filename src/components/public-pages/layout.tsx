@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
+import { authMessages } from "../../lib/auth-messages";
 import { publicEnv } from "../../lib/env-public";
 import { legalUi } from "../../lib/legal";
+import { localePath } from "../../lib/public-locale";
 import type { PublicPageLocale } from "../../lib/public-page-content";
 import { cn } from "../../lib/utils";
 import { PageContainer } from "../page-container";
 import { SiteFooter } from "../site-footer";
+import { buttonVariants } from "../ui/button";
 
 export type PublicPageProps = { locale: PublicPageLocale };
 
@@ -57,10 +60,32 @@ export function PublicPageLayout({
 	);
 }
 
+const barCopy = {
+	fr: {
+		nav: "Navigation publique",
+		explore: "Explorer",
+		players: "Joueurs",
+		clubs: "Clubs",
+		about: "À propos",
+	},
+	en: {
+		nav: "Public navigation",
+		explore: "Explore",
+		players: "Players",
+		clubs: "Clubs",
+		about: "About",
+	},
+} as const;
+
+const barLink =
+	"shrink-0 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
 export function PublicSiteBar({ locale }: PublicPageProps) {
+	const t = barCopy[locale];
+	const auth = authMessages[locale];
 	return (
-		<div className="border-b border-hair bg-background/95">
-			<PageContainer className="flex items-center h-13">
+		<header className="border-b border-hair bg-background/95">
+			<PageContainer className="flex items-center gap-5 h-13">
 				<a
 					href={`/${locale}`}
 					aria-label={`${publicEnv.VITE_APP_NAME} — ${legalUi[locale].home}`}
@@ -75,8 +100,36 @@ export function PublicSiteBar({ locale }: PublicPageProps) {
 					/>
 					NFE
 				</a>
+				<nav
+					aria-label={t.nav}
+					className="hidden items-center gap-5 ml-4 text-[13px] md:flex"
+				>
+					<a href={`/${locale}/explore`} className={barLink}>
+						{t.explore}
+					</a>
+					<a href={localePath(locale, "/players")} className={barLink}>
+						{t.players}
+					</a>
+					<a href={localePath(locale, "/clubs")} className={barLink}>
+						{t.clubs}
+					</a>
+					<a href={localePath(locale, "/about-us")} className={barLink}>
+						{t.about}
+					</a>
+				</nav>
+				<div className="flex items-center gap-2 ml-auto">
+					<a
+						href={`/${locale}/sign-in`}
+						className={buttonVariants({ variant: "ghost", size: "sm" })}
+					>
+						{auth.signIn}
+					</a>
+					<a href="/sign-up" className={buttonVariants({ size: "sm" })}>
+						{auth.signUp}
+					</a>
+				</div>
 			</PageContainer>
-		</div>
+		</header>
 	);
 }
 

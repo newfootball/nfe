@@ -1,7 +1,8 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { authMessages } from "../lib/auth-messages";
 import {
+	cityLabel,
 	DIRECTORY_CITIES,
 	DIRECTORY_POSITIONS,
 	DIRECTORY_TYPES,
@@ -12,6 +13,7 @@ import { legalEntity } from "../lib/legal/entity";
 import { legalLinks } from "../lib/legal/links";
 import { type Locale, messages } from "../lib/messages";
 import { usePlatformTheme } from "../lib/platform-theme";
+import { localePath, switchLocalePath } from "../lib/public-locale";
 import { cn } from "../lib/utils";
 import { PageContainer } from "./page-container";
 import { ReplayConsentLink } from "./replay-consent";
@@ -100,6 +102,8 @@ export function SiteFooter({
 	const t = copy[locale];
 	const { toggle } = usePlatformTheme();
 	const other = locale === "fr" ? "en" : "fr";
+	const pathname = useLocation({ select: (location) => location.pathname });
+	const to = (path: string) => localePath(locale, path);
 	const legal = legalLinks[locale].filter(
 		(link) => !RESOURCE_PATHS.has(link.path),
 	);
@@ -186,14 +190,14 @@ export function SiteFooter({
 						</Column>
 						<Column title={t.directories}>
 							{DIRECTORY_TYPES.map((type) => (
-								<Item key={type} href={`/${type}`}>
+								<Item key={type} href={to(`/${type}`)}>
 									{directoryLabels[locale][type]}
 								</Item>
 							))}
 						</Column>
 						<Column title={t.positions}>
 							{FEATURED_POSITIONS.map((position) => (
-								<Item key={position} href={`/players/${position}`}>
+								<Item key={position} href={to(`/players/${position}`)}>
 									{directoryTitle(locale, {
 										type: "players",
 										position,
@@ -201,19 +205,18 @@ export function SiteFooter({
 									})}
 								</Item>
 							))}
-							<Item href="/site-map">{t.allPositions}</Item>
+							<Item href={to("/site-map")}>{t.allPositions}</Item>
 						</Column>
 						<Column title={t.cities}>
 							{FEATURED_CITIES.map((city) => (
-								<Item key={city} href={`/players/city/${city}`}>
-									{city[0]?.toUpperCase()}
-									{city.slice(1)}
+								<Item key={city} href={to(`/players/city/${city}`)}>
+									{cityLabel(city)}
 								</Item>
 							))}
 						</Column>
 						<Column title={t.legal}>
 							{legal.map((link) => (
-								<Item key={link.path} href={link.path}>
+								<Item key={link.path} href={to(link.path)}>
 									{link.label}
 								</Item>
 							))}
@@ -226,7 +229,7 @@ export function SiteFooter({
 						</Column>
 						<Column title={t.resources}>
 							{resources.map((link) => (
-								<Item key={link.path} href={link.path}>
+								<Item key={link.path} href={to(link.path)}>
 									{link.label}
 								</Item>
 							))}
@@ -241,7 +244,11 @@ export function SiteFooter({
 						{languageSwitch ? (
 							languageSwitch(linkClass)
 						) : (
-							<a href={`/${other}`} lang={other} className={linkClass}>
+							<a
+								href={switchLocalePath(pathname, other)}
+								lang={other}
+								className={linkClass}
+							>
 								{t.language}
 							</a>
 						)}

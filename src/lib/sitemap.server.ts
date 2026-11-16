@@ -8,7 +8,7 @@ import {
 } from "./directory-input";
 import { publicReadConnection } from "./feed.server";
 import { glossaryTermIds } from "./legal";
-import { isIndexable } from "./seo";
+import { isIndexable, type LocaleAlternates } from "./seo";
 export function escapeXml(value: string) {
 	return value.replace(
 		/[<>&"']/g,
@@ -22,13 +22,21 @@ export function escapeXml(value: string) {
 			})[char] ?? char,
 	);
 }
-type SitemapEntry = {
+export type SitemapEntry = {
 	paths: string[];
-	alternates?: { fr: string; en: string };
+	alternates?: LocaleAlternates;
 	lastmod?: unknown;
 };
-function localizedEntry(path: string, lastmod?: unknown): SitemapEntry {
-	const alternates = { fr: `/fr${path}`, en: `/en${path}` };
+/** One URL per locale, each listing the twin and the un-prefixed x-default. */
+export function localizedEntry(
+	path: string,
+	lastmod?: unknown,
+	alternates: LocaleAlternates = {
+		fr: `/fr${path}`,
+		en: `/en${path}`,
+		default: path || "/",
+	},
+): SitemapEntry {
 	return { paths: [alternates.fr, alternates.en], alternates, lastmod };
 }
 function isoDate(value: unknown) {
@@ -44,7 +52,7 @@ export function renderSitemap(origin: string, entries: SitemapEntry[]) {
 			? [
 					`<xhtml:link rel="alternate" hreflang="fr" href="${href(entry.alternates.fr)}"/>`,
 					`<xhtml:link rel="alternate" hreflang="en" href="${href(entry.alternates.en)}"/>`,
-					`<xhtml:link rel="alternate" hreflang="x-default" href="${href(entry.alternates.fr)}"/>`,
+					`<xhtml:link rel="alternate" hreflang="x-default" href="${href(entry.alternates.default)}"/>`,
 				].join("")
 			: "";
 		return entry.paths.map(
@@ -72,6 +80,33 @@ export function cachedSitemapEntries(
 }
 export function resetSitemapCache() {
 	cached = null;
+}
+export function publicPageEntries(): SitemapEntry[] {
+	const en = glossaryTermIds("en");
+	return [
+		...[
+			"/about-us",
+			"/contact",
+			"/legal-notice",
+			"/terms",
+			"/sales-terms",
+			"/privacy",
+			"/cookies",
+			"/glossary",
+			"/site-map",
+			...DIRECTORY_TYPES.map((v) => `/${v}`),
+			...DIRECTORY_POSITIONS.map((v) => `/players/${v}`),
+			...DIRECTORY_CITIES.map((v) => `/players/city/${v}`),
+		].map((path) => localizedEntry(path)),
+		// Glossary ids are translated: pair each French term with its English twin.
+		...glossaryTermIds("fr").map((fr, i) =>
+			localizedEntry(`/glossary/${fr}`, undefined, {
+				fr: `/fr/glossary/${fr}`,
+				en: `/en/glossary/${en[i] ?? fr}`,
+				default: `/glossary/${fr}`,
+			}),
+		),
+	];
 }
 async function loadSitemapEntries(): Promise<SitemapEntry[]> {
 	const c = publicReadConnection();
@@ -126,21 +161,7 @@ async function loadSitemapEntries(): Promise<SitemapEntry[]> {
 	return [
 		localizedEntry(""),
 		localizedEntry("/explore"),
-		...[
-			"/about-us",
-			"/contact",
-			"/legal-notice",
-			"/terms",
-			"/sales-terms",
-			"/privacy",
-			"/cookies",
-			"/glossary",
-			...glossaryTermIds("fr").map((id) => `/glossary/${id}`),
-			"/site-map",
-			...DIRECTORY_TYPES.map((v) => `/${v}`),
-			...DIRECTORY_POSITIONS.map((v) => `/players/${v}`),
-			...DIRECTORY_CITIES.map((v) => `/players/city/${v}`),
-		].map((path) => ({ paths: [path] })),
+		...publicPageEntries(),
 		...profiles.rows
 			.filter((row) => active.has(row.$id))
 			.map((row) =>
