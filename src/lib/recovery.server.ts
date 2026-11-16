@@ -4,7 +4,7 @@ import {
 	getCookie,
 	setCookie,
 } from "@tanstack/react-start/server";
-import { Account } from "node-appwrite";
+import { Account, AppwriteException, Users } from "node-appwrite";
 import {
 	AuthFailure,
 	boundary,
@@ -15,7 +15,7 @@ import {
 } from "./auth-context.server";
 import {
 	consumeState,
-	limit,
+	flowLimit,
 	randomSecret,
 	requestLimit,
 	saveState,
@@ -29,6 +29,36 @@ function invalidationPolicy() {
 	// Operator attestation must be backed by the deployment's A/B invalidation proof.
 	if (process.env.START_RECOVERY_INVALIDATION_CONFIRMED !== "2.6.2")
 		throw new AuthFailure("unavailable");
+}
+// The lifecycle writer already holds users.write to revoke sessions on deletion.
+function sessionRevoker(config: ReturnType<typeof configuration>) {
+	const key = process.env.START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY;
+	if (!key) throw new AuthFailure("unavailable");
+	return new Users(client(config).setKey(key));
+}
+/**
+ * A reset is complete only once every session of the account is gone: whoever
+ * held a session before the reset, the reason it was needed, loses it. A
+ * revocation failure is reported, never hidden behind a successful reset.
+ */
+export async function completeReset(
+	userId: string,
+	deps: {
+		update: () => Promise<unknown>;
+		revokeAll: (userId: string) => Promise<unknown>;
+	},
+) {
+	try {
+		await deps.update();
+	} catch {
+		throw new AuthFailure("invalid");
+	}
+	try {
+		await deps.revokeAll(userId);
+	} catch (error) {
+		if (!(error instanceof AppwriteException && error.code === 404))
+			throw new AuthFailure("unavailable");
+	}
 }
 export function requestRecovery(
 	input: Input<{ email: string; locale: "fr" | "en" }>,
@@ -67,7 +97,7 @@ export async function captureChallenge(url: URL) {
 			]),
 		),
 	);
-	await limit("challenge-capture", "all", 100, 60);
+	await flowLimit(`challenge-capture:${input.kind}`);
 	const handle = randomSecret();
 	await saveState("challenge", handle, input, 3600);
 	setCookie(challengeCookie(config.cookie.options.secure), handle, {
@@ -84,7 +114,7 @@ export function finishChallenge(
 		const config = mutation();
 		if (!input.valid) throw new AuthFailure("invalid");
 		if (kind === "reset") invalidationPolicy();
-		await limit("challenge-finish", "all", 100, 60);
+		await flowLimit(`challenge-finish:${kind}`);
 		const cookie = challengeCookie(config.cookie.options.secure);
 		const handle = getCookie(cookie);
 		deleteCookie(cookie, config.cookie.options);
@@ -99,19 +129,21 @@ export function finishChallenge(
 		)
 			throw new AuthFailure("invalid");
 		const account = new Account(client(config));
-		try {
-			const { userId, secret } = challenge.data;
-			if (kind === "reset" && input.data.password)
-				await account.updateRecovery({
-					userId,
-					secret,
-					password: input.data.password,
-				});
-			else if (kind === "verify")
+		const { userId, secret } = challenge.data;
+		if (kind === "reset") {
+			if (!input.data.password) throw new AuthFailure("invalid");
+			const password = input.data.password;
+			const users = sessionRevoker(config);
+			await completeReset(userId, {
+				update: () => account.updateRecovery({ userId, secret, password }),
+				revokeAll: (id) => users.deleteSessions({ userId: id }),
+			});
+		} else {
+			try {
 				await account.updateEmailVerification({ userId, secret });
-			else throw new AuthFailure("invalid");
-		} catch {
-			throw new AuthFailure("invalid");
+			} catch {
+				throw new AuthFailure("invalid");
+			}
 		}
 		if (kind === "reset")
 			deleteCookie(config.cookie.name, config.cookie.options);

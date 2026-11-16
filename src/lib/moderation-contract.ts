@@ -49,3 +49,9 @@ export type AdminDashboard = {
 };
 export const spamScore = (count: number) =>
 	count >= 10 ? "SPAM" : count >= 5 ? "SUSPECT" : "NONE";
+/** At most this many reports per account in a sliding window, all posts together. */
+export const REPORT_QUOTA = { count: 10, windowMs: 60 * 60_000 } as const;
+export const reportQuotaSince = (now: number) =>
+	new Date(now - REPORT_QUOTA.windowMs).toISOString();
+export const reportQuotaReached = (recent: number) =>
+	recent >= REPORT_QUOTA.count;

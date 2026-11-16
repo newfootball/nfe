@@ -5,6 +5,12 @@ export const accountDeletionMessages = {
 			"Cette action est irréversible. Vos publications, fichiers et relations seront supprimés, ainsi que tous vos messages privés envoyés et reçus, y compris chez vos correspondants.",
 		confirmation:
 			"Je confirme la suppression définitive de mon compte et de tous ces messages.",
+		password: "Mot de passe actuel",
+		googleReauth:
+			"Pour confirmer, reconnectez-vous avec Google : la suppression n’est acceptée que dans les 10 minutes qui suivent une connexion.",
+		wrongPassword: "Mot de passe incorrect.",
+		staleSession:
+			"Connexion trop ancienne. Déconnectez-vous, reconnectez-vous avec Google, puis réessayez dans les 10 minutes.",
 		submit: "Supprimer définitivement mon compte",
 		pending: "Enregistrement de la demande…",
 		error:
@@ -24,6 +30,12 @@ export const accountDeletionMessages = {
 			"This action is irreversible. Your posts, files and relationships will be deleted, along with all private messages you sent and received, including your correspondents’ copies.",
 		confirmation:
 			"I confirm the permanent deletion of my account and all these messages.",
+		password: "Current password",
+		googleReauth:
+			"To confirm, sign in again with Google: deletion is only accepted within 10 minutes of signing in.",
+		wrongPassword: "Incorrect password.",
+		staleSession:
+			"Your sign-in is too old. Sign out, sign in again with Google, then retry within 10 minutes.",
 		submit: "Permanently delete my account",
 		pending: "Submitting your request…",
 		error: "Deletion could not be confirmed. Retry with the same request.",

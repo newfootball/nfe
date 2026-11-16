@@ -34,6 +34,8 @@ const env = {
 	// callbacks only, which never reach the identity tables.
 	START_APPWRITE_DATABASE: "recovery-proof-unused",
 	START_OAUTH_PROVISIONER_KEY: credentials.proofKey,
+	// users.write: a completed reset revokes every session of the account.
+	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: credentials.proofKey,
 	START_GOOGLE_ENABLED: "true",
 	START_GOOGLE_CLIENT_ID: "synthetic-never-exchanged",
 	START_GOOGLE_CLIENT_SECRET: "synthetic-never-exchanged-secret",

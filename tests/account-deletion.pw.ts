@@ -107,18 +107,20 @@ test("normal: anonymous, cross-origin and non-admin deletion boundaries", async 
 	).toBe(false);
 });
 
-for (const [locale, title, confirm, submit] of [
+for (const [locale, title, confirm, submit, password] of [
 	[
 		"fr",
 		"Supprimer mon compte",
 		"Je confirme la suppression définitive de mon compte et de tous ces messages.",
 		"Supprimer définitivement mon compte",
+		"Mot de passe actuel",
 	],
 	[
 		"en",
 		"Delete my account",
 		"I confirm the permanent deletion of my account and all these messages.",
 		"Permanently delete my account",
+		"Current password",
 	],
 ] as const) {
 	test(`normal: ${locale} confirmation is required`, async ({
@@ -139,6 +141,9 @@ for (const [locale, title, confirm, submit] of [
 		const button = page.getByRole("button", { name: submit, exact: true });
 		await expect(button).toBeDisabled();
 		await page.getByRole("checkbox", { name: confirm }).check();
+		// A session alone never deletes the account: the password is typed again.
+		await expect(button).toBeDisabled();
+		await page.getByLabel(password).fill(a.password);
 		await expect(button).toBeEnabled();
 	});
 }
@@ -220,6 +225,7 @@ test("normal: real account fence and withdrawal", async ({
 			name: "Je confirme la suppression définitive de mon compte et de tous ces messages.",
 		})
 		.check();
+	await page.getByLabel("Mot de passe actuel").fill(a.password);
 	await page
 		.getByRole("button", {
 			name: "Supprimer définitivement mon compte",
@@ -564,6 +570,7 @@ test("normal: mounted own deletion blocks on ambiguous allocation", async ({
 			name: "Je confirme la suppression définitive de mon compte et de tous ces messages.",
 		})
 		.check();
+	await page.getByLabel("Mot de passe actuel").fill(blocked.password);
 	await page
 		.getByRole("button", {
 			name: "Supprimer définitivement mon compte",
@@ -636,13 +643,21 @@ test("normal: foreign shared reference blocks purge and retains exact versions",
 			call(
 				request,
 				"deleteOwnAccount",
-				{ requestId: operationId, confirmation: "DELETE_ALL_SENT_RECEIVED" },
+				{
+					requestId: operationId,
+					confirmation: "DELETE_ALL_SENT_RECEIVED",
+					password: shared.password,
+				},
 				shared.secret,
 			),
 			call(
 				request,
 				"deleteOwnAccount",
-				{ requestId: operationId, confirmation: "DELETE_ALL_SENT_RECEIVED" },
+				{
+					requestId: operationId,
+					confirmation: "DELETE_ALL_SENT_RECEIVED",
+					password: shared.password,
+				},
 				shared.secret,
 			),
 		]);

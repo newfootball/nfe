@@ -6,21 +6,36 @@ import {
 } from "../lib/account-deletion";
 import { accountDeletionMessages } from "../lib/account-deletion-messages";
 import { clearIdentityCache } from "../lib/auth-cache";
+import { Field } from "./auth-shell";
 import { SettingsSection } from "./settings";
 import { Button } from "./ui/button";
 
-export function AccountDeletionForm({ locale }: { locale: "fr" | "en" }) {
+export function AccountDeletionForm({
+	locale,
+	hasPassword,
+}: {
+	locale: "fr" | "en";
+	hasPassword: boolean;
+}) {
 	const t = accountDeletionMessages[locale];
 	const queryClient = useQueryClient();
 	const [confirmed, setConfirmed] = useState(false);
+	const [password, setPassword] = useState("");
 	const [requestId, setRequestId] = useState<string>();
 	const mutation = useMutation({
 		retry: false,
 		mutationFn: async (id: string) => {
 			const result = await deleteOwnAccount({
-				data: { requestId: id, confirmation: "DELETE_ALL_SENT_RECEIVED" },
+				data: {
+					requestId: id,
+					confirmation: "DELETE_ALL_SENT_RECEIVED",
+					...(hasPassword ? { password } : {}),
+				},
 			});
-			if (!result.ok) throw new Error("Deletion unavailable");
+			if (!result.ok)
+				throw new Error(
+					result.error === "credentials" ? "credentials" : "unavailable",
+				);
 			return result.value;
 		},
 		onSuccess: async () => {
@@ -33,7 +48,8 @@ export function AccountDeletionForm({ locale }: { locale: "fr" | "en" }) {
 		<form
 			onSubmit={(event) => {
 				event.preventDefault();
-				if (!confirmed || mutation.isPending) return;
+				if (!confirmed || mutation.isPending || (hasPassword && !password))
+					return;
 				const id = requestId ?? crypto.randomUUID();
 				setRequestId(id);
 				mutation.mutate(id);
@@ -52,15 +68,43 @@ export function AccountDeletionForm({ locale }: { locale: "fr" | "en" }) {
 					/>
 					{t.confirmation}
 				</label>
+				{hasPassword ? (
+					<div className="max-w-sm">
+						<Field
+							label={t.password}
+							name="deletion-password"
+							type="password"
+							autoComplete="current-password"
+							required
+							maxLength={256}
+							value={password}
+							disabled={mutation.isPending}
+							onChange={(event) => {
+								setPassword(event.target.value);
+								mutation.reset();
+							}}
+						/>
+					</div>
+				) : (
+					<p className="text-[13px] leading-relaxed text-muted-foreground">
+						{t.googleReauth}
+					</p>
+				)}
 				{mutation.isError && (
 					<p role="alert" className="text-red-500">
-						{t.error}
+						{mutation.error.message === "credentials"
+							? hasPassword
+								? t.wrongPassword
+								: t.staleSession
+							: t.error}
 					</p>
 				)}
 				<Button
 					type="submit"
 					variant="destructive"
-					disabled={!confirmed || mutation.isPending}
+					disabled={
+						!confirmed || mutation.isPending || (hasPassword && !password)
+					}
 				>
 					{mutation.isPending ? t.pending : t.submit}
 				</Button>

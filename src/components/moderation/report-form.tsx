@@ -60,7 +60,13 @@ export function ReportForm({
 				</Button>
 				{change.isError && <p role="alert">{t.error}</p>}
 				{change.isSuccess && (
-					<p role="status">{change.data.created ? t.sent : t.duplicate}</p>
+					<p role="status">
+						{change.data.created
+							? t.sent
+							: change.data.limited
+								? t.limited
+								: t.duplicate}
+					</p>
 				)}
 			</form>
 		</details>
