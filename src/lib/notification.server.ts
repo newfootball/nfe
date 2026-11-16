@@ -48,94 +48,153 @@ function databaseId() {
 	if (!id) throw new AuthFailure("unavailable");
 	return id;
 }
-async function publicRow(tableId: string, id: string) {
+type Rows = Map<string, Models.DefaultRow>;
+async function rowsById(
+	db: TablesDB,
+	tableId: string,
+	ids: string[],
+	queries: string[] = [],
+) {
+	const unique = [...new Set(ids)],
+		rows: Rows = new Map();
+	if (!unique.length) return rows;
 	try {
-		return await new TablesDB(client(configuration())).getRow({
+		const result = await db.listRows({
 			databaseId: databaseId(),
 			tableId,
-			rowId: id,
+			queries: [
+				Query.equal("$id", unique),
+				Query.limit(unique.length),
+				...queries,
+			],
+			total: false,
 		});
+		for (const row of result.rows) rows.set(row.$id, row);
 	} catch (e) {
 		if (!absent(e)) throw e;
-		return null;
 	}
+	return rows;
 }
-async function presentation(
+const ids = (rows: Models.DefaultRow[], field: string) =>
+	rows.flatMap((row) => (row[field] ? [String(row[field])] : []));
+const PUBLIC_POST_TYPES = new Set([
+	"LIKE",
+	"COMMENT",
+	"POST_RESTORED",
+	"REPORT_REVIEWED",
+]);
+type Related = {
+	profiles: Rows;
+	posts: Rows;
+	rejected: Rows;
+	messages: Rows;
+};
+function targetAvailable(
 	row: Models.DefaultRow,
+	actor: Models.DefaultRow | undefined,
+	viewerId: string,
+	related: Related,
+) {
+	if (!row.targetId) return false;
+	const target = String(row.targetId);
+	if (row.type === "FOLLOW") return !!related.profiles.get(target)?.isOnboarded;
+	if (row.type === "POST_REJECTED") {
+		const post = related.rejected.get(target);
+		return post?.userId === viewerId && post.status === "REJECTED";
+	}
+	if (PUBLIC_POST_TYPES.has(String(row.type))) {
+		const post = related.posts.get(target);
+		return (
+			post?.status === "PUBLISHED" &&
+			!!related.profiles.get(String(post.userId))?.isOnboarded
+		);
+	}
+	if (row.type !== "MESSAGE" || !actor?.isOnboarded) return false;
+	const message = related.messages.get(String(row.entityId));
+	return (
+		!!message &&
+		message.toUserId === viewerId &&
+		message.toUserId === row.recipientId &&
+		message.fromUserId === row.actorId &&
+		message.fromUserId === row.targetId
+	);
+}
+export async function presentNotifications(
+	rows: Models.DefaultRow[],
 	db: TablesDB,
 	viewerId: string,
-): Promise<Notification> {
-	const actor = row.actorId
-		? await publicRow("profiles", String(row.actorId))
-		: null;
-	let available = false;
-	if (row.targetId && row.type === "FOLLOW") {
-		const target = await publicRow("profiles", String(row.targetId));
-		available = !!target?.isOnboarded;
-	} else if (row.targetId && row.type === "POST_REJECTED") {
-		try {
-			// Session ACL: the author keeps read access to a rejected post.
-			const post = await db.getRow({
-				databaseId: databaseId(),
-				tableId: "posts",
-				rowId: String(row.targetId),
-				queries: [Query.select(["userId", "status"])],
-			});
-			available = post.userId === viewerId && post.status === "REJECTED";
-		} catch (e) {
-			if (!absent(e)) throw e;
-		}
-	} else if (
-		row.targetId &&
-		(row.type === "LIKE" ||
-			row.type === "COMMENT" ||
-			row.type === "POST_RESTORED" ||
-			row.type === "REPORT_REVIEWED")
-	) {
-		const post = await publicRow("posts", String(row.targetId));
-		if (post?.status === "PUBLISHED") {
-			const author = await publicRow("profiles", String(post.userId));
-			available = !!author?.isOnboarded;
-		}
-	} else if (row.targetId && row.type === "MESSAGE" && actor?.isOnboarded) {
-		try {
-			// Session ACL and explicit membership check; never use a privileged message read.
-			const message = await db.getRow({
-				databaseId: databaseId(),
-				tableId: "messages",
-				rowId: String(row.entityId),
-			});
-			available =
-				message.toUserId === viewerId &&
-				message.toUserId === row.recipientId &&
-				message.fromUserId === row.actorId &&
-				message.fromUserId === row.targetId;
-		} catch (e) {
-			if (!absent(e)) throw e;
-		}
-	}
-	return {
-		id: row.$id,
-		type: row.type,
-		actor: {
-			id: actor?.isOnboarded ? String(row.actorId) : null,
-			name:
-				actor?.isOnboarded && typeof actor.name === "string"
-					? actor.name
-					: null,
-			image:
-				actor?.isOnboarded && typeof actor.image === "string"
-					? actor.image
-					: null,
-		},
-		target: {
-			id: typeof row.targetId === "string" ? row.targetId : null,
-			available,
-		},
-		metadata: { entityId: String(row.entityId), source: row.source },
-		createdAt: new Date(String(row.occurredAt)).toISOString(),
-		readAt: row.readAt ? new Date(String(row.readAt)).toISOString() : null,
-	};
+	publicDb = new TablesDB(client(configuration())),
+): Promise<Notification[]> {
+	const of = (match: (type: string) => boolean) =>
+		rows.filter((row) => match(String(row.type)));
+	const [profiles, posts, rejected, messages] = await Promise.all([
+		rowsById(publicDb, "profiles", [
+			...ids(rows, "actorId"),
+			...ids(
+				of((t) => t === "FOLLOW"),
+				"targetId",
+			),
+		]),
+		rowsById(
+			publicDb,
+			"posts",
+			ids(
+				of((t) => PUBLIC_POST_TYPES.has(t)),
+				"targetId",
+			),
+		),
+		// Session ACL: the author keeps read access to a rejected post.
+		rowsById(
+			db,
+			"posts",
+			ids(
+				of((t) => t === "POST_REJECTED"),
+				"targetId",
+			),
+			[Query.select(["$id", "userId", "status"])],
+		),
+		// Session ACL and explicit membership check; never use a privileged message read.
+		rowsById(
+			db,
+			"messages",
+			ids(
+				of((t) => t === "MESSAGE").filter((row) => row.targetId),
+				"entityId",
+			),
+		),
+	]);
+	const authorIds = [...posts.values()]
+		.filter((post) => post.status === "PUBLISHED")
+		.map((post) => String(post.userId))
+		.filter((id) => !profiles.has(id));
+	for (const [id, row] of await rowsById(publicDb, "profiles", authorIds))
+		profiles.set(id, row);
+	const related = { profiles, posts, rejected, messages };
+	return rows.map((row) => {
+		const actor = row.actorId ? profiles.get(String(row.actorId)) : undefined;
+		return {
+			id: row.$id,
+			type: row.type,
+			actor: {
+				id: actor?.isOnboarded ? String(row.actorId) : null,
+				name:
+					actor?.isOnboarded && typeof actor.name === "string"
+						? actor.name
+						: null,
+				image:
+					actor?.isOnboarded && typeof actor.image === "string"
+						? actor.image
+						: null,
+			},
+			target: {
+				id: typeof row.targetId === "string" ? row.targetId : null,
+				available: targetAvailable(row, actor, viewerId, related),
+			},
+			metadata: { entityId: String(row.entityId), source: row.source },
+			createdAt: new Date(String(row.occurredAt)).toISOString(),
+			readAt: row.readAt ? new Date(String(row.readAt)).toISOString() : null,
+		};
+	});
 }
 export function readNotifications(input: Validated<NotificationPageInput>) {
 	return boundary(async (): Promise<NotificationPage> => {
@@ -190,8 +249,10 @@ export function readNotifications(input: Validated<NotificationPageInput>) {
 		const last = r.rows[19];
 		return {
 			viewerId: viewer.id,
-			notifications: await Promise.all(
-				r.rows.slice(0, 20).map((row) => presentation(row, db, viewer.id)),
+			notifications: await presentNotifications(
+				r.rows.slice(0, 20),
+				db,
+				viewer.id,
 			),
 			unread: count.total,
 			nextCursor:
