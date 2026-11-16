@@ -17,8 +17,7 @@ const labelClass = "text-sm font-medium";
 const chip =
 	"relative cursor-pointer rounded-full border border-hair px-3 py-1.5 text-sm transition-colors hover:border-foreground has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
 
-const TABS = ["identity", "pitch", "clubSection", "settings"] as const;
-type Tab = (typeof TABS)[number];
+type Tab = "identity" | "pitch" | "clubSection" | "settings";
 
 function Panel({
 	id,
@@ -58,6 +57,17 @@ export function ProfileForm({
 	const jumping = useRef(false);
 	const p = own.profile;
 	const d = own.details;
+	const type = p?.userType;
+	const isPlayer = type === "PLAYER";
+	const isClub = type === "CLUB";
+	const hasBirth = isPlayer || type === "COACH" || type === "RECRUITER";
+	const hasClub = hasBirth;
+	const tabs: Tab[] = [
+		"identity",
+		...(isPlayer ? (["pitch"] as const) : []),
+		...(hasClub || isClub ? (["clubSection"] as const) : []),
+		"settings",
+	];
 	async function refresh() {
 		await router.invalidate();
 	}
@@ -109,21 +119,21 @@ export function ProfileForm({
 				aria-label={t.edit}
 				className="flex gap-1 overflow-x-auto border-b border-hair"
 				onKeyDown={(event) => {
-					const i = TABS.indexOf(tab);
+					const i = tabs.indexOf(tab);
 					const index: Record<string, number> = {
-						ArrowRight: (i + 1) % TABS.length,
-						ArrowLeft: (i - 1 + TABS.length) % TABS.length,
+						ArrowRight: (i + 1) % tabs.length,
+						ArrowLeft: (i - 1 + tabs.length) % tabs.length,
 						Home: 0,
-						End: TABS.length - 1,
+						End: tabs.length - 1,
 					};
-					const next = TABS[index[event.key] ?? -1];
+					const next = tabs[index[event.key] ?? -1];
 					if (!next) return;
 					event.preventDefault();
 					setTab(next);
 					document.getElementById(`tab-${next}`)?.focus();
 				}}
 			>
-				{TABS.map((v) => (
+				{tabs.map((v) => (
 					<button
 						key={v}
 						type="button"
@@ -175,18 +185,25 @@ export function ProfileForm({
 							biography: nullable("biography"),
 							localisation: place?.label ?? (readCityText(f) || null),
 							place,
-							fullName: nullable("fullName"),
-							birthday: nullable("birthDate"),
-							position: f.getAll("position") as ProfileEdit["position"],
-							foot: f.getAll("foot") as ProfileEdit["foot"],
-							license: nullable("license"),
-							clubSize:
-								p?.userType === "CLUB" ? Number(str("clubSize")) || null : null,
-							clubPosition:
-								p?.userType === "CLUB" ? nullable("clubPosition") : null,
-							jerseyNumber:
-								str("jerseyNumber") === "" ? null : Number(str("jerseyNumber")),
-							club: p?.userType === "CLUB" ? null : nullable("club"),
+							fullName: isClub ? (d?.fullName ?? null) : nullable("fullName"),
+							birthday: hasBirth
+								? nullable("birthDate")
+								: (d?.birthday?.slice(0, 10) ?? null),
+							position: (isPlayer
+								? f.getAll("position")
+								: (p?.position ?? [])) as ProfileEdit["position"],
+							foot: (isPlayer
+								? f.getAll("foot")
+								: (p?.foot ?? [])) as ProfileEdit["foot"],
+							license: isPlayer ? nullable("license") : (d?.license ?? null),
+							clubSize: isClub ? Number(str("clubSize")) || null : null,
+							clubPosition: isClub ? nullable("clubPosition") : null,
+							jerseyNumber: !isPlayer
+								? undefined
+								: str("jerseyNumber") === ""
+									? null
+									: Number(str("jerseyNumber")),
+							club: hasClub ? nullable("club") : undefined,
 						};
 						const result = await saveProfile({ data });
 						if (!result.ok) {
@@ -239,91 +256,110 @@ export function ProfileForm({
 							defaultValue={p?.biography ?? ""}
 						/>
 					</label>
-					<div className="grid gap-4 sm:grid-cols-2">
-						{field(
-							"birthDate",
-							t.birthDate,
-							d?.birthday?.slice(0, 10) ?? "",
-							"date",
-							false,
-						)}
-						{field("fullName", t.fullName, d?.fullName ?? "", "text", false)}
-					</div>
-				</Panel>
-				<Panel id="pitch" active={tab}>
-					<fieldset className="space-y-2">
-						<legend className={`${labelClass} mb-2`}>{t.position}</legend>
-						<div className="flex flex-wrap gap-2">
-							{POSITIONS.map((v) => (
-								<label key={v} className={chip}>
-									<input
-										type="checkbox"
-										name="position"
-										value={v}
-										defaultChecked={p?.position.includes(v)}
-										className="absolute inset-0 cursor-pointer opacity-0"
-									/>
-									{positionMessages[locale][v]}
-								</label>
-							))}
-						</div>
-					</fieldset>
-					<fieldset className="space-y-2">
-						<legend className={`${labelClass} mb-2`}>{t.foot}</legend>
-						<div className="flex flex-wrap gap-2">
-							{(["LEFT", "RIGHT"] as const).map((v) => (
-								<label key={v} className={chip}>
-									<input
-										type="checkbox"
-										name="foot"
-										value={v}
-										defaultChecked={p?.foot.includes(v)}
-										className="absolute inset-0 cursor-pointer opacity-0"
-									/>
-									{t.feet[v]}
-								</label>
-							))}
-						</div>
-					</fieldset>
-					{field("license", t.license, d?.license ?? "", "text", false)}
-				</Panel>
-				<Panel id="clubSection" active={tab}>
-					<div className="grid grid-cols-[6rem_1fr] gap-4">
-						<label className="block space-y-1.5">
-							<span className={labelClass}>{t.jerseyNumber}</span>
-							<input
-								className={`${inputClass} font-display tabular-nums`}
-								name="jerseyNumber"
-								type="number"
-								inputMode="numeric"
-								min={0}
-								max={99}
-								defaultValue={own.identity?.jerseyNumber ?? ""}
-							/>
-						</label>
-						{p?.userType !== "CLUB" &&
-							field(
-								"club",
-								t.club,
-								own.identity?.club ?? "",
-								"text",
-								false,
-								128,
-							)}
-					</div>
-					{p?.userType === "CLUB" && (
-						<div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
-							{field("clubSize", t.clubSize, d?.clubSize ?? "", "number", true)}
-							{field(
-								"clubPosition",
-								t.clubPosition,
-								d?.clubPosition ?? "",
-								"text",
-								true,
-							)}
+					{(hasBirth || !isClub) && (
+						<div className="grid gap-4 sm:grid-cols-2">
+							{hasBirth &&
+								field(
+									"birthDate",
+									t.birthDate,
+									d?.birthday?.slice(0, 10) ?? "",
+									"date",
+									false,
+								)}
+							{!isClub &&
+								field("fullName", t.fullName, d?.fullName ?? "", "text", false)}
 						</div>
 					)}
 				</Panel>
+				{isPlayer && (
+					<Panel id="pitch" active={tab}>
+						<fieldset className="space-y-2">
+							<legend className={`${labelClass} mb-2`}>{t.position}</legend>
+							<div className="flex flex-wrap gap-2">
+								{POSITIONS.map((v) => (
+									<label key={v} className={chip}>
+										<input
+											type="checkbox"
+											name="position"
+											value={v}
+											defaultChecked={p?.position.includes(v)}
+											className="absolute inset-0 cursor-pointer opacity-0"
+										/>
+										{positionMessages[locale][v]}
+									</label>
+								))}
+							</div>
+						</fieldset>
+						<fieldset className="space-y-2">
+							<legend className={`${labelClass} mb-2`}>{t.foot}</legend>
+							<div className="flex flex-wrap gap-2">
+								{(["LEFT", "RIGHT"] as const).map((v) => (
+									<label key={v} className={chip}>
+										<input
+											type="checkbox"
+											name="foot"
+											value={v}
+											defaultChecked={p?.foot.includes(v)}
+											className="absolute inset-0 cursor-pointer opacity-0"
+										/>
+										{t.feet[v]}
+									</label>
+								))}
+							</div>
+						</fieldset>
+						{field("license", t.license, d?.license ?? "", "text", false)}
+					</Panel>
+				)}
+				{(hasClub || isClub) && (
+					<Panel id="clubSection" active={tab}>
+						{hasClub && (
+							<div
+								className={isPlayer ? "grid grid-cols-[6rem_1fr] gap-4" : ""}
+							>
+								{isPlayer && (
+									<label className="block space-y-1.5">
+										<span className={labelClass}>{t.jerseyNumber}</span>
+										<input
+											className={`${inputClass} font-display tabular-nums`}
+											name="jerseyNumber"
+											type="number"
+											inputMode="numeric"
+											min={0}
+											max={99}
+											defaultValue={own.identity?.jerseyNumber ?? ""}
+										/>
+									</label>
+								)}
+								{field(
+									"club",
+									t.club,
+									own.identity?.club ?? "",
+									"text",
+									false,
+									128,
+								)}
+							</div>
+						)}
+						{isClub && (
+							<div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+								{field(
+									"clubSize",
+									t.clubSize,
+									d?.clubSize ?? "",
+									"number",
+									true,
+								)}
+								{field(
+									"clubPosition",
+									t.clubPosition,
+									d?.clubPosition ?? "",
+									"text",
+									true,
+								)}
+							</div>
+						)}
+					</Panel>
+				)}
 				<Panel id="settings" active={tab}>
 					<label className="block space-y-1.5">
 						<span className={labelClass}>{t.locale}</span>
