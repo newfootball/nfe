@@ -36,6 +36,7 @@ import {
 import { messageNotification } from "./notification-contract";
 import { stageNotification } from "./notification-outbox.server";
 import type { Validated } from "./profile-input";
+import { reportUnexpected } from "./server-failure.server";
 
 const fields = [
 	"$id",
@@ -62,6 +63,7 @@ async function boundary<T>(run: () => Promise<T>): Promise<MessagingResult<T>> {
 				ok: false,
 				error: e.reason === "credentials" ? "unauthorized" : e.reason,
 			};
+		reportUnexpected("messaging", e);
 		return { ok: false, error: "unavailable" };
 	}
 }

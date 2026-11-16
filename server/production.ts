@@ -4,12 +4,19 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { isInternalPath, startConsumer } from "./consumer";
 import { validateRuntimeEnv } from "./env";
+import { takeBoundaryFailures } from "./failures";
 import {
 	createAppwriteProbe,
 	livenessResponse,
 	readinessResponse,
 } from "./health";
 import { canonicalRedirect, publicRequestUrl } from "./proxy";
+import {
+	decodePath,
+	forwardRequest,
+	newRequestId,
+	withRequestId,
+} from "./request";
 import { installGracefulShutdown } from "./shutdown";
 import { serveStatic } from "./static";
 import {
@@ -89,15 +96,15 @@ async function route(request: Request, url: URL, requestId: string) {
 	const redirect = canonicalRedirect(url, config.origin, request.method);
 	if (redirect) return redirect;
 	if (url.pathname === clientErrorPath) return clientError(request);
-	const pathname = decodeURIComponent(url.pathname);
+	const pathname = decodePath(url.pathname);
+	if (pathname === undefined)
+		return new Response("Bad Request", { status: 400, headers: noStore });
 	if (isInternalPath(pathname))
 		return new Response("Not Found", { status: 404, headers: noStore });
 	const file = await serveStatic(clientRoot, request, pathname);
 	if (file) return file;
 	try {
-		return await handler.fetch(
-			url.href === request.url ? request : new Request(url, request),
-		);
+		return await handler.fetch(forwardRequest(request, url, requestId));
 	} catch (error) {
 		// Never serialize the error: it may carry upstream bodies or credentials.
 		emit("request_failed", {
@@ -118,18 +125,21 @@ const server = Bun.serve({
 	port: config.port,
 	async fetch(request) {
 		const url = publicRequestUrl(request, config.trustProxy);
+		const requestId = newRequestId();
 		if (url.pathname === "/healthz")
-			return livenessResponse(shutdown.isDraining());
+			return withRequestId(livenessResponse(shutdown.isDraining()), requestId);
 		if (url.pathname === "/readyz")
-			return readinessResponse(shutdown.isDraining(), await appwriteReady());
+			return withRequestId(
+				readinessResponse(shutdown.isDraining(), await appwriteReady()),
+				requestId,
+			);
 		const started = performance.now();
-		const requestId = crypto.randomUUID().slice(0, 8);
 		metrics.begin();
 		let status = 500;
 		try {
 			const response = await route(request, url, requestId);
 			status = response.status;
-			return response;
+			return withRequestId(response, requestId);
 		} finally {
 			const durationMs = Math.round(performance.now() - started);
 			metrics.end(status, durationMs);
@@ -164,7 +174,7 @@ const consumer = startConsumer({
 		),
 });
 const metricsTimer = setInterval(async () => {
-	const window = metrics.flush();
+	const window = metrics.flush(takeBoundaryFailures());
 	const resources = await readResources();
 	emit("metrics", { ...window, ...resources, clientErrorsDropped });
 	clientErrorsDropped = 0;

@@ -43,6 +43,7 @@ import {
 import { postRevision } from "./post-text.server";
 import type { PostTextResult } from "./post-text-contract";
 import type { Validated } from "./profile-input";
+import { reportUnexpected } from "./server-failure.server";
 
 const Conflict = LifecycleConflict;
 async function boundary<T>(run: () => Promise<T>): Promise<PostTextResult<T>> {
@@ -61,6 +62,7 @@ async function boundary<T>(run: () => Promise<T>): Promise<PostTextResult<T>> {
 				ok: false,
 				error: e.reason === "credentials" ? "unauthorized" : e.reason,
 			};
+		reportUnexpected("post-lifecycle", e);
 		return { ok: false, error: "unavailable" };
 	}
 }
@@ -421,6 +423,7 @@ export async function readPostLifecycle(
 				ok: false,
 				error: e.reason === "credentials" ? "unauthorized" : e.reason,
 			};
+		reportUnexpected("post-lifecycle", e);
 		return { ok: false, error: "unavailable" };
 	}
 }

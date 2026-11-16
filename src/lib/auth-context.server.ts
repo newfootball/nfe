@@ -8,6 +8,7 @@ import {
 import { Account, AppwriteException, Client } from "node-appwrite";
 import { requireActiveAccount } from "./account-lifecycle-anchor.server";
 import { isTrustedMutation, sessionCookiePolicy } from "./auth-policy";
+import { reportUnexpected } from "./server-failure.server";
 
 export type AuthError =
 	| "credentials"
@@ -58,6 +59,7 @@ export function client(config: ReturnType<typeof configuration>) {
 }
 export async function boundary<T>(
 	run: () => Promise<T>,
+	module = "auth",
 ): Promise<AuthResult<T>> {
 	privateResponse();
 	try {
@@ -65,6 +67,7 @@ export async function boundary<T>(
 	} catch (error) {
 		if (error instanceof AuthFailure) return { ok: false, error: error.reason };
 		// Do not serialize SDK errors, response bodies, credentials or configuration.
+		reportUnexpected(module, error);
 		return { ok: false, error: "unavailable" };
 	}
 }

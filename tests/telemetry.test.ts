@@ -52,6 +52,7 @@ test("metrics windows report status classes, percentiles and saturation, then re
 		windowMs: 60_000,
 		requests: 100,
 		status: { "2xx": 90, "3xx": 0, "4xx": 9, "5xx": 1 },
+		boundaryFailures: 0,
 		errorRate: 0.01,
 		p50Ms: 50,
 		p95Ms: 95,
@@ -67,6 +68,7 @@ test("thresholds need a minimum sample for rates and always watch resources", ()
 	const base = {
 		windowMs: 60_000,
 		status: { "2xx": 0, "3xx": 0, "4xx": 0, "5xx": 5 },
+		boundaryFailures: 0,
 		p50Ms: 10,
 		p99Ms: 5000,
 		maxMs: 5000,
