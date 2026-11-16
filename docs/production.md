@@ -400,9 +400,11 @@ Admins suspend an account from **Admin › Users** with a reason and an optional
 lifecycle anchor to `SUSPENDED`, so the account can no longer sign in or use a session and
 its content leaves feeds, explore, the sitemap and its public profile; its sessions are
 also revoked. A fixed-term suspension lapses on its own at the end date. Every decision is
-recorded in `account_suspension_events` (actor, action, reason, end date). No new
-environment variable: `START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY` already reads and
-writes these tables and revokes sessions.
+recorded in `account_suspension_events` (actor, action, reason, end date). Admin accounts
+(label `admin`) cannot be suspended. No new environment variable:
+`START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY` reads and writes these tables and revokes
+sessions; it **must also carry `users.read`** to read the target's labels. Without that
+scope every suspension is refused (fails closed).
 
 Operator step, **before** deploying an image that contains this change: apply the
 additive `account-suspension-v1` schema with a temporary key carrying the same scopes as

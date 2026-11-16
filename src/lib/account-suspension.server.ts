@@ -48,6 +48,7 @@ export type SuspensionServices = {
 	db: Db;
 	databaseId: string;
 	revokeSessions: (userId: string) => Promise<unknown>;
+	isAdmin: (userId: string) => Promise<boolean>;
 	now: () => number;
 };
 
@@ -127,6 +128,7 @@ export async function suspendWith(
 	s: SuspensionServices,
 ) {
 	const { admin, data } = await authorize(input, s, (d) => d.userId);
+	if (await s.isAdmin(data.userId)) throw new AuthFailure("forbidden");
 	const now = s.now();
 	if (!acceptableEnd(data.endsAt, now)) throw new AuthFailure("invalid");
 	const endsAt = data.endsAt ? new Date(data.endsAt).toISOString() : null;
@@ -290,6 +292,10 @@ function services(): SuspensionServices {
 			new Users(client(configuration()).setKey(key)).deleteSessions({
 				userId,
 			}),
+		isAdmin: async (userId) =>
+			(
+				await new Users(client(configuration()).setKey(key)).get({ userId })
+			).labels.includes("admin"),
 		now: Date.now,
 	};
 }

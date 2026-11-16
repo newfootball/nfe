@@ -137,6 +137,7 @@ function harness(
 		seed?: Record<string, Record<string, object>>;
 		role?: "admin" | "member";
 		revoke?: () => Promise<unknown>;
+		admins?: string[];
 	} = {},
 ) {
 	const fake = fakeDb({
@@ -157,6 +158,7 @@ function harness(
 			if (options.revoke) await options.revoke();
 			revoked.push(userId);
 		},
+		isAdmin: async (userId) => (options.admins ?? ["admin"]).includes(userId),
 		now: () => NOW,
 	};
 	return { ...fake, s, revoked };
@@ -222,6 +224,24 @@ describe("suspend and reinstate", () => {
 			"forbidden",
 		);
 		expect(h.log.commits).toBe(0);
+	});
+	test("an admin cannot suspend another admin, and a failed label read fails closed", async () => {
+		const h = harness({
+			admins: ["admin", "other"],
+			seed: { profiles: { target: {}, admin: {}, other: {} } },
+		});
+		await rejects(
+			suspendWith(suspend({ userId: "other", reason }), h.s),
+			"forbidden",
+		);
+		expect(h.log.commits).toBe(0);
+		expect(h.revoked).toEqual([]);
+		const denied = harness();
+		denied.s.isAdmin = () => Promise.reject(new Error("missing scope"));
+		await expect(
+			suspendWith(suspend({ userId: "target", reason }), denied.s),
+		).rejects.toThrow("missing scope");
+		expect(denied.log.commits).toBe(0);
 	});
 	test("an admin cannot suspend themselves or an unknown account", async () => {
 		const h = harness();
