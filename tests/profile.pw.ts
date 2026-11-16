@@ -267,7 +267,12 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 			expect(publicRow.position).toEqual(["LEFT_WINGER", "STRIKER"]);
 			expect(publicRow.foot).toEqual(["LEFT", "RIGHT"]);
 		}
+		if (type === "COACH" || type === "RECRUITER") {
+			expect(publicRow.clubName).toBe(`Private club ${type}`);
+			expect(privateRow.fullName).toBeNull();
+		}
 		if (type === "CLUB") {
+			expect(privateRow.fullName).toBe("Private club CLUB");
 			expect(privateRow.clubSize).toBe(25);
 			expect(privateRow.clubPosition).toBe("Private director");
 			expect(privateRow.birthday).toBeNull();
@@ -297,7 +302,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 			user.email,
 			user.name,
 			"private-license-player",
-			"Private club",
+			...(type === "CLUB" ? ["Private club"] : []),
 			"Private director",
 			"2001-03-04",
 		])
@@ -315,9 +320,10 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		await page
 			.getByRole("textbox", { name: "Biography", exact: true })
 			.fill("Updated biography");
-		await page
-			.getByLabel("Private full name / club")
-			.fill(`Private edited ${type}`);
+		if (type !== "CLUB")
+			await page
+				.getByLabel("Private full name / club")
+				.fill(`Private edited ${type}`);
 		const edit = postCall(page);
 		await page.getByRole("button", { name: "Save", exact: true }).click();
 		editCall = await edit;

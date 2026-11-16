@@ -235,6 +235,9 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 			userType: data.userType,
 			isOnboarded: true,
 			updatedAt: new Date().toISOString(),
+			...(data.userType === "COACH" || data.userType === "RECRUITER"
+				? await clubLink(data.clubName)
+				: {}),
 			position: data.userType === "PLAYER" ? data.position : [],
 			foot:
 				data.userType === "PLAYER"
@@ -246,7 +249,7 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 		const details: Record<string, unknown> = {};
 		if ("birthDate" in data)
 			details.birthday = `${data.birthDate}T00:00:00.000Z`;
-		if ("clubName" in data) details.fullName = data.clubName;
+		if (data.userType === "CLUB") details.fullName = data.clubName;
 		if ("license" in data) details.license = data.license || null;
 		if (data.userType === "CLUB") {
 			details.clubSize = data.clubSize;
