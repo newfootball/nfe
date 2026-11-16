@@ -350,12 +350,15 @@ export function MessageThread({
 }) {
 	const t = messagingMessages[locale],
 		client = useQueryClient(),
-		options = messageHistoryOptions(ownerId, peerId),
-		history = useInfiniteQuery(options);
+		options = messageHistoryOptions(ownerId, peerId);
 	const [content, setContent] = useState(""),
 		[notice, setNotice] = useState(""),
 		[sending, setSending] = useState(false),
 		[reading, setReading] = useState(false);
+	const history = useInfiniteQuery({
+		...options,
+		refetchInterval: sending ? false : options.refetchInterval,
+	});
 	const retry = useRef<{ content: string; requestId: string } | null>(null),
 		live = useRef(true);
 	useEffect(() => {

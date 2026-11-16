@@ -697,3 +697,73 @@ test("legacy conversation links preserve recipient, preferred FR/EN and guest re
 		await expect(page).toHaveURL(`${origin}/${locale}/messages`);
 	}
 });
+
+test.describe("live conversation updates", () => {
+	test.use({ serviceWorkers: "block" });
+
+	test("new messages and unread counts arrive without reload; hidden tabs stop polling", async ({
+		page,
+		context,
+		request,
+	}) => {
+		await context.addCookies([
+			{
+				name: "nfe-session-dev",
+				value: fixture.actors[0]!.secret,
+				url: origin,
+			},
+		]);
+		await page.goto("/en/messages/actor-B");
+		await expect(
+			page.getByRole("heading", { name: "Messages", exact: true }),
+		).toBeVisible();
+		const arriving = `Live arrival ${crypto.randomUUID()}`;
+		value(await retrySend(request, 1, "actor-A", arriving));
+		await expect(page.getByText(arriving, { exact: true })).toBeVisible({
+			timeout: 25_000,
+		});
+
+		await page
+			.getByRole("link", { name: "Conversations", exact: true })
+			.click();
+		const row = page.locator("li").filter({
+			has: page.getByRole("link", { name: "actor-B", exact: true }),
+		});
+		await expect(row).toContainText(arriving);
+		const unread = async () =>
+			Number(
+				(await row.getByText(/^\d+ unread$/).textContent())?.split(" ")[0],
+			);
+		const before = await unread();
+		const next = `Live unread ${crypto.randomUUID()}`;
+		value(await retrySend(request, 1, "actor-A", next));
+		await expect(row).toContainText(next, { timeout: 25_000 });
+		await expect.poll(unread).toBe(before + 1);
+
+		const conversations = await rpcURL("getConversations");
+		let polls = 0;
+		page.on("request", (r) => {
+			if (r.url().startsWith(conversations)) polls++;
+		});
+		await page.evaluate(() => {
+			Object.defineProperty(document, "visibilityState", {
+				configurable: true,
+				get: () => "hidden",
+			});
+			document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+		});
+		await page.waitForLoadState("networkidle");
+		polls = 0;
+		await page.waitForTimeout(22_000);
+		expect(polls).toBe(0);
+		await page.evaluate(() => {
+			Object.defineProperty(document, "visibilityState", {
+				configurable: true,
+				get: () => "visible",
+			});
+			document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+		});
+		await expect.poll(() => polls, { timeout: 15_000 }).toBeGreaterThan(0);
+		noLeaks(await page.content());
+	});
+});

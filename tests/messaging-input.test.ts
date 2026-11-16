@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { messageDTO, messageEvent } from "../src/lib/messaging-contract";
+import {
+	messageDTO,
+	messageEvent,
+	messagingLivePolling,
+} from "../src/lib/messaging-contract";
 import {
 	MarkReadSchema,
 	MessagePageSchema,
@@ -98,4 +102,12 @@ test("messaging sign-in returnTo accepts only locale-scoped paths", async () => 
 		"/fr/messages/.hidden",
 	])
 		expect(safeReturnPath(path, "fr")).toBe("/fr/private");
+});
+
+describe("messaging live updates", () => {
+	test("polls on a bounded interval and pauses while the tab is hidden", () => {
+		expect(messagingLivePolling.refetchInterval).toBeGreaterThanOrEqual(5_000);
+		expect(messagingLivePolling.refetchInterval).toBeLessThanOrEqual(30_000);
+		expect(messagingLivePolling.refetchIntervalInBackground).toBe(false);
+	});
 });
