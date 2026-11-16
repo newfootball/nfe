@@ -23,14 +23,11 @@ export const ScoutingRequestSchema = z.strictObject({
 	page: z._default(z.int().check(z.gte(1), z.lte(50)), 1),
 });
 export type ScoutingRequest = z.infer<typeof ScoutingRequestSchema>;
-export const SCOUTING_ROLES = [
+const SCOUTING_ROLES = [
 	"RECRUITER",
 	"CLUB",
 ] as const satisfies readonly (typeof USER_TYPES)[number][];
-// Kept aligned with tools/appwrite-schema/scouting-v1-contract.mts.
-export const SCOUT_VERIFICATION = ["PENDING", "VERIFIED", "REJECTED"] as const;
-export type ScoutVerification = (typeof SCOUT_VERIFICATION)[number];
-export type ScoutAccess = "allowed" | "pending" | "rejected" | "forbidden";
+type ScoutAccess = "allowed" | "pending" | "rejected" | "forbidden";
 export function isScoutingRole(userType: unknown) {
 	return (SCOUTING_ROLES as readonly unknown[]).includes(userType);
 }

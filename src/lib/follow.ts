@@ -6,13 +6,14 @@ import {
 	validateFollowState,
 	validateFollowTarget,
 } from "./follow-input";
-export const getFollowState = createServerFn({ method: "GET" })
+
+const getFollowState = createServerFn({ method: "GET" })
 	.validator(validateFollowTarget)
 	.handler(({ data }) => readFollowState(data));
 export const setFollowing = createServerFn({ method: "POST" })
 	.validator(validateFollowState)
 	.handler(({ data }) => changeFollow(data));
-export const getOwnFollows = createServerFn({ method: "GET" })
+const getOwnFollows = createServerFn({ method: "GET" })
 	.validator(validateFollowList)
 	.handler(({ data }) => readOwnFollows(data));
 export const followOptions = (id: string) =>

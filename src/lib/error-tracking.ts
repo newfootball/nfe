@@ -55,7 +55,7 @@ export function startClientErrorTracking(
 	return sdk;
 }
 
-export function reportClientError(error: unknown, context: Context = {}) {
+function reportClientError(error: unknown, context: Context = {}) {
 	void startClientErrorTracking()?.then((Sentry) => {
 		Sentry?.withScope((scope) => {
 			if (context.boundary) scope.setTag("boundary", context.boundary);

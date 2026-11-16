@@ -12,9 +12,9 @@ type ExportBatch = {
 	failed: number;
 	purged: number;
 };
-export type OutboxCounts = { pending: number; failed: number };
+type OutboxCounts = { pending: number; failed: number };
 
-export type BackgroundConsumers = {
+type BackgroundConsumers = {
 	deletions: () => Promise<DeletionStep[]>;
 	notifications: () => Promise<NotificationBatch>;
 	media?: () => Promise<MediaPurgeBatch>;

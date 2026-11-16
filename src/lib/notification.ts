@@ -15,19 +15,20 @@ import {
 	validateNotificationPreferences,
 	validateNotificationViewer,
 } from "./notification-input";
-export const getNotifications = createServerFn({ method: "GET" })
+
+const getNotifications = createServerFn({ method: "GET" })
 	.validator(validateNotificationPage)
 	.handler(({ data }) => readNotifications(data));
 export const setNotificationsRead = createServerFn({ method: "POST" })
 	.validator(validateNotificationMark)
 	.handler(({ data }) => markNotifications(data));
-export const getUnreadNotifications = createServerFn({ method: "GET" })
+const getUnreadNotifications = createServerFn({ method: "GET" })
 	.validator(validateNotificationViewer)
 	.handler(({ data }) => readUnreadCount(data));
 export const removeNotifications = createServerFn({ method: "POST" })
 	.validator(validateNotificationDelete)
 	.handler(({ data }) => deleteNotifications(data));
-export const getNotificationPreferences = createServerFn({ method: "GET" })
+const getNotificationPreferences = createServerFn({ method: "GET" })
 	.validator(validateNotificationViewer)
 	.handler(({ data }) => readNotificationPreferences(data));
 export const setNotificationPreferences = createServerFn({ method: "POST" })

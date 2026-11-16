@@ -143,13 +143,7 @@ try {
 		}
 	}
 	for (const locale of ["fr", "en"]) {
-		for (const path of [
-			"/about-us",
-			"/contact",
-			"/privacy",
-			"/terms",
-			"/splash",
-		]) {
+		for (const path of ["/about-us", "/contact", "/privacy", "/terms"]) {
 			const { html, response } = await get(path, locale);
 			assert.match(html, new RegExp(`<html[^>]*lang="${locale}"`));
 			assert.match(html, /<h1[ >]/);

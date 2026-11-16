@@ -7,7 +7,7 @@ import { logPath, redactText } from "./redact";
 
 export { jsonLine, logPath, redactText } from "./redact";
 
-export type Thresholds = {
+type Thresholds = {
 	errorRate: number;
 	boundaryFailures: number;
 	p95Ms: number;
@@ -17,7 +17,7 @@ export type Thresholds = {
 };
 
 // Starting values for a single small container; revise from real traffic.
-export const defaultThresholds: Thresholds = {
+const defaultThresholds: Thresholds = {
 	errorRate: 0.02,
 	boundaryFailures: 10,
 	p95Ms: 1500,
@@ -26,7 +26,7 @@ export const defaultThresholds: Thresholds = {
 	tmpFreeBytes: 1024 * 1024 * 1024,
 };
 
-export type WindowSnapshot = {
+type WindowSnapshot = {
 	windowMs: number;
 	requests: number;
 	status: { "2xx": number; "3xx": number; "4xx": number; "5xx": number };
@@ -40,7 +40,7 @@ export type WindowSnapshot = {
 	maxInflight: number;
 };
 
-export type Resources = {
+type Resources = {
 	rssBytes: number;
 	heapUsedBytes: number;
 	tmpFreeBytes?: number;
@@ -180,7 +180,7 @@ export function createKeyedRateLimit(
 	};
 }
 
-export type ClientErrorReport = { kind: string; message: string; path: string };
+type ClientErrorReport = { kind: string; message: string; path: string };
 
 // Same-origin browser beacons only; size-capped and redacted before logging.
 export function parseClientError(

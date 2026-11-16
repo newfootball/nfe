@@ -94,7 +94,7 @@ export function storage() {
 		}),
 	};
 }
-export type StoredAsset = {
+type StoredAsset = {
 	bucket: string;
 	objectKey: string;
 	versionId: string;

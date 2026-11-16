@@ -21,12 +21,15 @@ export const signUp = createServerFn({ method: "POST" })
 export const signOut = createServerFn({ method: "POST" }).handler(() =>
 	endSession(),
 );
+/** @public RPC probe exercised by tests/auth.pw.ts. */
 export const getPrivate = createServerFn({ method: "GET" }).handler(() =>
 	readPrivate(),
 );
+/** @public RPC probe exercised by tests/auth.pw.ts. */
 export const getAdmin = createServerFn({ method: "GET" }).handler(() =>
 	readAdmin(),
 );
+/** @public RPC probe exercised by tests/auth.pw.ts. */
 export const updateOwnName = createServerFn({ method: "POST" })
 	.validator(validateName)
 	.handler(({ data }) => renameSelf(data));

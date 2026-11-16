@@ -29,7 +29,8 @@ import type {
 } from "./profile-input";
 import { isScoutingRole } from "./scouting-input";
 import { reportUnexpected } from "./server-failure.server";
-export type ProfileError =
+
+type ProfileError =
 	| "unauthorized"
 	| "forbidden"
 	| "origin"
@@ -116,8 +117,8 @@ async function syncLocation(
 	else
 		await db.createRow({ ...ref, data, permissions: locationPermissions(id) });
 }
-export type VerificationAction = "REQUESTED" | "APPROVED" | "REJECTED";
-export async function recordVerification(
+type VerificationAction = "REQUESTED" | "APPROVED" | "REJECTED";
+async function recordVerification(
 	db: TablesDB,
 	transactionId: string,
 	userId: string,
@@ -216,7 +217,7 @@ export function geoPatch(place: Place | null) {
 }
 const placePoint = (place: Place | null): Point | null =>
 	place ? [place.lon, place.lat] : null;
-export function storedPlace(
+function storedPlace(
 	row: Record<string, unknown>,
 	location?: Record<string, unknown> | null,
 ): Place | null {
@@ -544,7 +545,7 @@ export function readPublicProfile(input: Validated<{ id: string }>) {
 		return publicProfile(p);
 	});
 }
-export type PendingVerification = {
+type PendingVerification = {
 	id: string;
 	name: string | null;
 	userType: string;

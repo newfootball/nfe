@@ -18,7 +18,7 @@ export const SendMessageSchema = z.strictObject({
 export const MarkReadSchema = z.strictObject({
 	ids: z.array(MessagingIdSchema).check(z.minLength(1), z.maxLength(30)),
 });
-export const MessageSearchSchema = z.strictObject({
+const MessageSearchSchema = z.strictObject({
 	q: z.string().check(z.trim(), z.minLength(2), z.maxLength(80)),
 });
 const CursorSchema = z.strictObject({

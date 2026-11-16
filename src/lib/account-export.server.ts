@@ -33,7 +33,7 @@ import {
 	mutation,
 } from "./auth-context.server";
 
-export const exportTable = "account_data_exports";
+const exportTable = "account_data_exports";
 const page = 100;
 const failedRetentionMs = 24 * 60 * 60_000;
 class ExportContention extends Error {}
@@ -191,7 +191,7 @@ async function optionalRow(
 	}
 }
 
-export async function gatherExport(
+async function gatherExport(
 	connection: Db,
 	ownerId: string,
 	account: Record<string, unknown>,
@@ -221,7 +221,7 @@ export async function gatherExport(
 
 const leaseLive = (row: Row, now: number) =>
 	typeof row.leaseUntil === "string" && Date.parse(row.leaseUntil) > now;
-export const exportClaimable = (row: Row, now: number) =>
+const exportClaimable = (row: Row, now: number) =>
 	row.state === "QUEUED" || (row.state === "RUNNING" && !leaseLive(row, now));
 
 async function claim({ db, databaseId }: Db, id: string, token: string) {
@@ -332,7 +332,7 @@ async function purgeExpired(connection: Db, now: number) {
 	return found.rows.length;
 }
 
-export type ExportBatch = {
+type ExportBatch = {
 	examined: number;
 	ready: number;
 	failed: number;

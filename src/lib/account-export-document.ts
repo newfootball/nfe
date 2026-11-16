@@ -1,7 +1,7 @@
 import { canonicalImage, mediaPath } from "./media-contract";
 
 type Row = Record<string, unknown> & { $id: string };
-export type ExportSources = {
+type ExportSources = {
 	account: Record<string, unknown>;
 	profile: Row | null;
 	privateProfile: Row | null;

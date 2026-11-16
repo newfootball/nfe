@@ -40,33 +40,8 @@ export const googleRuntimeEnv = [
 	"START_OAUTH_PROVISIONER_KEY",
 ] as const;
 
-/** Optional tuning read by the server or the Start modules. */
-export const optionalRuntimeEnv = [
-	"PORT",
-	"HOST",
-	"NODE_ENV",
-	"START_TRUST_PROXY",
-	"START_GOOGLE_ENABLED",
-	"START_RECOVERY_INVALIDATION_CONFIRMED",
-	"START_MEDIA_MAX_VIDEO_BYTES",
-	"START_MEDIA_MAX_IMAGE_BYTES",
-	"START_MEDIA_READ_TTL_SECONDS",
-	"START_MEDIA_MAX_DURATION",
-	"START_MEDIA_PROCESS_TIMEOUT_MS",
-	"START_CONTACT_SMTP_HOST",
-	"START_CONTACT_SMTP_PORT",
-	"START_CONTACT_SMTP_USER",
-	"START_CONTACT_SMTP_PASSWORD",
-	"START_CONTACT_TO",
-	"START_TURNSTILE_SITE_KEY",
-	"START_TURNSTILE_SECRET_KEY",
-	"START_GLITCHTIP_DSN",
-	"START_GLITCHTIP_ENVIRONMENT",
-	"START_RELEASE",
-] as const;
-
 /** Local/synthetic switches that must never be set on a production process. */
-export const forbiddenRuntimeEnv = [
+const forbiddenRuntimeEnv = [
 	"START_LOCAL_RUNTIME",
 	"START_FEED_TRACE",
 	"START_LIFECYCLE_SYNTHETIC_PROJECT",
@@ -90,19 +65,19 @@ export const clientForbiddenEnvNames: readonly string[] = [
 	"START_GLITCHTIP_DSN",
 ];
 
-export type RuntimeConfig = {
+type RuntimeConfig = {
 	host: string;
 	port: number;
 	origin: URL;
 	appwriteEndpoint: string;
 	trustProxy: boolean;
 };
-export type RuntimeEnvProblems = {
+type RuntimeEnvProblems = {
 	missing: string[];
 	invalid: string[];
 	forbidden: string[];
 };
-export type RuntimeEnvResult =
+type RuntimeEnvResult =
 	| { ok: true; config: RuntimeConfig }
 	| { ok: false; problems: RuntimeEnvProblems; message: string };
 
@@ -251,7 +226,7 @@ export function validateRuntimeEnv(env: Env): RuntimeEnvResult {
 	};
 }
 
-export function describeProblems(problems: RuntimeEnvProblems) {
+function describeProblems(problems: RuntimeEnvProblems) {
 	const lines = ["Start production configuration is invalid."];
 	if (problems.missing.length)
 		lines.push(`  missing: ${problems.missing.join(", ")}`);

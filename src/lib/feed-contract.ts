@@ -23,11 +23,11 @@ export const PostRowSchema = z.object({
 	matchScoreAgainst: z.nullish(z.int().check(z.gte(0), z.lte(99))),
 	matchMinute: z.nullish(z.int().check(z.gte(0), z.lte(130))),
 });
-export const CountsSchema = z.strictObject({
+const CountsSchema = z.strictObject({
 	likes: z.int().check(z.nonnegative()),
 	comments: z.int().check(z.nonnegative()),
 });
-export const AuthorRowSchema = z.object({
+const AuthorRowSchema = z.object({
 	$id: z.string(),
 	name: nullableText,
 	image: nullableText,

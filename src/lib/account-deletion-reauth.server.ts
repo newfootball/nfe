@@ -5,7 +5,7 @@ import { AuthFailure } from "./auth-context.server";
 /** A Google-only account proves itself by a Google sign-in this recent. */
 export const DELETION_REAUTH_WINDOW_MS = 10 * 60_000;
 
-export type DeletionChecks = {
+type DeletionChecks = {
 	/** A password sign-in without key: Appwrite's per-email abuse limit applies. */
 	verify: (
 		email: string,

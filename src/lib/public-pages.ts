@@ -5,7 +5,7 @@ import { publicPageContext } from "./public-pages.server";
 export const getPublicPageContext = createServerFn({ method: "GET" }).handler(
 	() => publicPageContext(),
 );
-export const LocalePageSchema = z.strictObject({
+const LocalePageSchema = z.strictObject({
 	locale: z.enum(["fr", "en"]),
 });
 /** Context for a page whose locale comes from its URL, never from the reader. */

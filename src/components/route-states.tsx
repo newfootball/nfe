@@ -8,7 +8,7 @@ import { useReportError } from "../lib/error-tracking";
 import { type Locale, messages } from "../lib/messages";
 import { Button, buttonVariants } from "./ui/button";
 
-export function useRouteLocale(): Locale {
+function useRouteLocale(): Locale {
 	return useRouterState({
 		select: (state) =>
 			/^\/en(\/|$)/.test(state.location.pathname) ? "en" : "fr",

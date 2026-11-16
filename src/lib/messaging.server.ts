@@ -128,7 +128,7 @@ function hash(...values: string[]) {
 		.digest("hex")
 		.slice(0, 36);
 }
-export function conversationId(a: string, b: string) {
+function conversationId(a: string, b: string) {
 	return hash("conversation", ...[a, b].sort());
 }
 async function peer(db: TablesDB, id: string): Promise<MessagePeer> {

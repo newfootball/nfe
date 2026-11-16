@@ -42,7 +42,7 @@ function scrubRecord(value: Record<string, unknown> | undefined) {
 }
 
 // Path only: query strings and fragments may carry return URLs or codes.
-export function scrubUrl(value: unknown) {
+function scrubUrl(value: unknown) {
 	if (typeof value !== "string") return undefined;
 	try {
 		const url = new URL(value, "http://local.invalid");

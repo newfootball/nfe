@@ -11,7 +11,7 @@ import { isTrustedMutation, sessionCookiePolicy } from "./auth-policy";
 import { requestMemo } from "./request-memo";
 import { reportUnexpected } from "./server-failure.server";
 
-export type AuthError =
+type AuthError =
 	| "credentials"
 	| "unauthorized"
 	| "forbidden"
@@ -19,9 +19,7 @@ export type AuthError =
 	| "origin"
 	| "invalid";
 export type Viewer = { id: string; name: string; role: "member" | "admin" };
-export type AuthResult<T> =
-	| { ok: true; value: T }
-	| { ok: false; error: AuthError };
+type AuthResult<T> = { ok: true; value: T } | { ok: false; error: AuthError };
 export class AuthFailure extends Error {
 	constructor(readonly reason: AuthError) {
 		super("Authentication request failed");

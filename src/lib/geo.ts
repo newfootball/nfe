@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { searchCities } from "./geo.server";
 import { type CitySearch, CitySearchSchema } from "./geo-contract";
 
-export const getCities = createServerFn({ method: "GET" })
+const getCities = createServerFn({ method: "GET" })
 	.validator((v: unknown) => CitySearchSchema.parse(v))
 	.handler(({ data }) => searchCities(data));
 export const citiesOptions = (input: CitySearch) =>

@@ -9,7 +9,6 @@ export {
 	DIRECTORY_CITIES,
 	DIRECTORY_POSITIONS,
 	DIRECTORY_TYPES,
-	directoryLabels,
 	directoryTitle,
 } from "./directory-catalog";
 export const DirectorySchema = z

@@ -1,0 +1,18 @@
+{
+	"$schema": "https://unpkg.com/knip@5/schema.json",
+	"entry": [
+		"src/routes/**/*.{ts,tsx}",
+		"src/router.tsx",
+		"scripts/**/*.{ts,mjs}",
+		"tests/**/*.ts",
+		"tools/**/*.mts",
+		"infra/**/*.mts"
+	],
+	"project": ["src/**/*.{ts,tsx}", "server/**/*.ts"],
+	"ignoreDependencies": [
+		"@fontsource/barlow-condensed",
+		"tw-animate-css",
+		"playwright",
+		"bcryptjs"
+	]
+}

@@ -35,11 +35,6 @@ export const cookies: Localized<LegalDocument> = {
 									"5 minutes à 1 heure",
 								],
 								["NEXT_LOCALE", "Mémoriser la langue choisie", "12 mois"],
-								[
-									"seen_splash",
-									"Ne plus afficher l'écran d'accueil après la première visite",
-									"12 mois",
-								],
 							],
 						},
 					},
@@ -116,11 +111,6 @@ export const cookies: Localized<LegalDocument> = {
 									"5 minutes to 1 hour",
 								],
 								["NEXT_LOCALE", "Remember your language", "12 months"],
-								[
-									"seen_splash",
-									"Skip the welcome screen after your first visit",
-									"12 months",
-								],
 							],
 						},
 					},

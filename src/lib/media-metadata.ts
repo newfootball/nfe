@@ -1,5 +1,5 @@
-export type ReadRange = (offset: number, length: number) => Promise<Uint8Array>;
-export type MetadataBox = {
+type ReadRange = (offset: number, length: number) => Promise<Uint8Array>;
+type MetadataBox = {
 	offset: number;
 	type: string;
 	size: number;

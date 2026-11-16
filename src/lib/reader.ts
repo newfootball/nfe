@@ -4,7 +4,7 @@ import { getCookie, setResponseHeader } from "@tanstack/react-start/server";
 import { getServerEnv } from "./env.server";
 
 // Synthetic, non-authenticated preference: exercises SSR isolation without a backend.
-export const getReader = createServerFn({ method: "GET" }).handler(() => {
+const getReader = createServerFn({ method: "GET" }).handler(() => {
 	getServerEnv();
 	setResponseHeader("Cache-Control", "private, no-store");
 	const value = getCookie("nfe-shell-reader");

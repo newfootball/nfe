@@ -5,7 +5,7 @@ const date = z.pipe(
 	z.string(),
 	z.transform((v: string) => new Date(v).toISOString()),
 );
-export const OwnPostRowSchema = z.object({
+const OwnPostRowSchema = z.object({
 	$id: z.string(),
 	userId: z.string(),
 	slug: z.string(),

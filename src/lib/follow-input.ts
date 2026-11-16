@@ -1,7 +1,7 @@
 import { z } from "zod/mini";
 import { ProfileIdSchema, validate } from "./profile-input";
 
-export const FollowTargetSchema = ProfileIdSchema;
+const FollowTargetSchema = ProfileIdSchema;
 export const FollowStateSchema = z.strictObject({
 	id: ProfileIdSchema.shape.id,
 	following: z.boolean(),

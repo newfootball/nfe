@@ -13,7 +13,7 @@ import {
 
 const outboxCounts = throttledCounts(notificationOutboxCounts);
 
-export const internalConsumerHeader = "x-nfe-internal";
+const internalConsumerHeader = "x-nfe-internal";
 
 export async function internalConsumeResponse(request: Request) {
 	const headers = { "Cache-Control": "no-store" };

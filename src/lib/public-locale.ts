@@ -2,8 +2,6 @@ import { notFound, redirect, rootRouteId } from "@tanstack/react-router";
 import { getPreferredLocale } from "./locale";
 import type { Locale } from "./messages";
 
-export const LOCALES = ["fr", "en"] as const satisfies readonly Locale[];
-
 export function routeLocale(value: string): Locale {
 	if (value !== "fr" && value !== "en")
 		throw notFound({ routeId: rootRouteId });

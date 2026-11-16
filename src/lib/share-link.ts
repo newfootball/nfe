@@ -1,4 +1,4 @@
-export type ShareOutcome = "shared" | "copied" | "failed";
+type ShareOutcome = "shared" | "copied" | "failed";
 type ShareNavigator = {
 	share?: (data: { title?: string; url: string }) => Promise<void>;
 	clipboard?: { writeText: (text: string) => Promise<void> };

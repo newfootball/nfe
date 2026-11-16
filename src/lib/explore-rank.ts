@@ -1,8 +1,8 @@
 import type { ExploreUser, PublicPost } from "./feed-contract";
 
 export const exploreSorts = ["for-you", "recent", "popular"] as const;
-export type ExploreSort = (typeof exploreSorts)[number];
-export type ExploreItem =
+type ExploreSort = (typeof exploreSorts)[number];
+type ExploreItem =
 	| { kind: "user"; id: string; user: ExploreUser }
 	| { kind: "post"; id: string; post: PublicPost };
 

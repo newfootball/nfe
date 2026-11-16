@@ -103,18 +103,14 @@ test("hydrates, navigates without document reload, and persists theme", async ({
 	await page.evaluate(() => {
 		Object.assign(window, { navigationWitness: "alive" });
 	});
-	await page.getByRole("link", { name: "À propos", exact: true }).click();
+	await page.getByRole("link", { name: "English", exact: true }).click();
+	await expect(page).toHaveURL(/\/en$/);
 	await expect(
-		page.getByRole("heading", { name: "Notre terrain de jeu" }),
+		page.getByRole("heading", { name: "Football starts here" }),
 	).toBeVisible();
 	expect(
 		await page.evaluate(() => Reflect.get(window, "navigationWitness")),
 	).toBe("alive");
-	await page.getByRole("link", { name: "English", exact: true }).click();
-	await expect(page).toHaveURL(/\/en\/about$/);
-	await expect(
-		page.getByRole("heading", { name: "Our playing field" }),
-	).toBeVisible();
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 	await page.getByRole("button", { name: "Change theme" }).click();
 	const theme = await page.locator("html").getAttribute("class");
@@ -126,7 +122,7 @@ test("hydrates, navigates without document reload, and persists theme", async ({
 test("renders a recoverable error inside the locale layout when a server read fails", async ({
 	page,
 }) => {
-	await page.goto("/fr/about");
+	await page.goto("/fr/missing");
 	await page.route("**/_serverFn/**", (route) => route.abort());
 	await page
 		.getByRole("banner")

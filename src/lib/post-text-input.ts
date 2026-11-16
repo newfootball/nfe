@@ -10,14 +10,14 @@ export const OwnPostsSchema = z.strictObject({
 	limit: z._default(limit, 10),
 	cursor: z._default(z.nullable(z.string().check(z.maxLength(2000))), null),
 });
-export const OwnPostSchema = z.strictObject({ id: FeedIdSchema });
+const OwnPostSchema = z.strictObject({ id: FeedIdSchema });
 export const EditPostTextSchema = z.strictObject({
 	id: FeedIdSchema,
 	expectedRevision: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
 	title: z.string().check(z.trim(), z.minLength(1), z.maxLength(200)),
 	description: z.string().check(z.trim(), z.maxLength(10000)),
 });
-export const OwnCursorSchema = z.strictObject({
+const OwnCursorSchema = z.strictObject({
 	v: z.literal(1),
 	owner: FeedIdSchema,
 	limit,

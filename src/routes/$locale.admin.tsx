@@ -155,7 +155,7 @@ function Page() {
 				<SettingsHeader eyebrow={t.eyebrow} title={t.admin} />
 				<p role="alert">{t.denied}</p>
 				<Link
-					to="/$locale/feed"
+					to="/$locale"
 					params={{ locale }}
 					className="text-[14px] underline-offset-2 hover:underline"
 				>
@@ -185,7 +185,7 @@ function Page() {
 			<SettingsHeader eyebrow={t.eyebrow} title={t.admin}>
 				<div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-[13px] text-muted-foreground">
 					<Link
-						to="/$locale/feed"
+						to="/$locale"
 						params={{ locale }}
 						className="hover:text-foreground"
 					>
