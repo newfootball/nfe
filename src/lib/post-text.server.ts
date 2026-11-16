@@ -19,6 +19,7 @@ import {
 	parseOwnCursor,
 } from "./post-text-input";
 import type { Validated } from "./profile-input";
+import { reportUnexpected } from "./server-failure.server";
 
 const fields = [
 	"$id",
@@ -53,6 +54,7 @@ async function boundary<T>(run: () => Promise<T>): Promise<PostTextResult<T>> {
 			};
 		if (e instanceof AppwriteException && e.code === 409)
 			return { ok: false, error: "conflict" };
+		reportUnexpected("post-text", e);
 		return { ok: false, error: "unavailable" };
 	}
 }

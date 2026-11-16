@@ -26,6 +26,7 @@ import type {
 	UserTypeChange,
 	Validated,
 } from "./profile-input";
+import { reportUnexpected } from "./server-failure.server";
 export type ProfileError =
 	| "unauthorized"
 	| "forbidden"
@@ -47,6 +48,7 @@ async function boundary<T>(run: () => Promise<T>): Promise<Result<T>> {
 			};
 		if (e instanceof AppwriteException && e.code === 409)
 			return { ok: false, error: "conflict" };
+		reportUnexpected("profile", e);
 		return { ok: false, error: "unavailable" };
 	}
 }

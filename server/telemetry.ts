@@ -3,38 +3,13 @@
 // ever records a query string, header, body, cookie or signed URL.
 import { statfs } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { logPath, redactText } from "./redact";
 
-const maxPathLength = 160;
-const secretPatterns: [RegExp, string][] = [
-	[
-		/(X-Amz-(?:Signature|Credential|Security-Token)=)[^&\s"']+/gi,
-		"$1[redacted]",
-	],
-	[/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/g, "$1 [redacted]"],
-	[
-		/\b((?:api[_-]?key|secret|password|token|session|key)["']?\s*[=:]\s*["']?)[^&\s"',;]+/gi,
-		"$1[redacted]",
-	],
-	[/\b[A-Za-z0-9_-]{48,}\b/g, "[redacted]"],
-];
-
-export function redactText(value: string, limit = 300) {
-	let text = value;
-	for (const [pattern, replacement] of secretPatterns)
-		text = text.replace(pattern, replacement);
-	return text.length > limit ? `${text.slice(0, limit)}…` : text;
-}
-
-// Path only: query strings may carry return URLs, tokens or OAuth codes.
-export function logPath(pathname: string) {
-	const path = pathname.replace(/[^\x21-\x7e]/g, "?");
-	return path.length > maxPathLength
-		? `${path.slice(0, maxPathLength)}…`
-		: path;
-}
+export { jsonLine, logPath, redactText } from "./redact";
 
 export type Thresholds = {
 	errorRate: number;
+	boundaryFailures: number;
 	p95Ms: number;
 	inflight: number;
 	rssBytes: number;
@@ -44,6 +19,7 @@ export type Thresholds = {
 // Starting values for a single small container; revise from real traffic.
 export const defaultThresholds: Thresholds = {
 	errorRate: 0.02,
+	boundaryFailures: 10,
 	p95Ms: 1500,
 	inflight: 64,
 	rssBytes: 768 * 1024 * 1024,
@@ -54,6 +30,7 @@ export type WindowSnapshot = {
 	windowMs: number;
 	requests: number;
 	status: { "2xx": number; "3xx": number; "4xx": number; "5xx": number };
+	boundaryFailures: number;
 	errorRate: number;
 	p50Ms: number;
 	p95Ms: number;
@@ -95,8 +72,9 @@ export function createRequestMetrics(now: () => number = Date.now) {
 			status[bucket] += 1;
 			if (durations.length < 50_000) durations.push(durationMs);
 		},
-		// Returns the closed window and starts a new one.
-		flush(): WindowSnapshot {
+		// Returns the closed window and starts a new one. Boundary failures answer
+		// 200 with an error payload, so they count as errors next to 5xx.
+		flush(boundaryFailures = 0): WindowSnapshot {
 			const sorted = durations.sort((a, b) => a - b);
 			const requests =
 				status["2xx"] + status["3xx"] + status["4xx"] + status["5xx"];
@@ -104,7 +82,10 @@ export function createRequestMetrics(now: () => number = Date.now) {
 				windowMs: now() - windowStart,
 				requests,
 				status,
-				errorRate: requests ? status["5xx"] / requests : 0,
+				boundaryFailures,
+				errorRate: requests
+					? Math.min(1, (status["5xx"] + boundaryFailures) / requests)
+					: 0,
 				p50Ms: Math.round(percentile(sorted, 0.5)),
 				p95Ms: Math.round(percentile(sorted, 0.95)),
 				p99Ms: Math.round(percentile(sorted, 0.99)),
@@ -130,6 +111,8 @@ export function breachedThresholds(
 	const breached: string[] = [];
 	if (window.requests >= 20 && window.errorRate > thresholds.errorRate)
 		breached.push("error_rate");
+	if (window.boundaryFailures >= thresholds.boundaryFailures)
+		breached.push("boundary_failures");
 	if (window.requests >= 20 && window.p95Ms > thresholds.p95Ms)
 		breached.push("latency_p95");
 	if (window.maxInflight > thresholds.inflight)
@@ -154,10 +137,6 @@ export async function readResources(): Promise<Resources> {
 		resources.tmpFreeBytes = disk.bavail * disk.bsize;
 	} catch {}
 	return resources;
-}
-
-export function jsonLine(event: string, fields: Record<string, unknown>) {
-	return `${JSON.stringify({ ts: new Date().toISOString(), event, ...fields })}\n`;
 }
 
 export const maxClientErrorBytes = 4096;

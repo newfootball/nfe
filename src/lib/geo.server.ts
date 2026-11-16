@@ -5,6 +5,7 @@ import {
 	parsePhoton,
 	photonUrl,
 } from "./geo-contract";
+import { reportUnexpected } from "./server-failure.server";
 
 const cache = new Map<string, { at: number; places: Place[] }>();
 const TTL = 24 * 3600_000,
@@ -43,7 +44,8 @@ export async function searchCities(input: CitySearch): Promise<CityResult> {
 		if (cache.size >= MAX_ENTRIES && oldest !== undefined) cache.delete(oldest);
 		cache.set(key, { at: now, places });
 		return { ok: true, value: places };
-	} catch {
+	} catch (e) {
+		reportUnexpected("geo", e);
 		return { ok: false, error: "unavailable" };
 	}
 }

@@ -36,6 +36,7 @@ import {
 	encodeCursor,
 	type FeedRequest,
 } from "./feed-input";
+import { reportUnexpected } from "./server-failure.server";
 
 function connection() {
 	const endpoint = process.env.START_APPWRITE_ENDPOINT,
@@ -177,7 +178,8 @@ async function boundary<T>(run: () => Promise<T>): Promise<FeedResult<T>> {
 	privateResponse();
 	try {
 		return { ok: true, value: await run() };
-	} catch {
+	} catch (e) {
+		reportUnexpected("feed", e);
 		return { ok: false, error: "unavailable" };
 	}
 }

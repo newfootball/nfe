@@ -45,6 +45,7 @@ import {
 	resume,
 	signPart,
 } from "./media-upload.server";
+import { reportUnexpected } from "./server-failure.server";
 
 async function boundary<T>(
 	run: () => Promise<T>,
@@ -62,6 +63,7 @@ async function boundary<T>(
 			};
 		if (e instanceof AppwriteException && e.code === 409)
 			return { ok: false, error: "conflict" };
+		reportUnexpected("media", e);
 		return { ok: false, error: "unavailable" };
 	}
 }
