@@ -1,13 +1,14 @@
 import { type LegalPath, legalDocuments } from "../../lib/legal";
 import type { Locale } from "../../lib/messages";
-import { getPublicPageContext } from "../../lib/public-pages";
+import { localePath } from "../../lib/public-locale";
+import { loadLocalePage } from "../../lib/public-pages";
 import { breadcrumbJsonLd, publicHead } from "../../lib/seo";
 import { LegalDocumentPage } from "./legal-document";
 
-/** Shared options for the root-level legal routes; the locale comes from the reader. */
+/** Shared options for the localized legal routes; the locale comes from the URL. */
 export function legalRouteOptions(path: LegalPath) {
 	return {
-		loader: () => getPublicPageContext(),
+		loader: loadLocalePage,
 		head: ({
 			loaderData,
 		}: {
@@ -16,11 +17,12 @@ export function legalRouteOptions(path: LegalPath) {
 			if (!loaderData) return {};
 			const { locale, origin } = loaderData;
 			const doc = legalDocuments[path][locale];
-			return publicHead(origin, path, locale, doc.title, doc.description, {
+			const url = localePath(locale, path);
+			return publicHead(origin, url, locale, doc.title, doc.description, {
 				jsonLd: [
 					breadcrumbJsonLd(origin, [
 						{ name: "NFE", path: `/${locale}` },
-						{ name: doc.title, path },
+						{ name: doc.title, path: url },
 					]),
 				],
 			});

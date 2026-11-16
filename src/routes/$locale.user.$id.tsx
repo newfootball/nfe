@@ -6,13 +6,13 @@ import { RouteNotFound } from "../components/route-states";
 import { feedOptions } from "../lib/feed";
 import { getPublicProfile } from "../lib/profile";
 import { profileMessages } from "../lib/profile-messages";
-import { getPublicPageContext } from "../lib/public-pages";
-import { publicHead } from "../lib/seo";
+import { getLocalePageContext } from "../lib/public-pages";
+import { profilePageJsonLd, publicHead } from "../lib/seo";
 export const Route = createFileRoute("/$locale/user/$id")({
 	loader: async ({ params, context }) => {
 		const [r, seo] = await Promise.all([
 			getPublicProfile({ data: { id: params.id } }),
-			getPublicPageContext(),
+			getLocalePageContext({ data: { locale: context.locale } }),
 		]);
 		if (!r.ok) {
 			if (r.error === "invalid") throw notFound();
@@ -24,16 +24,26 @@ export const Route = createFileRoute("/$locale/user/$id")({
 		);
 		return { profile: r.value, seo };
 	},
-	head: ({ loaderData, params }) =>
-		loaderData
-			? publicHead(
-					loaderData.seo.origin,
-					`/${params.locale}/user/${encodeURIComponent(params.id)}`,
-					params.locale === "en" ? "en" : "fr",
-					loaderData.profile.name ?? "NFE",
-					loaderData.profile.biography ?? "Next Football Experience",
-				)
-			: {},
+	head: ({ loaderData }) => {
+		if (!loaderData) return {};
+		const { profile, seo } = loaderData;
+		const path = `/${seo.locale}/user/${encodeURIComponent(profile.id)}`;
+		const name = profile.name ?? "NFE";
+		return publicHead(
+			seo.origin,
+			path,
+			seo.locale,
+			name,
+			profile.biography ?? "Next Football Experience",
+			{
+				type: "profile",
+				...(profile.image?.startsWith("/media/")
+					? { image: { url: profile.image, alt: name } }
+					: {}),
+				jsonLd: [profilePageJsonLd(seo.origin, path, seo.locale, profile)],
+			},
+		);
+	},
 	staleTime: 0,
 	notFoundComponent: RouteNotFound,
 	component: Page,

@@ -41,7 +41,10 @@ export function ScoutStatus({
 		>
 			<p className="font-semibold text-foreground">{t[state].title}</p>
 			<p className="mt-1 text-muted-foreground">{t[state].body}</p>
-			<a className="inline-block mt-2 underline text-primary" href="/contact">
+			<a
+				className="inline-block mt-2 underline text-primary"
+				href={`/${locale}/contact`}
+			>
 				{t.contact}
 			</a>
 		</div>

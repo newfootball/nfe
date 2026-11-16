@@ -10,16 +10,43 @@ export function isIndexable(origin: string) {
 
 type JsonLd = Record<string, unknown>;
 
+export type LocaleAlternates = { fr: string; en: string; default: string };
+
+export type ShareImage = {
+	/** Path on the origin or absolute URL. */
+	url: string;
+	alt: string;
+	width?: number;
+	height?: number;
+	/** Large previews suit post thumbnails, not square logos or avatars. */
+	large?: boolean;
+};
+
+const DEFAULT_IMAGE: ShareImage = {
+	url: "/icons/512.png",
+	alt: SITE_NAME,
+	width: 512,
+	height: 512,
+};
+
 export function publicHead(
 	origin: string,
 	path: string,
 	locale: Locale,
 	title: string,
 	description: string,
-	options: { index?: boolean; jsonLd?: JsonLd[] } = {},
+	options: {
+		index?: boolean;
+		jsonLd?: JsonLd[];
+		type?: "website" | "video.other" | "profile";
+		image?: ShareImage;
+		alternates?: LocaleAlternates;
+	} = {},
 ) {
 	const url = new URL(path, origin).href;
 	const index = (options.index ?? true) && isIndexable(origin);
+	const image = options.image ?? DEFAULT_IMAGE;
+	const alternates = options.alternates ?? localeAlternates(path);
 	return {
 		meta: [
 			{ title: `${title} | NFE` },
@@ -33,26 +60,38 @@ export function publicHead(
 			{ property: "og:site_name", content: SITE_NAME },
 			{ property: "og:title", content: title },
 			{ property: "og:description", content: description },
-			{ property: "og:type", content: "website" },
+			{ property: "og:type", content: options.type ?? "website" },
 			{ property: "og:url", content: url },
 			{ property: "og:locale", content: ogLocale(locale) },
+			...(alternates
+				? [
+						{
+							property: "og:locale:alternate",
+							content: ogLocale(locale === "fr" ? "en" : "fr"),
+						},
+					]
+				: []),
+			{ property: "og:image", content: new URL(image.url, origin).href },
+			...(image.width && image.height
+				? [
+						{ property: "og:image:width", content: String(image.width) },
+						{ property: "og:image:height", content: String(image.height) },
+					]
+				: []),
+			{ property: "og:image:alt", content: image.alt },
 			{
-				property: "og:locale:alternate",
-				content: ogLocale(locale === "fr" ? "en" : "fr"),
+				name: "twitter:card",
+				content: image.large ? "summary_large_image" : "summary",
 			},
-			{
-				property: "og:image",
-				content: new URL("/icons/512.png", origin).href,
-			},
-			{ property: "og:image:width", content: "512" },
-			{ property: "og:image:height", content: "512" },
-			{ property: "og:image:alt", content: SITE_NAME },
-			{ name: "twitter:card", content: "summary" },
 			{ name: "twitter:title", content: title },
 			{ name: "twitter:description", content: description },
+			{ name: "twitter:image", content: new URL(image.url, origin).href },
 			...(options.jsonLd ?? []).map((data) => ({ "script:ld+json": data })),
 		],
-		links: [{ rel: "canonical", href: url }, ...alternates(origin, path)],
+		links: [
+			{ rel: "canonical", href: url },
+			...(alternates ? alternateLinks(origin, alternates) : []),
+		],
 	};
 }
 
@@ -60,20 +99,29 @@ function ogLocale(locale: Locale) {
 	return locale === "fr" ? "fr_FR" : "en_GB";
 }
 
-function alternates(origin: string, path: string) {
-	const match = path.match(/^\/(fr|en)(\/.*)?$/);
-	if (!match) return [];
+/** A /fr or /en path has a twin in the other language; x-default is the un-prefixed redirect. */
+export function localeAlternates(path: string): LocaleAlternates | null {
+	const match = path.match(/^\/(fr|en)([/?].*)?$/);
+	if (!match) return null;
 	const rest = match[2] ?? "";
+	return {
+		fr: `/fr${rest}`,
+		en: `/en${rest}`,
+		default: rest.startsWith("/") ? rest : `/${rest}`,
+	};
+}
+
+function alternateLinks(origin: string, alternates: LocaleAlternates) {
 	return [
 		...(["fr", "en"] as const).map((hreflang) => ({
 			rel: "alternate",
 			hrefLang: hreflang,
-			href: new URL(`/${hreflang}${rest}`, origin).href,
+			href: new URL(alternates[hreflang], origin).href,
 		})),
 		{
 			rel: "alternate",
 			hrefLang: "x-default",
-			href: new URL(rest || "/", origin).href,
+			href: new URL(alternates.default, origin).href,
 		},
 	];
 }
@@ -124,6 +172,74 @@ export function breadcrumbJsonLd(
 			name: item.name,
 			item: new URL(item.path, origin).href,
 		})),
+	};
+}
+
+export function videoJsonLd(
+	origin: string,
+	path: string,
+	locale: Locale,
+	post: {
+		id: string;
+		title: string;
+		description: string;
+		createdAt: string;
+		publishedAt: string | null;
+		mediaPreview: string;
+		author: { id: string; name: string | null };
+	},
+	video: string,
+): JsonLd {
+	const url = new URL(path, origin).href;
+	return {
+		"@context": "https://schema.org",
+		"@type": "VideoObject",
+		"@id": url,
+		url,
+		name: post.title,
+		description: post.description || post.title,
+		thumbnailUrl: [new URL(post.mediaPreview, origin).href],
+		uploadDate: post.publishedAt ?? post.createdAt,
+		contentUrl: new URL(video, origin).href,
+		inLanguage: locale === "fr" ? "fr-FR" : "en-GB",
+		author: {
+			"@type": "Person",
+			name: post.author.name ?? "NFE",
+			url: new URL(
+				`/${locale}/user/${encodeURIComponent(post.author.id)}`,
+				origin,
+			).href,
+		},
+		publisher: { "@id": `${origin}/#organization` },
+	};
+}
+
+export function profilePageJsonLd(
+	origin: string,
+	path: string,
+	locale: Locale,
+	profile: {
+		id: string;
+		name: string | null;
+		biography: string | null;
+		image: string | null;
+	},
+): JsonLd {
+	const url = new URL(path, origin).href;
+	return {
+		"@context": "https://schema.org",
+		"@type": "ProfilePage",
+		"@id": url,
+		url,
+		inLanguage: locale === "fr" ? "fr-FR" : "en-GB",
+		mainEntity: {
+			"@type": "Person",
+			"@id": `${url}#person`,
+			identifier: profile.id,
+			name: profile.name ?? "NFE",
+			...(profile.biography ? { description: profile.biography } : {}),
+			...(profile.image ? { image: new URL(profile.image, origin).href } : {}),
+		},
 	};
 }
 

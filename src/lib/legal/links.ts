@@ -1,6 +1,6 @@
 import type { Locale } from "../messages";
 
-/** Footer and site-map order; every path is a root route reading the locale cookie. */
+/** Footer and site-map order; every path is served under /fr and /en. */
 export const legalLinks = {
 	fr: [
 		{ path: "/legal-notice", label: "Mentions légales" },

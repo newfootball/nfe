@@ -1,3 +1,4 @@
+import { localePath } from "../../lib/public-locale";
 import { publicPageContent } from "../../lib/public-page-content";
 import { Button } from "../ui/button";
 import {
@@ -26,7 +27,7 @@ export function AboutUsPage({ locale }: PublicPageProps) {
 						variant="outline"
 						className="min-h-11 h-auto py-3 whitespace-normal"
 					>
-						<a href="/contact">{t.contact}</a>
+						<a href={localePath(locale, "/contact")}>{t.contact}</a>
 					</Button>
 				</div>
 			</PublicPageSection>

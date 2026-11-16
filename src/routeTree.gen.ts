@@ -57,6 +57,18 @@ import { Route as LocalePublishRouteImport } from './routes/$locale.publish'
 import { Route as LocaleRecoveryRouteImport } from './routes/$locale.recovery'
 import { Route as LocaleScoutingRouteImport } from './routes/$locale.scouting'
 import { Route as LocaleSignInRouteImport } from './routes/$locale.sign-in'
+import { Route as LocaleAboutUsRouteImport } from './routes/$locale_.about-us'
+import { Route as LocaleClubsRouteImport } from './routes/$locale_.clubs'
+import { Route as LocaleCoachesRouteImport } from './routes/$locale_.coaches'
+import { Route as LocaleContactRouteImport } from './routes/$locale_.contact'
+import { Route as LocaleCookiesRouteImport } from './routes/$locale_.cookies'
+import { Route as LocaleGlossaryRouteImport } from './routes/$locale_.glossary'
+import { Route as LocaleLegalNoticeRouteImport } from './routes/$locale_.legal-notice'
+import { Route as LocalePrivacyRouteImport } from './routes/$locale_.privacy'
+import { Route as LocaleRecruitersRouteImport } from './routes/$locale_.recruiters'
+import { Route as LocaleSalesTermsRouteImport } from './routes/$locale_.sales-terms'
+import { Route as LocaleSiteMapRouteImport } from './routes/$locale_.site-map'
+import { Route as LocaleTermsRouteImport } from './routes/$locale_.terms'
 import { Route as AccountExportIdRouteImport } from './routes/account-export.$id'
 import { Route as AdminSplatRouteImport } from './routes/admin_.$'
 import { Route as GlossaryTermRouteImport } from './routes/glossary_.$term'
@@ -85,10 +97,14 @@ import { Route as LocaleProfileEditUserRouteImport } from './routes/$locale.prof
 import { Route as LocaleProfileFavoritesRouteImport } from './routes/$locale.profile_.favorites'
 import { Route as LocaleProfileFollowsRouteImport } from './routes/$locale.profile_.follows'
 import { Route as LocaleUserIdRouteImport } from './routes/$locale.user.$id'
+import { Route as LocaleGlossaryTermRouteImport } from './routes/$locale_.glossary_.$term'
+import { Route as LocalePlayersIndexRouteImport } from './routes/$locale_.players.index'
+import { Route as LocalePlayersPositionRouteImport } from './routes/$locale_.players.$position'
 import { Route as PlayersCityCityRouteImport } from './routes/players.city.$city'
 import { Route as PostMediaIdKindRouteImport } from './routes/post-media.$id.$kind'
 import { Route as PostIdEditRouteImport } from './routes/post_.$id.edit'
 import { Route as LocalePostIdEditRouteImport } from './routes/$locale.post_.$id.edit'
+import { Route as LocalePlayersCityCityRouteImport } from './routes/$locale_.players.city.$city'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -330,6 +346,66 @@ const LocaleSignInRoute = LocaleSignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleAboutUsRoute = LocaleAboutUsRouteImport.update({
+  id: '/$locale_/about-us',
+  path: '/$locale/about-us',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleClubsRoute = LocaleClubsRouteImport.update({
+  id: '/$locale_/clubs',
+  path: '/$locale/clubs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleCoachesRoute = LocaleCoachesRouteImport.update({
+  id: '/$locale_/coaches',
+  path: '/$locale/coaches',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleContactRoute = LocaleContactRouteImport.update({
+  id: '/$locale_/contact',
+  path: '/$locale/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleCookiesRoute = LocaleCookiesRouteImport.update({
+  id: '/$locale_/cookies',
+  path: '/$locale/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleGlossaryRoute = LocaleGlossaryRouteImport.update({
+  id: '/$locale_/glossary',
+  path: '/$locale/glossary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleLegalNoticeRoute = LocaleLegalNoticeRouteImport.update({
+  id: '/$locale_/legal-notice',
+  path: '/$locale/legal-notice',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocalePrivacyRoute = LocalePrivacyRouteImport.update({
+  id: '/$locale_/privacy',
+  path: '/$locale/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleRecruitersRoute = LocaleRecruitersRouteImport.update({
+  id: '/$locale_/recruiters',
+  path: '/$locale/recruiters',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleSalesTermsRoute = LocaleSalesTermsRouteImport.update({
+  id: '/$locale_/sales-terms',
+  path: '/$locale/sales-terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleSiteMapRoute = LocaleSiteMapRouteImport.update({
+  id: '/$locale_/site-map',
+  path: '/$locale/site-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleTermsRoute = LocaleTermsRouteImport.update({
+  id: '/$locale_/terms',
+  path: '/$locale/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AccountExportIdRoute = AccountExportIdRouteImport.update({
   id: '/account-export/$id',
   path: '/account-export/$id',
@@ -471,6 +547,21 @@ const LocaleUserIdRoute = LocaleUserIdRouteImport.update({
   path: '/user/$id',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleGlossaryTermRoute = LocaleGlossaryTermRouteImport.update({
+  id: '/$locale_/glossary_/$term',
+  path: '/$locale/glossary/$term',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocalePlayersIndexRoute = LocalePlayersIndexRouteImport.update({
+  id: '/$locale_/players/',
+  path: '/$locale/players/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocalePlayersPositionRoute = LocalePlayersPositionRouteImport.update({
+  id: '/$locale_/players/$position',
+  path: '/$locale/players/$position',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlayersCityCityRoute = PlayersCityCityRouteImport.update({
   id: '/players/city/$city',
   path: '/players/city/$city',
@@ -490,6 +581,11 @@ const LocalePostIdEditRoute = LocalePostIdEditRouteImport.update({
   id: '/post_/$id/edit',
   path: '/post/$id/edit',
   getParentRoute: () => LocaleRoute,
+} as any)
+const LocalePlayersCityCityRoute = LocalePlayersCityCityRouteImport.update({
+  id: '/$locale_/players/city/$city',
+  path: '/$locale/players/city/$city',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -540,6 +636,18 @@ export interface FileRoutesByFullPath {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
+  '/$locale/about-us': typeof LocaleAboutUsRoute
+  '/$locale/clubs': typeof LocaleClubsRoute
+  '/$locale/coaches': typeof LocaleCoachesRoute
+  '/$locale/contact': typeof LocaleContactRoute
+  '/$locale/cookies': typeof LocaleCookiesRoute
+  '/$locale/glossary': typeof LocaleGlossaryRoute
+  '/$locale/legal-notice': typeof LocaleLegalNoticeRoute
+  '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/recruiters': typeof LocaleRecruitersRoute
+  '/$locale/sales-terms': typeof LocaleSalesTermsRoute
+  '/$locale/site-map': typeof LocaleSiteMapRoute
+  '/$locale/terms': typeof LocaleTermsRoute
   '/account-export/$id': typeof AccountExportIdRoute
   '/admin/$': typeof AdminSplatRoute
   '/glossary/$term': typeof GlossaryTermRoute
@@ -569,10 +677,14 @@ export interface FileRoutesByFullPath {
   '/$locale/profile/favorites': typeof LocaleProfileFavoritesRoute
   '/$locale/profile/follows': typeof LocaleProfileFollowsRoute
   '/$locale/user/$id': typeof LocaleUserIdRoute
+  '/$locale/glossary/$term': typeof LocaleGlossaryTermRoute
+  '/$locale/players/$position': typeof LocalePlayersPositionRoute
   '/players/city/$city': typeof PlayersCityCityRoute
   '/post-media/$id/$kind': typeof PostMediaIdKindRoute
   '/post/$id/edit': typeof PostIdEditRoute
+  '/$locale/players/': typeof LocalePlayersIndexRoute
   '/$locale/post/$id/edit': typeof LocalePostIdEditRoute
+  '/$locale/players/city/$city': typeof LocalePlayersCityCityRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -621,6 +733,18 @@ export interface FileRoutesByTo {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
+  '/$locale/about-us': typeof LocaleAboutUsRoute
+  '/$locale/clubs': typeof LocaleClubsRoute
+  '/$locale/coaches': typeof LocaleCoachesRoute
+  '/$locale/contact': typeof LocaleContactRoute
+  '/$locale/cookies': typeof LocaleCookiesRoute
+  '/$locale/glossary': typeof LocaleGlossaryRoute
+  '/$locale/legal-notice': typeof LocaleLegalNoticeRoute
+  '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/recruiters': typeof LocaleRecruitersRoute
+  '/$locale/sales-terms': typeof LocaleSalesTermsRoute
+  '/$locale/site-map': typeof LocaleSiteMapRoute
+  '/$locale/terms': typeof LocaleTermsRoute
   '/account-export/$id': typeof AccountExportIdRoute
   '/admin/$': typeof AdminSplatRoute
   '/glossary/$term': typeof GlossaryTermRoute
@@ -650,10 +774,14 @@ export interface FileRoutesByTo {
   '/$locale/profile/favorites': typeof LocaleProfileFavoritesRoute
   '/$locale/profile/follows': typeof LocaleProfileFollowsRoute
   '/$locale/user/$id': typeof LocaleUserIdRoute
+  '/$locale/glossary/$term': typeof LocaleGlossaryTermRoute
+  '/$locale/players/$position': typeof LocalePlayersPositionRoute
   '/players/city/$city': typeof PlayersCityCityRoute
   '/post-media/$id/$kind': typeof PostMediaIdKindRoute
   '/post/$id/edit': typeof PostIdEditRoute
+  '/$locale/players': typeof LocalePlayersIndexRoute
   '/$locale/post/$id/edit': typeof LocalePostIdEditRoute
+  '/$locale/players/city/$city': typeof LocalePlayersCityCityRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -704,6 +832,18 @@ export interface FileRoutesById {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
+  '/$locale_/about-us': typeof LocaleAboutUsRoute
+  '/$locale_/clubs': typeof LocaleClubsRoute
+  '/$locale_/coaches': typeof LocaleCoachesRoute
+  '/$locale_/contact': typeof LocaleContactRoute
+  '/$locale_/cookies': typeof LocaleCookiesRoute
+  '/$locale_/glossary': typeof LocaleGlossaryRoute
+  '/$locale_/legal-notice': typeof LocaleLegalNoticeRoute
+  '/$locale_/privacy': typeof LocalePrivacyRoute
+  '/$locale_/recruiters': typeof LocaleRecruitersRoute
+  '/$locale_/sales-terms': typeof LocaleSalesTermsRoute
+  '/$locale_/site-map': typeof LocaleSiteMapRoute
+  '/$locale_/terms': typeof LocaleTermsRoute
   '/account-export/$id': typeof AccountExportIdRoute
   '/admin_/$': typeof AdminSplatRoute
   '/glossary_/$term': typeof GlossaryTermRoute
@@ -733,10 +873,14 @@ export interface FileRoutesById {
   '/$locale/profile_/favorites': typeof LocaleProfileFavoritesRoute
   '/$locale/profile_/follows': typeof LocaleProfileFollowsRoute
   '/$locale/user/$id': typeof LocaleUserIdRoute
+  '/$locale_/glossary_/$term': typeof LocaleGlossaryTermRoute
+  '/$locale_/players/$position': typeof LocalePlayersPositionRoute
   '/players/city/$city': typeof PlayersCityCityRoute
   '/post-media/$id/$kind': typeof PostMediaIdKindRoute
   '/post_/$id/edit': typeof PostIdEditRoute
+  '/$locale_/players/': typeof LocalePlayersIndexRoute
   '/$locale/post_/$id/edit': typeof LocalePostIdEditRoute
+  '/$locale_/players/city/$city': typeof LocalePlayersCityCityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -788,6 +932,18 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/scouting'
     | '/$locale/sign-in'
+    | '/$locale/about-us'
+    | '/$locale/clubs'
+    | '/$locale/coaches'
+    | '/$locale/contact'
+    | '/$locale/cookies'
+    | '/$locale/glossary'
+    | '/$locale/legal-notice'
+    | '/$locale/privacy'
+    | '/$locale/recruiters'
+    | '/$locale/sales-terms'
+    | '/$locale/site-map'
+    | '/$locale/terms'
     | '/account-export/$id'
     | '/admin/$'
     | '/glossary/$term'
@@ -817,10 +973,14 @@ export interface FileRouteTypes {
     | '/$locale/profile/favorites'
     | '/$locale/profile/follows'
     | '/$locale/user/$id'
+    | '/$locale/glossary/$term'
+    | '/$locale/players/$position'
     | '/players/city/$city'
     | '/post-media/$id/$kind'
     | '/post/$id/edit'
+    | '/$locale/players/'
     | '/$locale/post/$id/edit'
+    | '/$locale/players/city/$city'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -869,6 +1029,18 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/scouting'
     | '/$locale/sign-in'
+    | '/$locale/about-us'
+    | '/$locale/clubs'
+    | '/$locale/coaches'
+    | '/$locale/contact'
+    | '/$locale/cookies'
+    | '/$locale/glossary'
+    | '/$locale/legal-notice'
+    | '/$locale/privacy'
+    | '/$locale/recruiters'
+    | '/$locale/sales-terms'
+    | '/$locale/site-map'
+    | '/$locale/terms'
     | '/account-export/$id'
     | '/admin/$'
     | '/glossary/$term'
@@ -898,10 +1070,14 @@ export interface FileRouteTypes {
     | '/$locale/profile/favorites'
     | '/$locale/profile/follows'
     | '/$locale/user/$id'
+    | '/$locale/glossary/$term'
+    | '/$locale/players/$position'
     | '/players/city/$city'
     | '/post-media/$id/$kind'
     | '/post/$id/edit'
+    | '/$locale/players'
     | '/$locale/post/$id/edit'
+    | '/$locale/players/city/$city'
   id:
     | '__root__'
     | '/'
@@ -951,6 +1127,18 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/scouting'
     | '/$locale/sign-in'
+    | '/$locale_/about-us'
+    | '/$locale_/clubs'
+    | '/$locale_/coaches'
+    | '/$locale_/contact'
+    | '/$locale_/cookies'
+    | '/$locale_/glossary'
+    | '/$locale_/legal-notice'
+    | '/$locale_/privacy'
+    | '/$locale_/recruiters'
+    | '/$locale_/sales-terms'
+    | '/$locale_/site-map'
+    | '/$locale_/terms'
     | '/account-export/$id'
     | '/admin_/$'
     | '/glossary_/$term'
@@ -980,10 +1168,14 @@ export interface FileRouteTypes {
     | '/$locale/profile_/favorites'
     | '/$locale/profile_/follows'
     | '/$locale/user/$id'
+    | '/$locale_/glossary_/$term'
+    | '/$locale_/players/$position'
     | '/players/city/$city'
     | '/post-media/$id/$kind'
     | '/post_/$id/edit'
+    | '/$locale_/players/'
     | '/$locale/post_/$id/edit'
+    | '/$locale_/players/city/$city'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1021,6 +1213,18 @@ export interface RootRouteChildren {
   SwDotjsRoute: typeof SwDotjsRoute
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  LocaleAboutUsRoute: typeof LocaleAboutUsRoute
+  LocaleClubsRoute: typeof LocaleClubsRoute
+  LocaleCoachesRoute: typeof LocaleCoachesRoute
+  LocaleContactRoute: typeof LocaleContactRoute
+  LocaleCookiesRoute: typeof LocaleCookiesRoute
+  LocaleGlossaryRoute: typeof LocaleGlossaryRoute
+  LocaleLegalNoticeRoute: typeof LocaleLegalNoticeRoute
+  LocalePrivacyRoute: typeof LocalePrivacyRoute
+  LocaleRecruitersRoute: typeof LocaleRecruitersRoute
+  LocaleSalesTermsRoute: typeof LocaleSalesTermsRoute
+  LocaleSiteMapRoute: typeof LocaleSiteMapRoute
+  LocaleTermsRoute: typeof LocaleTermsRoute
   AccountExportIdRoute: typeof AccountExportIdRoute
   AdminSplatRoute: typeof AdminSplatRoute
   GlossaryTermRoute: typeof GlossaryTermRoute
@@ -1039,9 +1243,13 @@ export interface RootRouteChildren {
   RecoveryCallbackRoute: typeof RecoveryCallbackRoute
   UserIdRoute: typeof UserIdRoute
   PlayersIndexRoute: typeof PlayersIndexRoute
+  LocaleGlossaryTermRoute: typeof LocaleGlossaryTermRoute
+  LocalePlayersPositionRoute: typeof LocalePlayersPositionRoute
   PlayersCityCityRoute: typeof PlayersCityCityRoute
   PostMediaIdKindRoute: typeof PostMediaIdKindRoute
   PostIdEditRoute: typeof PostIdEditRoute
+  LocalePlayersIndexRoute: typeof LocalePlayersIndexRoute
+  LocalePlayersCityCityRoute: typeof LocalePlayersCityCityRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1382,6 +1590,90 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleSignInRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale_/about-us': {
+      id: '/$locale_/about-us'
+      path: '/$locale/about-us'
+      fullPath: '/$locale/about-us'
+      preLoaderRoute: typeof LocaleAboutUsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/clubs': {
+      id: '/$locale_/clubs'
+      path: '/$locale/clubs'
+      fullPath: '/$locale/clubs'
+      preLoaderRoute: typeof LocaleClubsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/coaches': {
+      id: '/$locale_/coaches'
+      path: '/$locale/coaches'
+      fullPath: '/$locale/coaches'
+      preLoaderRoute: typeof LocaleCoachesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/contact': {
+      id: '/$locale_/contact'
+      path: '/$locale/contact'
+      fullPath: '/$locale/contact'
+      preLoaderRoute: typeof LocaleContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/cookies': {
+      id: '/$locale_/cookies'
+      path: '/$locale/cookies'
+      fullPath: '/$locale/cookies'
+      preLoaderRoute: typeof LocaleCookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/glossary': {
+      id: '/$locale_/glossary'
+      path: '/$locale/glossary'
+      fullPath: '/$locale/glossary'
+      preLoaderRoute: typeof LocaleGlossaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/legal-notice': {
+      id: '/$locale_/legal-notice'
+      path: '/$locale/legal-notice'
+      fullPath: '/$locale/legal-notice'
+      preLoaderRoute: typeof LocaleLegalNoticeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/privacy': {
+      id: '/$locale_/privacy'
+      path: '/$locale/privacy'
+      fullPath: '/$locale/privacy'
+      preLoaderRoute: typeof LocalePrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/recruiters': {
+      id: '/$locale_/recruiters'
+      path: '/$locale/recruiters'
+      fullPath: '/$locale/recruiters'
+      preLoaderRoute: typeof LocaleRecruitersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/sales-terms': {
+      id: '/$locale_/sales-terms'
+      path: '/$locale/sales-terms'
+      fullPath: '/$locale/sales-terms'
+      preLoaderRoute: typeof LocaleSalesTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/site-map': {
+      id: '/$locale_/site-map'
+      path: '/$locale/site-map'
+      fullPath: '/$locale/site-map'
+      preLoaderRoute: typeof LocaleSiteMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/terms': {
+      id: '/$locale_/terms'
+      path: '/$locale/terms'
+      fullPath: '/$locale/terms'
+      preLoaderRoute: typeof LocaleTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/account-export/$id': {
       id: '/account-export/$id'
       path: '/account-export/$id'
@@ -1578,6 +1870,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleUserIdRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale_/glossary_/$term': {
+      id: '/$locale_/glossary_/$term'
+      path: '/$locale/glossary/$term'
+      fullPath: '/$locale/glossary/$term'
+      preLoaderRoute: typeof LocaleGlossaryTermRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/players/': {
+      id: '/$locale_/players/'
+      path: '/$locale/players'
+      fullPath: '/$locale/players/'
+      preLoaderRoute: typeof LocalePlayersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale_/players/$position': {
+      id: '/$locale_/players/$position'
+      path: '/$locale/players/$position'
+      fullPath: '/$locale/players/$position'
+      preLoaderRoute: typeof LocalePlayersPositionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/players/city/$city': {
       id: '/players/city/$city'
       path: '/players/city/$city'
@@ -1605,6 +1918,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/$locale/post/$id/edit'
       preLoaderRoute: typeof LocalePostIdEditRouteImport
       parentRoute: typeof LocaleRoute
+    }
+    '/$locale_/players/city/$city': {
+      id: '/$locale_/players/city/$city'
+      path: '/$locale/players/city/$city'
+      fullPath: '/$locale/players/city/$city'
+      preLoaderRoute: typeof LocalePlayersCityCityRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -1712,6 +2032,18 @@ const rootRouteChildren: RootRouteChildren = {
   SwDotjsRoute: SwDotjsRoute,
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  LocaleAboutUsRoute: LocaleAboutUsRoute,
+  LocaleClubsRoute: LocaleClubsRoute,
+  LocaleCoachesRoute: LocaleCoachesRoute,
+  LocaleContactRoute: LocaleContactRoute,
+  LocaleCookiesRoute: LocaleCookiesRoute,
+  LocaleGlossaryRoute: LocaleGlossaryRoute,
+  LocaleLegalNoticeRoute: LocaleLegalNoticeRoute,
+  LocalePrivacyRoute: LocalePrivacyRoute,
+  LocaleRecruitersRoute: LocaleRecruitersRoute,
+  LocaleSalesTermsRoute: LocaleSalesTermsRoute,
+  LocaleSiteMapRoute: LocaleSiteMapRoute,
+  LocaleTermsRoute: LocaleTermsRoute,
   AccountExportIdRoute: AccountExportIdRoute,
   AdminSplatRoute: AdminSplatRoute,
   GlossaryTermRoute: GlossaryTermRoute,
@@ -1730,9 +2062,13 @@ const rootRouteChildren: RootRouteChildren = {
   RecoveryCallbackRoute: RecoveryCallbackRoute,
   UserIdRoute: UserIdRoute,
   PlayersIndexRoute: PlayersIndexRoute,
+  LocaleGlossaryTermRoute: LocaleGlossaryTermRoute,
+  LocalePlayersPositionRoute: LocalePlayersPositionRoute,
   PlayersCityCityRoute: PlayersCityCityRoute,
   PostMediaIdKindRoute: PostMediaIdKindRoute,
   PostIdEditRoute: PostIdEditRoute,
+  LocalePlayersIndexRoute: LocalePlayersIndexRoute,
+  LocalePlayersCityCityRoute: LocalePlayersCityCityRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

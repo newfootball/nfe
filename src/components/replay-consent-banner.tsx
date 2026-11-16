@@ -38,7 +38,7 @@ export default function ReplayConsentBanner({
 			</h2>
 			<p className="mt-1 text-sm text-muted-foreground">
 				{t.body}{" "}
-				<a href="/cookies" className="underline underline-offset-4">
+				<a href={`/${locale}/cookies`} className="underline underline-offset-4">
 					{t.more}
 				</a>
 			</p>

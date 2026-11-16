@@ -1,29 +1,26 @@
-import type { getDirectory } from "../../lib/directory";
 import { directoryLabels } from "../../lib/directory-catalog";
+import type { DirectoryPageData } from "../../lib/directory-page";
+import { localePath } from "../../lib/public-locale";
 import { PublicPageLayout } from "./layout";
-export function DirectoryPage({
-	data,
-	title,
-	page,
-}: {
-	data: Awaited<ReturnType<typeof getDirectory>>;
-	title: string;
-	page: number;
-}) {
-	const t = directoryLabels[data.locale];
+export function DirectoryPage({ data }: { data: DirectoryPageData }) {
+	const { locale, page } = data;
+	const t = directoryLabels[locale];
 	return (
 		<main>
-			<PublicPageLayout locale={data.locale} title={title}>
+			<PublicPageLayout locale={locale} title={data.title}>
 				{data.users.length ? (
 					<ul className="grid gap-6 sm:grid-cols-2">
 						{data.users.map((user) => (
 							<li key={user.id}>
 								<a
 									className="underline"
-									href={`/user/${encodeURIComponent(user.id)}`}
+									href={localePath(
+										locale,
+										`/user/${encodeURIComponent(user.id)}`,
+									)}
 								>
 									<h2>
-										{user.name ?? (data.locale === "fr" ? "Profil" : "Profile")}
+										{user.name ?? (locale === "fr" ? "Profil" : "Profile")}
 									</h2>
 								</a>
 								<p>{user.localisation}</p>

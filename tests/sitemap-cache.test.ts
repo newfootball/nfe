@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
 import {
 	cachedSitemapEntries,
+	publicPageEntries,
+	renderSitemap,
 	resetSitemapCache,
 } from "../src/lib/sitemap.server";
 
@@ -30,4 +32,24 @@ test("a failed load is not cached", async () => {
 	await expect(cachedSitemapEntries(failing, 0)).rejects.toThrow("down");
 	await expect(cachedSitemapEntries(failing, 1)).rejects.toThrow("down");
 	expect(loads).toBe(2);
+});
+
+test("public pages list one URL per locale with an un-prefixed x-default", () => {
+	const entries = publicPageEntries();
+	const players = entries.find((e) => e.paths.includes("/fr/players"));
+	expect(players?.paths).toEqual(["/fr/players", "/en/players"]);
+	expect(players?.alternates?.default).toBe("/players");
+	const term = entries.find((e) => e.paths.includes("/fr/glossary/gardien"));
+	expect(term?.alternates).toEqual({
+		fr: "/fr/glossary/gardien",
+		en: "/en/glossary/goalkeeper",
+		default: "/glossary/gardien",
+	});
+	expect(
+		entries.flatMap((e) => e.paths).every((p) => /^\/(fr|en)\//.test(p)),
+	).toBe(true);
+	const xml = renderSitemap("https://nfe-foot.com", [players!]);
+	expect(xml).toContain(
+		'hreflang="x-default" href="https://nfe-foot.com/players"',
+	);
 });
