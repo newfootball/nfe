@@ -499,7 +499,7 @@ function SuspendForm({
 		);
 	return (
 		<form
-			className="w-full space-y-2 text-[13px] sm:w-72"
+			className="space-y-2 w-full text-[13px] sm:w-72"
 			onSubmit={(e) => {
 				e.preventDefault();
 				onSuspend(
