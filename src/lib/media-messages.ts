@@ -1,7 +1,6 @@
 export const mediaMessages = {
 	fr: {
 		publish: "Publier une vidéo",
-		pageLoading: "Chargement…",
 		eyebrow: "Votre jeu, votre histoire",
 		intro: "Partagez vos meilleurs moments sur le terrain.",
 		video: "Vidéo",
@@ -25,7 +24,6 @@ export const mediaMessages = {
 		avatar: "Changer la photo de profil",
 		saveAvatar: "Enregistrer la photo",
 		pause: "Mettre en pause",
-		retry: "Réessayer",
 		resume: "Reprendre",
 		cancel: "Annuler",
 		upload: "Envoyer",
@@ -67,7 +65,6 @@ export const mediaMessages = {
 	},
 	en: {
 		publish: "Publish a video",
-		pageLoading: "Loading…",
 		eyebrow: "Your game, your story",
 		intro: "Share your best moments on the pitch.",
 		video: "Video",
@@ -91,7 +88,6 @@ export const mediaMessages = {
 		avatar: "Change profile photo",
 		saveAvatar: "Save photo",
 		pause: "Pause",
-		retry: "Try again",
 		resume: "Resume",
 		cancel: "Cancel",
 		upload: "Upload",

@@ -9,6 +9,7 @@ import {
 } from "@playwright/test";
 import { suiteOrigin } from "../scripts/e2e-suites";
 import { mediaMessages } from "../src/lib/media-messages";
+import { messages } from "../src/lib/messages";
 import { mediaNetworkWitness } from "./media-network-witness";
 
 /**
@@ -248,7 +249,9 @@ test.describe("mounted synthetic media workflows", () => {
 		});
 		expect(failed).toBe(true);
 		await expect(video.getByRole("alert")).toBeVisible();
-		await video.getByRole("button", { name: t.retry, exact: true }).click();
+		await video
+			.getByRole("button", { name: messages.en.retry, exact: true })
+			.click();
 		await expect(video.getByRole("status")).toHaveText(t.phases.ready, {
 			timeout: 120_000,
 		});

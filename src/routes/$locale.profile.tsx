@@ -3,6 +3,7 @@ import { ProfileView } from "../components/profile/profile-view";
 import { ScoutStatus } from "../components/scouting/scout-status";
 import { Chevron, SettingsLinks } from "../components/settings";
 import { SignOutButton } from "../components/sign-out-button";
+import { postTextMessages } from "../lib/post-text-messages";
 import { getOwnProfile } from "../lib/profile";
 import { profileMessages } from "../lib/profile-messages";
 import { scoutAccess } from "../lib/scouting-input";
@@ -53,7 +54,7 @@ function Page() {
 							params={{ locale }}
 							search={{ cursor: null }}
 						>
-							{locale === "fr" ? "Mes publications" : "My posts"}
+							{postTextMessages[locale].mine}
 							<Chevron />
 						</Link>
 					</li>

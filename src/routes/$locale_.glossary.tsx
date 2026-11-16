@@ -5,7 +5,9 @@ import {
 	publicPageLinkClass,
 } from "../components/public-pages/layout";
 import { glossary } from "../lib/legal";
+import { intlLocales } from "../lib/messages";
 import { localePath } from "../lib/public-locale";
+import { glossaryMessages } from "../lib/public-messages";
 import { loadLocalePage } from "../lib/public-pages";
 import { breadcrumbJsonLd, publicHead } from "../lib/seo";
 export const Route = createFileRoute("/$locale_/glossary")({
@@ -24,7 +26,7 @@ export const Route = createFileRoute("/$locale_/glossary")({
 					"@id": url,
 					name: g.title,
 					description: g.description,
-					inLanguage: locale === "fr" ? "fr-FR" : "en-GB",
+					inLanguage: intlLocales[locale],
 					hasDefinedTerm: g.groups.flatMap((group) =>
 						group.entries.map((entry) => ({
 							"@type": "DefinedTerm",
@@ -96,9 +98,7 @@ function Page() {
 														href={localePath(locale, entry.href)}
 														className={publicPageLinkClass}
 													>
-														{locale === "fr"
-															? "Voir les profils"
-															: "See profiles"}
+														{glossaryMessages[locale].profiles}
 													</a>
 												</>
 											)}

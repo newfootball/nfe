@@ -11,7 +11,7 @@ import { feedOptions } from "../../lib/feed";
 import type { PublicPost } from "../../lib/feed-contract";
 import { feedMessages } from "../../lib/feed-messages";
 import { mediaMessages } from "../../lib/media-messages";
-import type { Locale } from "../../lib/messages";
+import { type Locale, messages } from "../../lib/messages";
 import { Icon } from "../home/icon";
 import { BroadcastBug, PostByline } from "../home/stream-post";
 import { SocialInteractions } from "../interactions/social-interactions";
@@ -57,7 +57,7 @@ export function PostCard({
 export function FeedPending({ locale }: { locale: Locale }) {
 	return (
 		<p role="status" className="p-6 animate-pulse">
-			{feedMessages[locale].loading}
+			{messages[locale].loading}
 		</p>
 	);
 }
@@ -110,7 +110,7 @@ export function Posts({
 								: query.refetch()
 						}
 					>
-						{t.retry}
+						{messages[locale].retry}
 					</Button>
 				</div>
 			)}
@@ -123,7 +123,7 @@ export function Posts({
 					disabled={query.isFetchingNextPage}
 					onClick={() => query.fetchNextPage()}
 				>
-					{query.isFetchingNextPage ? t.loading : t.more}
+					{query.isFetchingNextPage ? messages[locale].loading : t.more}
 				</Button>
 			)}
 			{!query.isPending &&
@@ -151,7 +151,9 @@ export function FeedRouteError({ error }: Partial<ErrorComponentProps>) {
 	return (
 		<section role="alert" className="space-y-4">
 			<h1>{t.error}</h1>
-			<Button onClick={() => router.invalidate()}>{t.retry}</Button>
+			<Button onClick={() => router.invalidate()}>
+				{messages[locale].retry}
+			</Button>
 		</section>
 	);
 }

@@ -2,7 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { feedOptions } from "../../lib/feed";
 import { feedMessages } from "../../lib/feed-messages";
 import { homeMessages } from "../../lib/home-messages";
-import type { Locale } from "../../lib/messages";
+import { type Locale, messages } from "../../lib/messages";
 import { Button } from "../ui/button";
 import { SectionHead } from "./section-head";
 import { StreamPost } from "./stream-post";
@@ -28,7 +28,7 @@ export function FeedStream({
 					role="status"
 					className="border-t px-4 py-6 text-sm animate-pulse sm:px-0"
 				>
-					{t.loading}
+					{messages[locale].loading}
 				</p>
 			)}
 			{posts.map((post) => (
@@ -53,7 +53,7 @@ export function FeedStream({
 									: query.refetch()
 							}
 						>
-							{t.retry}
+							{messages[locale].retry}
 						</Button>
 					</div>
 				)}
@@ -66,7 +66,7 @@ export function FeedStream({
 						disabled={query.isFetchingNextPage}
 						onClick={() => query.fetchNextPage()}
 					>
-						{query.isFetchingNextPage ? t.loading : t.more}
+						{query.isFetchingNextPage ? messages[locale].loading : t.more}
 					</Button>
 				)}
 				{!query.isPending &&

@@ -4,6 +4,7 @@ import {
 	type LegalDocument,
 	legalUi,
 } from "../../lib/legal";
+import { intlLocales, messages } from "../../lib/messages";
 import {
 	PublicPageLayout,
 	type PublicPageProps,
@@ -12,7 +13,7 @@ import {
 } from "./layout";
 
 function formatLegalDate(locale: PublicPageProps["locale"]) {
-	return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+	return new Intl.DateTimeFormat(intlLocales[locale], {
 		dateStyle: "long",
 		timeZone: "UTC",
 	}).format(new Date(`${LEGAL_UPDATED}T00:00:00Z`));
@@ -30,7 +31,7 @@ export function LegalDocumentPage({
 			intro={
 				<p className="text-sm">
 					{ui.updated}
-					{locale === "fr" ? " : " : ": "}
+					{messages[locale].colon}
 					<time dateTime={LEGAL_UPDATED}>{formatLegalDate(locale)}</time>
 				</p>
 			}

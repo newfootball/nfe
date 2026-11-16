@@ -11,6 +11,7 @@ import { JoinPanel, WeekPanel } from "../components/home/week-panel";
 import { feedOptions } from "../lib/feed";
 import { homeOptions } from "../lib/home";
 import type { HomeData } from "../lib/home-contract";
+import { toLocale } from "../lib/messages";
 import { getPublicPageContext } from "../lib/public-pages";
 import { readerOptions } from "../lib/reader";
 import { publicHead, siteJsonLd, siteSeo } from "../lib/seo";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/$locale/")({
 	},
 	head: ({ loaderData, params }) => {
 		if (!loaderData) return {};
-		const locale = params.locale === "en" ? "en" : "fr";
+		const locale = toLocale(params.locale);
 		const t = siteSeo[locale].home;
 		return publicHead(
 			loaderData.origin,

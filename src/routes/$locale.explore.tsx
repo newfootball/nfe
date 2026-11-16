@@ -26,6 +26,7 @@ import { PlaceIdSchema } from "../lib/geo-contract";
 import { geoMessages } from "../lib/geo-messages";
 import { badgeOptions } from "../lib/home";
 import { homeMessages } from "../lib/home-messages";
+import { messages, toLocale } from "../lib/messages";
 import { getPublicPageContext } from "../lib/public-pages";
 import { publicHead, siteSeo } from "../lib/seo";
 export const ExploreSearchSchema = z.object({
@@ -63,7 +64,7 @@ export const Route = createFileRoute("/$locale/explore")({
 	},
 	head: ({ loaderData, params }) => {
 		if (!loaderData) return {};
-		const locale = params.locale === "en" ? "en" : "fr";
+		const locale = toLocale(params.locale);
 		const t = siteSeo[locale].explore;
 		return publicHead(
 			loaderData.origin,
@@ -210,7 +211,7 @@ function Page() {
 				<div role="alert" className="space-y-3 px-4 py-10 sm:px-0">
 					<p className="text-sm text-muted-foreground">{t.error}</p>
 					<Button variant="outline" onClick={() => query.refetch()}>
-						{t.retry}
+						{messages[locale].retry}
 					</Button>
 				</div>
 			)}

@@ -1,6 +1,6 @@
 import { mediaError, mediaMessages } from "../../lib/media-messages";
 import type { TransferSnapshot } from "../../lib/media-upload";
-import type { Locale } from "../../lib/messages";
+import { type Locale, messages } from "../../lib/messages";
 import { Button } from "../ui/button";
 export function TransferStatus({
 	snapshot,
@@ -62,7 +62,7 @@ export function TransferStatus({
 							? t.upload
 							: phase === "paused"
 								? t.resume
-								: t.retry}
+								: messages[locale].retry}
 					</Button>
 				)}
 				{phase !== "cancelled" && (

@@ -1,5 +1,6 @@
 import { directoryLabels } from "../../lib/directory-catalog";
 import type { DirectoryPageData } from "../../lib/directory-page";
+import { messages } from "../../lib/messages";
 import { localePath } from "../../lib/public-locale";
 import { PublicPageLayout } from "./layout";
 export function DirectoryPage({ data }: { data: DirectoryPageData }) {
@@ -19,9 +20,7 @@ export function DirectoryPage({ data }: { data: DirectoryPageData }) {
 										`/user/${encodeURIComponent(user.id)}`,
 									)}
 								>
-									<h2>
-										{user.name ?? (locale === "fr" ? "Profil" : "Profile")}
-									</h2>
+									<h2>{user.name ?? messages[locale].profile}</h2>
 								</a>
 								<p>{user.localisation}</p>
 							</li>
@@ -30,7 +29,7 @@ export function DirectoryPage({ data }: { data: DirectoryPageData }) {
 				) : (
 					<p>{t.empty}</p>
 				)}
-				<nav aria-label="Pagination" className="flex gap-6">
+				<nav aria-label={messages[locale].pagination} className="flex gap-6">
 					{page > 1 && <a href={`?page=${page - 1}`}>{t.previous}</a>}
 					{data.hasNext && page < 50 && (
 						<a href={`?page=${page + 1}`}>{t.next}</a>

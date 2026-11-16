@@ -11,47 +11,13 @@ import {
 } from "../lib/directory-catalog";
 import { legalEntity } from "../lib/legal/entity";
 import { legalLinks } from "../lib/legal/links";
-import { type Locale, messages } from "../lib/messages";
+import { type Locale, messages, otherLocale } from "../lib/messages";
 import { usePlatformTheme } from "../lib/platform-theme";
 import { localePath, switchLocalePath } from "../lib/public-locale";
+import { footerMessages } from "../lib/public-messages";
 import { cn } from "../lib/utils";
 import { PageContainer } from "./page-container";
 import { ReplayConsentLink } from "./replay-consent";
-
-const copy = {
-	fr: {
-		label: "Navigation secondaire",
-		platform: "Plateforme",
-		explore: "Explorer",
-		publish: "Publier une vidéo",
-		messages: "Messages",
-		directories: "Annuaires",
-		positions: "Par poste",
-		cities: "Par ville",
-		allPositions: "Tous les postes",
-		legal: "Légal",
-		resources: "Ressources",
-		about: "À propos",
-		language: "English",
-		rights: "Tous droits réservés.",
-	},
-	en: {
-		label: "Secondary navigation",
-		platform: "Platform",
-		explore: "Explore",
-		publish: "Post a video",
-		messages: "Messages",
-		directories: "Directories",
-		positions: "By position",
-		cities: "By city",
-		allPositions: "All positions",
-		legal: "Legal",
-		resources: "Resources",
-		about: "About",
-		language: "Français",
-		rights: "All rights reserved.",
-	},
-} as const satisfies Record<Locale, Record<string, string>>;
 
 const RESOURCE_PATHS = new Set<string>(["/glossary", "/site-map", "/contact"]);
 const FEATURED_POSITIONS = DIRECTORY_POSITIONS.filter((position) =>
@@ -99,9 +65,9 @@ export function SiteFooter({
 	languageSwitch?: (className: string) => ReactNode;
 	className?: string;
 }) {
-	const t = copy[locale];
+	const t = footerMessages[locale];
 	const { toggle } = usePlatformTheme();
-	const other = locale === "fr" ? "en" : "fr";
+	const other = otherLocale(locale);
 	const pathname = useLocation({ select: (location) => location.pathname });
 	const to = (path: string) => localePath(locale, path);
 	const legal = legalLinks[locale].filter(

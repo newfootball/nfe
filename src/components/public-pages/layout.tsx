@@ -3,6 +3,7 @@ import { authMessages } from "../../lib/auth-messages";
 import { publicEnv } from "../../lib/env-public";
 import { legalUi } from "../../lib/legal";
 import { localePath } from "../../lib/public-locale";
+import { publicBarMessages } from "../../lib/public-messages";
 import type { PublicPageLocale } from "../../lib/public-page-content";
 import { cn } from "../../lib/utils";
 import { PageContainer } from "../page-container";
@@ -60,28 +61,11 @@ export function PublicPageLayout({
 	);
 }
 
-const barCopy = {
-	fr: {
-		nav: "Navigation publique",
-		explore: "Explorer",
-		players: "Joueurs",
-		clubs: "Clubs",
-		about: "À propos",
-	},
-	en: {
-		nav: "Public navigation",
-		explore: "Explore",
-		players: "Players",
-		clubs: "Clubs",
-		about: "About",
-	},
-} as const;
-
 const barLink =
 	"shrink-0 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function PublicSiteBar({ locale }: PublicPageProps) {
-	const t = barCopy[locale];
+	const t = publicBarMessages[locale];
 	const auth = authMessages[locale];
 	return (
 		<header className="border-b border-hair bg-background/95">

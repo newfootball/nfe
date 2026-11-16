@@ -7,6 +7,7 @@ import {
 import { PublishForm } from "../components/media/publish-form";
 import { Button } from "../components/ui/button";
 import { mediaMessages } from "../lib/media-messages";
+import { messages } from "../lib/messages";
 import { getOwnProfile } from "../lib/profile";
 export const Route = createFileRoute("/$locale/publish")({
 	loader: async ({ params }) => {
@@ -55,15 +56,18 @@ function useLocale() {
 	});
 }
 function Pending() {
-	return <p role="status">{mediaMessages[useLocale()].pageLoading}</p>;
+	return <p role="status">{messages[useLocale()].loading}</p>;
 }
 function Failure() {
-	const t = mediaMessages[useLocale()],
+	const locale = useLocale(),
+		t = mediaMessages[locale],
 		router = useRouter();
 	return (
 		<section role="alert" className="flex flex-col items-start gap-4">
 			<p>{t.errors.unavailable}</p>
-			<Button onClick={() => router.invalidate()}>{t.retry}</Button>
+			<Button onClick={() => router.invalidate()}>
+				{messages[locale].retry}
+			</Button>
 		</section>
 	);
 }

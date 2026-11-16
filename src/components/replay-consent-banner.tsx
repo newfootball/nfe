@@ -1,24 +1,8 @@
+import { consentMessages } from "../lib/consent-messages";
 import type { Locale } from "../lib/messages";
 import { Button } from "./ui/button";
 
 export type ReplayChoice = "granted" | "denied";
-
-const copy = {
-	fr: {
-		title: "Enregistrement des sessions",
-		body: "Avec votre accord, nous enregistrons anonymement votre navigation (clics, défilement, pages vues) pour corriger les bugs et améliorer NFE. Aucun cookie publicitaire.",
-		accept: "Accepter",
-		refuse: "Refuser",
-		more: "En savoir plus",
-	},
-	en: {
-		title: "Session recording",
-		body: "With your consent, we anonymously record your browsing (clicks, scrolling, pages viewed) to fix bugs and improve NFE. No advertising cookies.",
-		accept: "Accept",
-		refuse: "Refuse",
-		more: "Learn more",
-	},
-} as const;
 
 export default function ReplayConsentBanner({
 	locale,
@@ -27,7 +11,7 @@ export default function ReplayConsentBanner({
 	locale: Locale;
 	onDecide: (choice: ReplayChoice) => void;
 }) {
-	const t = copy[locale];
+	const t = consentMessages[locale];
 	return (
 		<section
 			aria-labelledby="replay-consent-title"

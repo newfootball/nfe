@@ -5,6 +5,7 @@ import { Button } from "../components/ui/button";
 import { getSession } from "../lib/auth";
 import { favoritesOptions } from "../lib/interactions";
 import { interactionMessages } from "../lib/interactions-messages";
+import { messages } from "../lib/messages";
 export const Route = createFileRoute("/$locale/profile_/favorites")({
 	beforeLoad: async ({ params }) => {
 		const r = await getSession();
@@ -29,7 +30,7 @@ function Page() {
 			{q.isError && (
 				<p role="alert">
 					{t.error}
-					<Button onClick={() => q.refetch()}>{t.retry}</Button>
+					<Button onClick={() => q.refetch()}>{messages[locale].retry}</Button>
 				</p>
 			)}
 			{!q.isPending && !q.isError && !posts.length && <p>{t.empty}</p>}

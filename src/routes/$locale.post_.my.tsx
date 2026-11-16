@@ -52,7 +52,7 @@ function Page() {
 					params={{ locale }}
 					className="inline-block mt-3 text-[13px] text-muted-foreground transition-colors hover:text-primary"
 				>
-					{locale === "fr" ? "Mon profil" : "My profile"}
+					{profileMessages[locale].profile}
 				</Link>
 			</SettingsHeader>
 			{!result.ok ? (

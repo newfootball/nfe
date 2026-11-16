@@ -7,7 +7,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ago } from "../../lib/home-contract";
-import type { Locale } from "../../lib/messages";
+import { messages as common, type Locale } from "../../lib/messages";
 import {
 	conversationsOptions,
 	markRead,
@@ -258,7 +258,7 @@ export function ConversationList({
 				<div>
 					<h2 className={`${kicker} pb-2`}>{t.results}</h2>
 					{search.isFetching && !search.data ? (
-						<Status>{t.loading}</Status>
+						<Status>{common[locale].loading}</Status>
 					) : search.data?.peers.length ? (
 						<ul className="divide-y divide-hair border-y border-hair">
 							{search.data.peers.map((p) => (
@@ -287,9 +287,9 @@ export function ConversationList({
 			)}
 			<div>
 				<h2 className={`${kicker} pb-2`}>{t.conversations}</h2>
-				{list.isPending && <Status>{t.loading}</Status>}
+				{list.isPending && <Status>{common[locale].loading}</Status>}
 				{list.isError && (
-					<Failure onRetry={() => list.refetch()} label={t.retry}>
+					<Failure onRetry={() => list.refetch()} label={common[locale].retry}>
 						{errorText(list.error, locale)}
 					</Failure>
 				)}
@@ -496,9 +496,9 @@ export function MessageThread({
 				/>
 				<p className="truncate text-sm font-semibold">{peer?.name ?? peerId}</p>
 			</div>
-			{history.isPending && <Status>{t.loading}</Status>}
+			{history.isPending && <Status>{common[locale].loading}</Status>}
 			{history.isError && (
-				<Failure onRetry={() => history.refetch()} label={t.retry}>
+				<Failure onRetry={() => history.refetch()} label={common[locale].retry}>
 					{errorText(history.error, locale)}
 				</Failure>
 			)}
