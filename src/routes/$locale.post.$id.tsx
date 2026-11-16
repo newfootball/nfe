@@ -12,11 +12,14 @@ import { getPublicPageContext } from "../lib/public-pages";
 import { publicHead } from "../lib/seo";
 export const Route = createFileRoute("/$locale/post/$id")({
 	loader: async ({ params, context }) => {
-		const p = await context.queryClient.ensureQueryData(
-			postOptions(context.locale, params.id),
-		);
+		const [p, seo] = await Promise.all([
+			context.queryClient.ensureQueryData(
+				postOptions(context.locale, params.id),
+			),
+			getPublicPageContext(),
+		]);
 		if (!p) throw notFound();
-		return { post: p, seo: await getPublicPageContext() };
+		return { post: p, seo };
 	},
 	head: ({ loaderData, params }) =>
 		loaderData

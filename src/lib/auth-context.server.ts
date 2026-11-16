@@ -8,6 +8,7 @@ import {
 import { Account, AppwriteException, Client } from "node-appwrite";
 import { requireActiveAccount } from "./account-lifecycle-anchor.server";
 import { isTrustedMutation, sessionCookiePolicy } from "./auth-policy";
+import { requestMemo } from "./request-memo";
 import { reportUnexpected } from "./server-failure.server";
 
 export type AuthError =
@@ -77,18 +78,37 @@ export function mutation() {
 		throw new AuthFailure("origin");
 	return config;
 }
+const identities = requestMemo<Awaited<ReturnType<typeof resolveIdentity>>>();
+function currentRequest() {
+	try {
+		return getRequest();
+	} catch {
+		return null;
+	}
+}
+// One session check per request and session secret; never shared across requests.
 export async function identity() {
 	const config = configuration();
 	const secret = getCookie(config.cookie.name);
 	if (!secret) throw new AuthFailure("unauthorized");
+	return identities(currentRequest(), secret, () =>
+		resolveIdentity(config, secret),
+	);
+}
+async function resolveIdentity(
+	config: ReturnType<typeof configuration>,
+	secret: string,
+) {
 	const account = new Account(client(config).setSession(secret));
 	try {
-		const user = await account.get();
+		const [user, session] = await Promise.all([
+			account.get(),
+			account.getSession({ sessionId: "current" }),
+		]);
 		if (!user.status) throw new AuthFailure("unauthorized");
-		await requireActiveAccount(user.$id);
-		const session = await account.getSession({ sessionId: "current" });
 		if (Date.parse(session.expire) <= Date.now())
 			throw new AuthFailure("unauthorized");
+		await requireActiveAccount(user.$id);
 		const viewer: Viewer = {
 			id: user.$id,
 			name: user.name,

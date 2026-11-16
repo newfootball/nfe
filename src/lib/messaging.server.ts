@@ -100,6 +100,28 @@ async function optional(db: TablesDB, tableId: string, rowId: string) {
 		throw e;
 	}
 }
+async function byId(
+	db: TablesDB,
+	tableId: string,
+	ids: string[],
+	queries: string[] = [],
+) {
+	const unique = [...new Set(ids)],
+		rows = new Map<string, Models.DefaultRow>();
+	if (!unique.length) return rows;
+	try {
+		const result = await list(db, tableId, [
+			Query.equal("$id", unique),
+			Query.limit(unique.length),
+			...queries,
+		]);
+		for (const row of result.rows) rows.set(row.$id, row);
+	} catch (e) {
+		if (!(e instanceof AppwriteException && [401, 403, 404].includes(e.code)))
+			throw e;
+	}
+	return rows;
+}
 function hash(...values: string[]) {
 	return createHash("sha256")
 		.update(JSON.stringify(values))
@@ -222,42 +244,56 @@ export function readConversations(input: Validated<MessagePageInput>) {
 			...pageQueries(v, viewer.id, "latestAt"),
 		]);
 		const rows = result.rows.slice(0, v.limit);
-		const conversations = await Promise.all(
-			rows.map(async (row) => {
-				if (row.participantA !== viewer.id && row.participantB !== viewer.id)
-					throw new Failure("forbidden");
-				const peerId =
-					row.participantA === viewer.id ? row.participantB : row.participantA;
-				const latest = await db.getRow({
-					...ref("messages", row.latestId),
-					queries: [Query.select(fields)],
-				});
-				const unread = await db.listRows({
-					databaseId: databaseId(),
-					tableId: "messages",
-					queries: [
-						Query.equal("fromUserId", peerId),
-						Query.equal("toUserId", viewer.id),
-						Query.isNull("readAt"),
-						Query.select(["$id"]),
-						Query.limit(1),
-					],
-					total: true,
-				});
-				// Historical conversations remain readable even if a peer stops onboarding.
-				const profile = await optional(db, "profiles", peerId);
-				return {
-					id: row.$id,
-					peer: {
-						id: peerId,
-						name: profile?.name ?? null,
-						image: profile?.image ?? null,
-					},
-					latest: messageDTO(latest, viewer.id),
-					unread: unread.total,
-				};
-			}),
-		);
+		const peers = rows.map((row) => {
+			if (row.participantA !== viewer.id && row.participantB !== viewer.id)
+				throw new Failure("forbidden");
+			return String(
+				row.participantA === viewer.id ? row.participantB : row.participantA,
+			);
+		});
+		const [latest, profiles, unread] = await Promise.all([
+			byId(
+				db,
+				"messages",
+				rows.map((row) => String(row.latestId)),
+				[Query.select(fields)],
+			),
+			// Historical conversations remain readable even if a peer stops onboarding.
+			byId(db, "profiles", peers),
+			Promise.all(
+				[...new Set(peers)].map(async (peerId) => {
+					const count = await db.listRows({
+						databaseId: databaseId(),
+						tableId: "messages",
+						queries: [
+							Query.equal("fromUserId", peerId),
+							Query.equal("toUserId", viewer.id),
+							Query.isNull("readAt"),
+							Query.select(["$id"]),
+							Query.limit(1),
+						],
+						total: true,
+					});
+					return [peerId, count.total] as const;
+				}),
+			).then((entries) => new Map(entries)),
+		]);
+		const conversations = rows.map((row, index) => {
+			const peerId = peers[index] as string,
+				message = latest.get(String(row.latestId)),
+				profile = profiles.get(peerId);
+			if (!message) throw new Failure("unavailable");
+			return {
+				id: row.$id,
+				peer: {
+					id: peerId,
+					name: profile?.name ?? null,
+					image: profile?.image ?? null,
+				},
+				latest: messageDTO(message, viewer.id),
+				unread: unread.get(peerId) ?? 0,
+			};
+		});
 		const last = rows.at(-1);
 		return {
 			ownerId: viewer.id,

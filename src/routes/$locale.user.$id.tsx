@@ -10,7 +10,10 @@ import { getPublicPageContext } from "../lib/public-pages";
 import { publicHead } from "../lib/seo";
 export const Route = createFileRoute("/$locale/user/$id")({
 	loader: async ({ params, context }) => {
-		const r = await getPublicProfile({ data: { id: params.id } });
+		const [r, seo] = await Promise.all([
+			getPublicProfile({ data: { id: params.id } }),
+			getPublicPageContext(),
+		]);
 		if (!r.ok) {
 			if (r.error === "invalid") throw notFound();
 			throw new Error("Profile unavailable");
@@ -19,7 +22,7 @@ export const Route = createFileRoute("/$locale/user/$id")({
 		await context.queryClient.ensureInfiniteQueryData(
 			feedOptions(context.locale, { authorId: params.id }),
 		);
-		return { profile: r.value, seo: await getPublicPageContext() };
+		return { profile: r.value, seo };
 	},
 	head: ({ loaderData, params }) =>
 		loaderData
