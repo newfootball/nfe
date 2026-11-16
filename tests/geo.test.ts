@@ -161,8 +161,20 @@ describe("scouting and explore filters", () => {
 			{ ...base, open: false },
 			{ ...base, lon: -200 },
 			{ ...base, extra: 1 },
+			{ ...base, foot: "BOTH" },
+			{ ...base, minAge: 13 },
+			{ ...base, maxAge: 61 },
+			{ ...base, minAge: 25, maxAge: 18 },
 		])
 			expect(ScoutingRequestSchema.safeParse(bad).success).toBe(false);
+		expect(
+			ScoutingRequestSchema.parse({
+				...base,
+				foot: "LEFT",
+				minAge: 18,
+				maxAge: 18,
+			}),
+		).toMatchObject({ foot: "LEFT", minAge: 18, maxAge: 18 });
 	});
 	test("explore city filter accepts only a place id", () => {
 		expect(

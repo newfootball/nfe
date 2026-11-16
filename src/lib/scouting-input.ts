@@ -12,7 +12,12 @@ export const ScoutingRadiusSchema = z.union(
 		z.ZodMiniLiteral<200>,
 	],
 );
-export const ScoutingRequestSchema = z.strictObject({
+export const SCOUTING_MIN_AGE = 14;
+export const SCOUTING_MAX_AGE = 60;
+const age = z.optional(
+	z.int().check(z.gte(SCOUTING_MIN_AGE), z.lte(SCOUTING_MAX_AGE)),
+);
+const filters = {
 	city: PlaceIdSchema,
 	lon: z.number().check(z.gte(-180), z.lte(180)),
 	lat: z.number().check(z.gte(-90), z.lte(90)),
@@ -20,9 +25,43 @@ export const ScoutingRequestSchema = z.strictObject({
 	position: z.optional(z.enum(POSITIONS)),
 	level: z.optional(z.enum(LEVELS)),
 	open: z.optional(z.literal(true)),
-	page: z._default(z.int().check(z.gte(1), z.lte(50)), 1),
-});
+	foot: z.optional(z.enum(["LEFT", "RIGHT"])),
+	minAge: age,
+	maxAge: age,
+};
+const ageOrder = <T extends { minAge?: number; maxAge?: number }>() =>
+	z.refine<T>(
+		(v) =>
+			v.minAge === undefined || v.maxAge === undefined || v.minAge <= v.maxAge,
+	);
+export const ScoutingRequestSchema = z
+	.strictObject({
+		...filters,
+		page: z._default(z.int().check(z.gte(1), z.lte(50)), 1),
+	})
+	.check(ageOrder());
 export type ScoutingRequest = z.infer<typeof ScoutingRequestSchema>;
+export const SHORTLIST_LIMIT = 100;
+export const SAVED_SEARCH_LIMIT = 20;
+const rowId = z.string().check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/));
+export const SavedSearchQuerySchema = z
+	.strictObject({
+		...filters,
+		label: z.string().check(z.trim(), z.minLength(1), z.maxLength(255)),
+	})
+	.check(ageOrder());
+export type SavedSearchQuery = z.infer<typeof SavedSearchQuerySchema>;
+export const SavedSearchSchema = z.strictObject({
+	name: z.string().check(z.trim(), z.minLength(1), z.maxLength(64)),
+	search: SavedSearchQuerySchema,
+});
+export const ShortlistChangeSchema = z.strictObject({
+	playerId: rowId,
+	saved: z.boolean(),
+});
+export const ScoutRowIdSchema = z.strictObject({ id: rowId });
+export type SavedSearchInput = z.infer<typeof SavedSearchSchema>;
+export type ShortlistChange = z.infer<typeof ShortlistChangeSchema>;
 const SCOUTING_ROLES = [
 	"RECRUITER",
 	"CLUB",

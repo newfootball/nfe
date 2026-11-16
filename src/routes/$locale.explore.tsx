@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
 	createFileRoute,
 	Link,
@@ -58,7 +58,9 @@ export const Route = createFileRoute("/$locale/explore")({
 	loader: async ({ context, deps }) => {
 		const [seo] = await Promise.all([
 			getPublicPageContext(),
-			context.queryClient.ensureQueryData(exploreOptions(context.locale, deps)),
+			context.queryClient.ensureInfiniteQueryData(
+				exploreOptions(context.locale, deps),
+			),
 		]);
 		return { origin: seo.origin };
 	},
@@ -84,7 +86,7 @@ function Page() {
 		search = Route.useSearch(),
 		navigate = Route.useNavigate();
 	const t = feedMessages[locale],
-		query = useQuery(exploreOptions(locale, exploreRequest(search))),
+		query = useInfiniteQuery(exploreOptions(locale, exploreRequest(search))),
 		scout = useQuery(badgeOptions).data?.scout === true;
 	const [text, setText] = useState(search.q);
 	useEffect(() => {
@@ -98,7 +100,11 @@ function Page() {
 		return () => clearTimeout(timer);
 	}, [text, search, navigate]);
 	const tabs = ["top", "users", "posts"] as const;
-	const data = query.data,
+	const pages = query.data?.pages,
+		data = pages && {
+			users: pages.flatMap((page) => page.users),
+			posts: pages.flatMap((page) => page.posts),
+		},
 		now = query.dataUpdatedAt,
 		empty = data && !data.users.length && !data.posts.length,
 		mixed =
@@ -250,6 +256,17 @@ function Page() {
 							now={now}
 						/>
 					))}
+				</div>
+			)}
+			{query.hasNextPage && (
+				<div className="flex justify-center px-4 py-6 sm:px-0">
+					<Button
+						variant="outline"
+						disabled={query.isFetchingNextPage}
+						onClick={() => void query.fetchNextPage()}
+					>
+						{t.more}
+					</Button>
 				</div>
 			)}
 		</div>

@@ -13,6 +13,8 @@ type ExportSources = {
 	following: Row[];
 	followers: Row[];
 	messages: Row[];
+	shortlist: Row[];
+	savedSearches: Row[];
 	truncated: string[];
 };
 
@@ -28,6 +30,14 @@ function pick(row: Row | null, keys: readonly string[]) {
 	const out: Record<string, unknown> = { id: row.$id };
 	for (const key of keys) out[key] = row[key] ?? null;
 	return out;
+}
+function parseQuery(value: unknown) {
+	if (typeof value !== "string") return null;
+	try {
+		return JSON.parse(value) as unknown;
+	} catch {
+		return value;
+	}
 }
 const byCreated = (a: Row, b: Row) =>
 	String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? ""));
@@ -46,6 +56,9 @@ export function buildExportDocument(
 		"localisation",
 		"cityId",
 		"cityCountry",
+		"birthYear",
+		"jerseyNumber",
+		"clubName",
 		"userType",
 		"isOnboarded",
 		"createdAt",
@@ -74,6 +87,9 @@ export function buildExportDocument(
 			"contract",
 			"size",
 			"weight",
+			"publicFields",
+			"jerseyNumber",
+			"clubName",
 		]),
 		posts: [...sources.posts]
 			.sort(byCreated)
@@ -121,5 +137,15 @@ export function buildExportDocument(
 			.map((m) =>
 				pick(m, ["fromUserId", "toUserId", "content", "readAt", "createdAt"]),
 			),
+		scouting: {
+			shortlist: [...sources.shortlist]
+				.sort(byCreated)
+				.map((r) => pick(r, ["playerId", "createdAt"])),
+			savedSearches: [...sources.savedSearches].sort(byCreated).map((r) =>
+				Object.assign(pick(r, ["name", "createdAt"]), {
+					query: parseQuery(r.query),
+				}),
+			),
+		},
 	};
 }

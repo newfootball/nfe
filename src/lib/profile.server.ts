@@ -34,6 +34,12 @@ import type {
 	UserTypeChange,
 	Validated,
 } from "./profile-input";
+import {
+	birthYearOf,
+	DEFAULT_PUBLIC_FIELDS,
+	type PublicField,
+	publicFieldsOf,
+} from "./profile-visibility";
 import { isScoutingRole } from "./scouting-input";
 
 export function readOwnProfile() {
@@ -58,8 +64,14 @@ export function readOwnProfile() {
 				| null,
 			identity: profile
 				? {
-						jerseyNumber: (profile.jerseyNumber ?? null) as number | null,
-						club: await clubLabel(profile),
+						jerseyNumber: (privateRow?.jerseyNumber ??
+							profile.jerseyNumber ??
+							null) as number | null,
+						club:
+							typeof privateRow?.clubName === "string"
+								? privateRow.clubName
+								: await clubLabel(profile),
+						publicFields: publicFieldsOf(privateRow?.publicFields),
 					}
 				: null,
 			details: privateRow
@@ -166,6 +178,9 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 		const details: Record<string, unknown> = {};
 		if ("birthDate" in data)
 			details.birthday = `${data.birthDate}T00:00:00.000Z`;
+		details.publicFields = [...DEFAULT_PUBLIC_FIELDS];
+		if (data.userType === "COACH" || data.userType === "RECRUITER")
+			details.clubName = data.clubName;
 		if (data.userType === "CLUB") details.fullName = data.clubName;
 		if ("license" in data) details.license = data.license || null;
 		if (data.userType === "CLUB") {
@@ -302,6 +317,7 @@ export function editProfile(input: Validated<ProfileEdit>) {
 			(!hasLevel(p.userType) && (!!v.level || v.isOpen === true))
 		)
 			throw new AuthFailure("invalid");
+		const identity = await identityPatch(v, p, d);
 		const point =
 			v.place !== undefined
 				? placePoint(v.place)
@@ -321,7 +337,7 @@ export function editProfile(input: Validated<ProfileEdit>) {
 				...(point === undefined ? {} : geoPatch(v.place ?? null)),
 				position: v.position,
 				foot: v.foot,
-				...(await identityPatch(v)),
+				...identity.profile,
 				updatedAt: new Date().toISOString(),
 			},
 			details: {
@@ -330,17 +346,45 @@ export function editProfile(input: Validated<ProfileEdit>) {
 				license: v.license,
 				clubSize: v.clubSize,
 				clubPosition: v.clubPosition,
+				...identity.details,
 			},
 		});
 		return { updated: true as const };
 	});
 }
-async function identityPatch(v: ProfileEdit) {
+// Hidden fields are cleared from the world-readable row; private copies keep them.
+async function identityPatch(
+	v: ProfileEdit,
+	p: Record<string, unknown>,
+	d: Record<string, unknown>,
+) {
+	const fields = v.publicFields ?? publicFieldsOf(d.publicFields);
+	const show = (field: PublicField) => fields.includes(field);
+	const number =
+		v.jerseyNumber !== undefined
+			? v.jerseyNumber
+			: ((d.jerseyNumber ?? p.jerseyNumber ?? null) as number | null);
+	const club =
+		v.club !== undefined
+			? v.club
+			: typeof d.clubName === "string"
+				? d.clubName
+				: await clubLabel(p);
+	const keepClub =
+		v.club === undefined && show("CLUB") && (!!p.clubId || !!p.clubName);
 	return {
-		...(v.jerseyNumber === undefined ? {} : { jerseyNumber: v.jerseyNumber }),
-		...(v.club === undefined ? {} : await clubLink(v.club)),
-		...(v.level === undefined ? {} : { level: v.level }),
-		...(v.isOpen === undefined ? {} : { isOpen: v.isOpen }),
+		profile: {
+			jerseyNumber: show("NUMBER") ? number : null,
+			...(keepClub
+				? {}
+				: show("CLUB")
+					? await clubLink(club)
+					: { clubId: null, clubName: null }),
+			birthYear: show("AGE") ? birthYearOf(v.birthday) : null,
+			...(v.level === undefined ? {} : { level: v.level }),
+			...(v.isOpen === undefined ? {} : { isOpen: v.isOpen }),
+		},
+		details: { publicFields: fields, jerseyNumber: number, clubName: club },
 	};
 }
 // A typed club name links to the matching onboarded CLUB profile when exactly one exists.

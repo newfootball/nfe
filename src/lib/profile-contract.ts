@@ -56,6 +56,11 @@ export function publicProfile(row: Record<string, unknown>) {
 		verified:
 			typeof row.verifiedAt === "string" &&
 			(row.userType === "RECRUITER" || row.userType === "CLUB"),
+		// Owner-controlled: null whenever the matching field is hidden.
+		birthYear: typeof row.birthYear === "number" ? row.birthYear : null,
+		jerseyNumber:
+			typeof row.jerseyNumber === "number" ? row.jerseyNumber : null,
+		club: typeof row.clubName === "string" ? row.clubName : null,
 	};
 }
 export type PublicProfile = ReturnType<typeof publicProfile>;

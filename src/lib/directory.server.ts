@@ -1,9 +1,18 @@
 import { isAccountActive } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
 import { Query } from "node-appwrite";
+import { CITY_PLACE_IDS, type DirectoryCity } from "./directory-catalog";
 import type { DirectoryInput } from "./directory-input";
 import { publicReadConnection } from "./feed.server";
 import { authorDTO } from "./feed-contract";
+// Profiles saved before the city search keep only free-text localisation; they still
+// match on it until their owner picks a city, as the page did before cityId existed.
+export function cityFilter(city: DirectoryCity) {
+	return Query.or([
+		Query.equal("cityId", CITY_PLACE_IDS[city]),
+		Query.and([Query.isNull("cityId"), Query.contains("localisation", [city])]),
+	]);
+}
 export async function readDirectory(input: DirectoryInput) {
 	const c = publicReadConnection();
 	const types = {
@@ -36,7 +45,7 @@ export async function readDirectory(input: DirectoryInput) {
 				input.position.replaceAll("-", "_").toUpperCase(),
 			]),
 		);
-	if (input.city) queries.push(Query.contains("localisation", [input.city]));
+	if (input.city) queries.push(cityFilter(input.city));
 	const result = await c.publicDB.listRows({
 		databaseId: c.databaseId,
 		tableId: "profiles",

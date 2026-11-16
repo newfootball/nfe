@@ -56,14 +56,19 @@ export const postOptions = (locale: string, id: string) =>
 		refetchOnReconnect: false,
 	});
 // Personalized suggestions are private, removed on identity changes by clearIdentityCache.
-export const exploreOptions = (locale: string, input: ExploreRequest) =>
-	queryOptions({
+export const exploreOptions = (
+	locale: string,
+	input: Omit<ExploreRequest, "cursor">,
+) =>
+	infiniteQueryOptions({
 		queryKey: ["explore", locale, input.q, input.tab, input.city ?? null],
-		queryFn: async () => {
-			const r = await getExplore({ data: input });
+		initialPageParam: null as string | null,
+		queryFn: async ({ pageParam }) => {
+			const r = await getExplore({ data: { ...input, cursor: pageParam } });
 			if (!r.ok) throw new Error(r.error);
 			return r.value;
 		},
+		getNextPageParam: (page) => page.nextCursor,
 		staleTime: 30_000,
 		retry: false,
 		networkMode: "always",

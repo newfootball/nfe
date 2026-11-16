@@ -21,6 +21,7 @@ export const ExploreRequestSchema = z.strictObject({
 	q: z._default(SearchTextSchema, ""),
 	tab: z._default(z.enum(["top", "users", "posts"]), "top"),
 	city: z.optional(PlaceIdSchema),
+	cursor: z._default(z.nullable(z.string().check(z.maxLength(2500))), null),
 });
 export const DetailRequestSchema = z.strictObject({ id: FeedIdSchema });
 export type FeedRequest = z.infer<typeof FeedRequestSchema>;
@@ -55,3 +56,23 @@ export function encodeCursor(
 }
 export const decodeCursor = (input: FeedRequest) =>
 	feedCursor.decode(input.cursor, input);
+// People pages seek on (createdAt, $id) and stay bound to the search they came from.
+const PeopleCursorSchema = z.strictObject({
+	v: z.literal(1),
+	filter: z.string().check(z.maxLength(1000)),
+	time: z.iso.datetime({ precision: 3 }),
+	id: FeedIdSchema,
+});
+const peopleFilter = (input: ExploreRequest) =>
+	JSON.stringify(["people", input.q, input.city ?? null]);
+const peopleCursor = makeCursor(
+	PeopleCursorSchema,
+	(cursor, input: ExploreRequest) => cursor.filter === peopleFilter(input),
+);
+export const encodePeopleCursor = (
+	input: ExploreRequest,
+	time: string,
+	id: string,
+) => peopleCursor.encode({ v: 1, filter: peopleFilter(input), time, id });
+export const decodePeopleCursor = (input: ExploreRequest) =>
+	peopleCursor.decode(input.cursor, input);

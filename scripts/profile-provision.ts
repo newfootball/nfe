@@ -53,6 +53,7 @@ export async function provisionProfiles() {
 		["geo-v1", "provisionGeoV1"],
 		["scout-v1", "provisionScoutV1"],
 		["scouting-v1", "provisionScoutingV1"],
+		["scouting-v2", "provisionScoutingV2"],
 	] as const)
 		await (await import(`${directory}/${file}.mts`))[name](db, profileDatabase);
 	return c;

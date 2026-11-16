@@ -42,7 +42,15 @@ export const profileMessages = {
 		emailReadonly:
 			"Votre adresse e-mail est en lecture seule. Le changement sécurisé sera disponible avec le parcours de vérification du compte.",
 		privateNotice:
-			"Ces informations restent privées : naissance, nom complet, licence, effectif et fonction dans le club.",
+			"Ces informations restent privées : date de naissance, nom complet, licence, effectif et fonction dans le club.",
+		publicFields: "Visible sur mon profil public",
+		publicFieldLabels: {
+			AGE: "Année de naissance",
+			CLUB: "Club actuel",
+			NUMBER: "Numéro",
+		},
+		birthYear: "Naissance",
+		bornIn: (year: number, age: number) => `${year} · ${age} ans`,
 		avatar: "Avatar de démonstration",
 		locale: "Langue préférée",
 		step: "Étape",
@@ -130,6 +138,14 @@ export const profileMessages = {
 			"Your email address is read-only. Secure email changes will be available with the account verification flow.",
 		privateNotice:
 			"These details remain private: birthday, full name, license, club size and club position.",
+		publicFields: "Shown on my public profile",
+		publicFieldLabels: {
+			AGE: "Birth year",
+			CLUB: "Current club",
+			NUMBER: "Number",
+		},
+		birthYear: "Born",
+		bornIn: (year: number, age: number) => `${year} · ${age} y/o`,
 		avatar: "Fixture avatar",
 		locale: "Preferred language",
 		step: "Step",

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import type { ExploreUser, PublicPost } from "../../lib/feed-contract";
 import { feedMessages } from "../../lib/feed-messages";
 import { ago } from "../../lib/home-contract";
@@ -29,19 +30,21 @@ function Stat({ value, label }: { value: string; label: string }) {
 export function ExploreUserRow({
 	user,
 	locale,
+	action,
 }: {
 	user: ExploreUser;
 	locale: Locale;
+	action?: ReactNode;
 }) {
 	const t = feedMessages[locale],
 		types = profileMessages[locale].types as Record<string, string>;
 	const by = authorRole(user, locale) || types[user.userType] || "";
 	return (
-		<article>
+		<article className="flex items-center gap-2">
 			<Link
 				to="/$locale/user/$id"
 				params={{ locale, id: user.id }}
-				className="flex items-center gap-3 px-4 py-3 transition-colors sm:rounded-sm sm:px-2 sm:-mx-2 hover:bg-muted/40"
+				className="flex flex-1 items-center gap-3 min-w-0 px-4 py-3 transition-colors sm:rounded-sm sm:px-2 sm:-mx-2 hover:bg-muted/40"
 			>
 				<Jersey
 					number={user.jerseyNumber}
@@ -67,6 +70,7 @@ export function ExploreUserRow({
 					/>
 				</span>
 			</Link>
+			{action}
 		</article>
 	);
 }

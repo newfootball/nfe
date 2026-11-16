@@ -172,6 +172,15 @@ async function optionalRow(
 	}
 }
 
+// Scout lists come from a separately provisioned schema.
+async function optionalTable(read: () => Promise<Row[]>) {
+	try {
+		return await read();
+	} catch (e) {
+		if (tableMissing(e)) return [];
+		throw e;
+	}
+}
 async function gatherExport(
 	connection: Db,
 	ownerId: string,
@@ -196,6 +205,12 @@ async function gatherExport(
 		following: await by("follows", "followerId", "follows.following"),
 		followers: await by("follows", "followingId", "follows.followers"),
 		messages: [...sent, ...received.filter((m) => m.fromUserId !== ownerId)],
+		shortlist: await optionalTable(() =>
+			by("scout_shortlists", "scoutId", "scouting.shortlist"),
+		),
+		savedSearches: await optionalTable(() =>
+			by("scout_searches", "scoutId", "scouting.savedSearches"),
+		),
 		truncated,
 	};
 }

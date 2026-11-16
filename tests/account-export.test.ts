@@ -109,6 +109,29 @@ test("the document keeps an allowlist and gives absolute media links", () => {
 			following: [{ $id: "f1", followingId: "bob" }],
 			followers: [{ $id: "f2", followerId: "carol" }],
 			messages: [{ $id: "msg", fromUserId: "alice", toUserId: "bob" }],
+			shortlist: [
+				{
+					$id: "s2",
+					scoutId: "alice",
+					playerId: "dan",
+					createdAt: "2026-02-01",
+				},
+				{
+					$id: "s1",
+					scoutId: "alice",
+					playerId: "eve",
+					createdAt: "2026-01-01",
+				},
+			],
+			savedSearches: [
+				{
+					$id: "q1",
+					scoutId: "alice",
+					name: "Left backs",
+					query: JSON.stringify({ position: "LEFT_BACK", radius: 50 }),
+					createdAt: "2026-01-01",
+				},
+			],
 			truncated: ["likes"],
 		},
 		"https://nfe.example",
@@ -128,6 +151,18 @@ test("the document keeps an allowlist and gives absolute media links", () => {
 		},
 	]);
 	expect(doc.follows.following[0]).toMatchObject({ followingId: "bob" });
+	expect(doc.scouting.shortlist).toEqual([
+		{ id: "s1", playerId: "eve", createdAt: "2026-01-01" },
+		{ id: "s2", playerId: "dan", createdAt: "2026-02-01" },
+	]);
+	expect(doc.scouting.savedSearches).toEqual([
+		{
+			id: "q1",
+			name: "Left backs",
+			createdAt: "2026-01-01",
+			query: { position: "LEFT_BACK", radius: 50 },
+		},
+	]);
 	expect(doc.truncated).toEqual(["likes"]);
 	const text = JSON.stringify(doc);
 	for (const secret of ["Folded", "objectKey", "sha256", "prefix/", "role"])
@@ -235,6 +270,13 @@ test("the consumer claims a queued export, uploads it and marks it ready", async
 					rows: [{ $id: "c1", userId: "alice", content: "Hi" }],
 					total: 0,
 				} as never;
+			if (args.tableId === "scout_shortlists")
+				return {
+					rows: [{ $id: "s1", scoutId: "alice", playerId: "bob" }],
+					total: 0,
+				} as never;
+			if (args.tableId === "scout_searches")
+				throw new AppwriteException("missing", 404, "table_not_found");
 			return { rows: [], total: 0 } as never;
 		},
 	);
@@ -272,6 +314,10 @@ test("the consumer claims a queued export, uploads it and marks it ready", async
 				updatedAt: null,
 			},
 		]);
+		expect(doc.scouting).toEqual({
+			shortlist: [{ id: "s1", playerId: "bob", createdAt: null }],
+			savedSearches: [],
+		});
 		expect(remove).not.toHaveBeenCalled();
 	} finally {
 		for (const spy of [begin, end, update, get, list, put, remove])

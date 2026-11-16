@@ -5,6 +5,7 @@ export { type Validated, validate } from "./input";
 
 import { PlaceSchema } from "./geo-contract";
 import { LEVELS, POSITIONS, USER_TYPES } from "./profile-contract";
+import { PUBLIC_FIELDS } from "./profile-visibility";
 
 const text = (max: number, min?: number) =>
 	z
@@ -97,6 +98,11 @@ export const EditProfileSchema = z
 		club: z.optional(z.nullable(text(128))),
 		level: z.optional(z.nullable(z.enum(LEVELS))),
 		isOpen: z.optional(z.boolean()),
+		publicFields: z.optional(
+			z
+				.array(z.enum(PUBLIC_FIELDS))
+				.check(z.maxLength(PUBLIC_FIELDS.length), z.refine(uniqueItems)),
+		),
 		// undefined keeps the stored geolocation, null clears it.
 		place: z.optional(z.nullable(PlaceSchema)),
 	})

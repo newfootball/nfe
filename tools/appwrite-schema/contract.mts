@@ -13,6 +13,10 @@ import {
 	scoutingV1Columns,
 	scoutingV1Tables,
 } from "./scouting-v1-contract.mts";
+import {
+	scoutingV2Columns,
+	scoutingV2Tables,
+} from "./scouting-v2-contract.mts";
 
 const prisma = await Bun.file(
 	new URL("./legacy/schema.prisma", import.meta.url),
@@ -185,6 +189,34 @@ for (const [name, table] of Object.entries(accountSuspensionTables)) {
 			!(sensitive in table.columns),
 			`account-suspension-v1 ${name} must not store ${sensitive}`,
 		);
+}
+for (const [name, extension] of Object.entries(scoutingV2Columns)) {
+	const existing = tables[name]?.columns ?? scoutingV1Tables[name]?.columns;
+	assert.ok(existing, `scouting-v2 extends unknown table ${name}`);
+	for (const [key, column] of Object.entries(extension.columns)) {
+		assert.ok(
+			!existing[key] && !scoutingV1Columns[name]?.columns[key],
+			`scouting-v2 redefines ${name}.${key}`,
+		);
+		assert.equal(column.required, false, `scouting-v2 ${name}.${key} optional`);
+	}
+}
+assert.ok(
+	!("birthday" in (scoutingV2Columns.profiles?.columns ?? {})),
+	"Only the opt-in birth year is published, never the birthday",
+);
+for (const [name, table] of Object.entries(scoutingV2Tables)) {
+	assert.ok(
+		!tables[name] &&
+			!homeV1Tables[name] &&
+			!oauthIdentityTables[name] &&
+			!scoutingV1Tables[name] &&
+			!accountExportTables[name] &&
+			!accountSuspensionTables[name],
+		`scouting-v2 table ${name} collides`,
+	);
+	for (const index of table.indexes)
+		for (const column of index.columns) assert.ok(table.columns[column]);
 }
 process.stdout.write(
 	`contract: ${Object.keys(mapping).length} models, ${Object.keys(enums).length} enums, privacy allowlist and index references passed\n`,

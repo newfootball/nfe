@@ -76,6 +76,10 @@ export async function fixtureSetup() {
 		db,
 		databaseId,
 	);
+	await (await import(`${schema}/scouting-v2.mts`)).provisionScoutingV2(
+		db,
+		databaseId,
+	);
 	await provisionMediaV3(db, databaseId);
 	await provisionMediaV3(db, databaseId);
 	const actors = [],

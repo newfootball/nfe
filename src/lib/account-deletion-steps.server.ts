@@ -181,6 +181,9 @@ export const cleanup = [
 	["account_data_exports", "ownerId"],
 	["notification_push_preferences_v1", "userId"],
 	["push_subscriptions_v1", "userId"],
+	["scout_shortlists", "scoutId"],
+	["scout_shortlists", "playerId"],
+	["scout_searches", "scoutId"],
 ] as const;
 export const optionalTables = new Set<string>([
 	"oauth_identities",
@@ -189,8 +192,10 @@ export const optionalTables = new Set<string>([
 	"account_data_exports",
 	"notification_push_preferences_v1",
 	"push_subscriptions_v1",
+	"scout_shortlists",
+	"scout_searches",
 ]);
-// The Google identity, notification-v2/v3 and data export schemas are provisioned
+// The Google identity, notification-v2/v3, data export and scouting-v2 schemas are provisioned
 // on their own. Where one was never applied there is nothing to erase, and
 // deletion must still complete.
 export async function stageRows(
