@@ -10,6 +10,7 @@ const formOrigins = ["https://accounts.google.com"];
 export type SecurityOptions = {
 	https: boolean;
 	mediaOrigins: readonly string[];
+	reportOrigins?: readonly string[];
 };
 
 export function createCspNonce() {
@@ -24,9 +25,10 @@ export function withCspNonce(request: Request, nonce: string) {
 
 export function contentSecurityPolicy(
 	nonce: string,
-	{ https, mediaOrigins }: SecurityOptions,
+	{ https, mediaOrigins, reportOrigins = [] }: SecurityOptions,
 ) {
 	const media = mediaOrigins.join(" ");
+	const reports = reportOrigins.join(" ");
 	const directives = [
 		"default-src 'self'",
 		`script-src 'self' 'nonce-${nonce}' ${umamiOrigin}`,
@@ -34,7 +36,9 @@ export function contentSecurityPolicy(
 		`img-src 'self' data: blob: ${[...imageOrigins, media].join(" ")}`.trim(),
 		`media-src 'self' blob: ${media}`.trim(),
 		"font-src 'self'",
-		`connect-src 'self' ${umamiOrigin} ${media}`.trim(),
+		`connect-src 'self' ${umamiOrigin} ${media} ${reports}`
+			.replace(/\s+/g, " ")
+			.trim(),
 		"worker-src 'self'",
 		"manifest-src 'self'",
 		"object-src 'none'",

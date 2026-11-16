@@ -4,6 +4,14 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { consumerStopMs, isInternalPath, startConsumer } from "./consumer";
 import { validateRuntimeEnv } from "./env";
+import {
+	errorTracker,
+	errorTrackingConfig,
+	glitchtipOrigins,
+	installErrorTracker,
+	trackAlert,
+	trackError,
+} from "./error-tracking";
 import { takeBoundaryFailures } from "./failures";
 import {
 	createAppwriteProbe,
@@ -42,8 +50,14 @@ import {
 
 const log = (event: string) =>
 	process.stdout.write(`${new Date().toISOString()} start ${event}\n`);
-const emit = (event: string, fields: Record<string, unknown>) =>
+// Alerts that need a human also go to GlitchTip when a DSN is configured.
+// Pending GlitchTip events get what is left of the shutdown deadline after the consumer.
+const errorFlushMs = shutdownDeadlineMs - consumerStopMs - 500;
+const alertEvents = new Set(["threshold_breached", "consumer_failed"]);
+const emit = (event: string, fields: Record<string, unknown>) => {
 	process.stdout.write(jsonLine(event, fields));
+	if (alertEvents.has(event)) trackAlert(event, fields);
+};
 
 const validated = validateRuntimeEnv(process.env);
 if (!validated.ok) {
@@ -51,6 +65,11 @@ if (!validated.ok) {
 	process.exit(1);
 }
 const config = validated.config;
+const tracking = errorTrackingConfig(process.env);
+if (tracking) {
+	const { createGlitchtipTracker } = await import("./glitchtip");
+	installErrorTracker(createGlitchtipTracker(tracking));
+}
 const consumerToken = randomBytes(32).toString("base64url");
 process.env.START_INTERNAL_CONSUMER_TOKEN = consumerToken;
 const clientRoot = resolve(import.meta.dir, "../dist/client");
@@ -76,6 +95,7 @@ const noStore = { "Cache-Control": "no-store" };
 const security: SecurityOptions = {
 	https: config.origin.protocol === "https:",
 	mediaOrigins: mediaOriginsFrom(process.env.B2_ENDPOINT),
+	reportOrigins: glitchtipOrigins(process.env.VITE_GLITCHTIP_DSN),
 };
 
 async function clientError(request: Request) {
@@ -132,6 +152,7 @@ async function route(
 			path: logPath(url.pathname),
 			error: error instanceof Error ? error.name : typeof error,
 		});
+		trackError(error, { module: "server", requestId, path: url.pathname });
 		return new Response("Internal Server Error", {
 			status: 500,
 			headers: noStore,
@@ -177,7 +198,8 @@ const server = Bun.serve({
 		const nonce = createCspNonce();
 		return applySecurityHeaders(await serve(request, nonce), nonce, security);
 	},
-	error() {
+	error(error) {
+		trackError(error, { module: "server" });
 		return applySecurityHeaders(
 			new Response("Internal Server Error", { status: 500 }),
 			createCspNonce(),
@@ -188,7 +210,12 @@ const server = Bun.serve({
 const shutdown = installGracefulShutdown(server, {
 	deadlineMs: shutdownDeadlineMs,
 	log,
-	drain: () => consumer.stop(consumerStopMs),
+	drain: async () => {
+		await consumer.stop(consumerStopMs);
+		await errorTracker()
+			?.flush(errorFlushMs)
+			.catch(() => false);
+	},
 });
 const consumer = startConsumer({
 	intervalMs: 5_000,
@@ -223,5 +250,5 @@ const metricsTimer = setInterval(async () => {
 }, metricsIntervalMs);
 metricsTimer.unref();
 log(
-	`listening host=${config.host} port=${config.port} origin=${config.origin.origin} appwrite=${new URL(config.appwriteEndpoint).host} trustProxy=${config.trustProxy}`,
+	`listening host=${config.host} port=${config.port} origin=${config.origin.origin} appwrite=${new URL(config.appwriteEndpoint).host} trustProxy=${config.trustProxy} errorTracking=${tracking ? "on" : "off"}`,
 );

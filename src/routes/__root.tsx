@@ -3,6 +3,7 @@ import oswald from "@fontsource-variable/oswald/files/oswald-latin-wght-normal.w
 import type { QueryClient } from "@tanstack/react-query";
 import {
 	createRootRouteWithContext,
+	type ErrorComponentProps,
 	HeadContent,
 	Outlet,
 	Scripts,
@@ -15,7 +16,9 @@ import { PageContainer } from "../components/page-container";
 import { PlatformRegistration } from "../components/platform-registration";
 import { ReplayConsent } from "../components/replay-consent";
 import { RouteError, RouteNotFound } from "../components/route-states";
+import { requestIdMeta } from "../lib/error-tracking";
 import { PlatformTheme, themeBootstrap } from "../lib/platform-theme";
+import { currentRequestId } from "../lib/request-id";
 import styles from "../styles.css?url";
 
 const preloadFont = (href: string) => ({
@@ -62,15 +65,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 		errorComponent: RootError,
 	},
 );
-function RootError() {
+function RootError({ error }: ErrorComponentProps) {
 	return (
 		<PageContainer as="main" className="py-8">
-			<RouteError />
+			<RouteError error={error} />
 		</PageContainer>
 	);
 }
 function Document({ children }: { children: ReactNode }) {
 	const nonce = useRouter().options.ssr?.nonce;
+	const requestId = currentRequestId();
 	const { path, locale } = useRouterState({
 		select: (state) => ({
 			path: state.location.pathname,
@@ -89,6 +93,7 @@ function Document({ children }: { children: ReactNode }) {
 		>
 			<head>
 				<HeadContent />
+				{requestId ? <meta name={requestIdMeta} content={requestId} /> : null}
 				<script nonce={nonce} suppressHydrationWarning>
 					{themeBootstrap}
 				</script>

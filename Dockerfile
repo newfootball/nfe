@@ -18,6 +18,13 @@ COPY . .
 # `process.env` into the client artifacts. Never set a real secret here.
 ARG NFE_PRIVATE_BUNDLE_CANARY=nfe-private-bundle-canary-7c1e4b
 ENV NFE_PRIVATE_BUNDLE_CANARY=${NFE_PRIVATE_BUNDLE_CANARY}
+# Public browser error reporting, inlined by Vite. Empty = reporting off.
+ARG VITE_GLITCHTIP_DSN=
+ARG VITE_GLITCHTIP_ENVIRONMENT=production
+ARG VITE_RELEASE=
+ENV VITE_GLITCHTIP_DSN=${VITE_GLITCHTIP_DSN} \
+    VITE_GLITCHTIP_ENVIRONMENT=${VITE_GLITCHTIP_ENVIRONMENT} \
+    VITE_RELEASE=${VITE_RELEASE}
 RUN bun run build
 
 # ---------------------------------------------------------------------------
@@ -41,6 +48,9 @@ WORKDIR /app
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000
+# Same public browser DSN as the build: its host is allowed in the CSP connect-src.
+ARG VITE_GLITCHTIP_DSN=
+ENV VITE_GLITCHTIP_DSN=${VITE_GLITCHTIP_DSN}
 
 COPY --chown=bun:bun package.json ./package.json
 COPY --from=runtime-deps --chown=bun:bun /app/node_modules ./node_modules
