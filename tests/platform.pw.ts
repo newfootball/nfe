@@ -112,7 +112,7 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 	await page.reload();
 	await expect
 		.poll(() => page.evaluate(() => caches.keys()).catch(() => []))
-		.toEqual(["nfe-start-public-v2"]);
+		.toEqual(["nfe-start-public-v3"]);
 	await expect
 		.poll(() =>
 			page.evaluate(
@@ -136,7 +136,7 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 			await fetch(path).catch(() => null);
 	});
 	const cached = await page.evaluate(async () => {
-		const cache = await caches.open("nfe-start-public-v2");
+		const cache = await caches.open("nfe-start-public-v3");
 		return (await cache.keys())
 			.map((request) => new URL(request.url).pathname)
 			.sort();
@@ -194,4 +194,56 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 	await expect(
 		page.getByRole("heading", { name: "Football starts here" }),
 	).toBeVisible();
+});
+
+test("second visit loads hashed JS/CSS from the HTTP cache, not through the worker", async ({
+	page,
+}) => {
+	await page.goto("/fr");
+	await page.evaluate(async () => {
+		await navigator.serviceWorker.ready;
+		if (!navigator.serviceWorker.controller)
+			await new Promise<void>((resolve) =>
+				navigator.serviceWorker.addEventListener(
+					"controllerchange",
+					() => resolve(),
+					{ once: true },
+				),
+			);
+	});
+	expect(
+		await page.evaluate(
+			async () =>
+				(
+					await (
+						await navigator.serviceWorker.ready
+					).navigationPreload?.getState()
+				)?.enabled,
+		),
+	).toBe(true);
+	await page.waitForLoadState("networkidle");
+	const viaWorker: string[] = [];
+	page.on("response", (response) => {
+		if (
+			new URL(response.url()).pathname.startsWith("/assets/") &&
+			response.fromServiceWorker()
+		)
+			viaWorker.push(response.url());
+	});
+	await page.goto("/fr");
+	await page.waitForLoadState("networkidle");
+	const assets = await page.evaluate(() =>
+		performance
+			.getEntriesByType("resource")
+			.map((entry) => entry as PerformanceResourceTiming)
+			.filter((entry) => /\/assets\/.+\.(js|css)$/.test(entry.name))
+			.map((entry) => ({
+				name: entry.name,
+				transferSize: entry.transferSize,
+			})),
+	);
+	expect(assets.some((entry) => entry.name.endsWith(".js"))).toBe(true);
+	expect(assets.some((entry) => entry.name.endsWith(".css"))).toBe(true);
+	expect(assets.filter((entry) => entry.transferSize !== 0)).toEqual([]);
+	expect(viaWorker).toEqual([]);
 });

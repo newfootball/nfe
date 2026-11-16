@@ -1,5 +1,5 @@
 // Version this name whenever the offline document or precached assets change.
-export const PLATFORM_CACHE = "nfe-start-public-v2";
+export const PLATFORM_CACHE = "nfe-start-public-v3";
 export const PUBLIC_ASSETS = [
 	"/offline.html",
 	"/logo.svg",
@@ -38,6 +38,7 @@ self.addEventListener("activate", event => {
     // This dedicated app origin owns its CacheStorage. Purge legacy Workbox,
     // Next HTML, images and signed URLs before claiming any existing tabs.
     for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
+    if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
     await self.clients.claim();
   })());
 });
@@ -49,12 +50,22 @@ self.addEventListener("fetch", event => {
   // a full download and consume a short capability before seeking completes.
   if (url.origin !== self.location.origin) return;
   if (request.method !== "GET") return;
-  if (url.origin === self.location.origin && !url.search && PUBLIC.includes(url.pathname)) {
+  // Vite emits content-hashed JS, CSS and fonts under /assets with an immutable
+  // HTTP cache policy; leave them to the browser cache instead of re-fetching.
+  if (url.pathname.startsWith("/assets/") && request.mode !== "navigate") return;
+  if (!url.search && PUBLIC.includes(url.pathname)) {
     event.respondWith(caches.open(CACHE).then(cache => cache.match(url.pathname)).then(response => response || fetch(request, {cache: "no-store"})));
     return;
   }
   // Network only, bypassing HTTP cache too; never fall back to cached HTML.
-  event.respondWith(fetch(request, {cache: "no-store"}).catch(async () => {
+  // Navigations reuse the preload request the browser started in parallel.
+  event.respondWith((async () => {
+    if (request.mode === "navigate") {
+      const preloaded = await event.preloadResponse;
+      if (preloaded) return preloaded;
+    }
+    return fetch(request, {cache: "no-store"});
+  })().catch(async () => {
     if (request.mode !== "navigate") return Response.error();
     const offline = await (await caches.open(CACHE)).match("/offline.html");
     return offline ? new Response(await offline.text(), {status: 503, headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store"}}) : Response.error();
