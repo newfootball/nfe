@@ -114,7 +114,7 @@ function Page() {
 					<span className="sr-only">{t.search}</span>
 					<Icon
 						name="search"
-						className="absolute left-3 top-1/2 -translate-y-1/2 size-[18px] text-muted-foreground pointer-events-none"
+						className="absolute left-3 top-1/2 size-[18px] text-muted-foreground pointer-events-none -translate-y-1/2"
 					/>
 					<input
 						type="search"
@@ -122,13 +122,13 @@ function Page() {
 						value={text}
 						placeholder={t.placeholder}
 						onChange={(e) => setText(e.target.value)}
-						className="w-full h-11 rounded-md border border-hair bg-transparent pl-10 pr-3 text-[14px] placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-primary"
+						className="w-full h-11 rounded-md border border-hair outline-none pl-10 pr-3 bg-transparent text-[14px] transition-colors focus:border-primary placeholder:text-muted-foreground/70"
 					/>
 				</label>
 			</header>
 			<nav
 				aria-label={t.explore}
-				className="flex gap-6 mt-4 px-4 border-b border-hair sm:px-0"
+				className="flex gap-6 border-b border-hair mt-4 px-4 sm:px-0"
 			>
 				{tabs.map((tab) => (
 					<Link
@@ -137,7 +137,7 @@ function Page() {
 						params={{ locale }}
 						search={{ ...search, tab }}
 						aria-current={search.tab === tab ? "page" : undefined}
-						className="relative -mb-px py-2.5 border-b-2 border-transparent font-label uppercase tracking-[0.16em] text-[12px] text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground"
+						className="relative border-b-2 border-transparent py-2.5 font-label uppercase tracking-[0.16em] text-[12px] text-muted-foreground transition-colors -mb-px aria-[current=page]:border-primary hover:text-foreground aria-[current=page]:text-foreground"
 					>
 						{t[tab]}
 					</Link>
@@ -177,7 +177,7 @@ function Page() {
 						<Link
 							to="/$locale/scouting"
 							params={{ locale }}
-							className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline"
+							className="inline-flex items-center gap-1.5 mt-2 text-[13px] text-primary hover:underline"
 						>
 							<Icon name="location" className="size-4" />
 							{homeMessages[locale].scouting}
@@ -198,7 +198,7 @@ function Page() {
 							search={{ ...search, sort }}
 							replace
 							aria-current={search.sort === sort ? "true" : undefined}
-							className="text-[12.5px] text-muted-foreground transition-colors hover:text-foreground aria-[current=true]:text-foreground aria-[current=true]:font-semibold"
+							className="text-[12.5px] text-muted-foreground transition-colors aria-[current=true]:font-semibold hover:text-foreground aria-[current=true]:text-foreground"
 						>
 							{t.sorts[sort]}
 						</Link>
@@ -207,7 +207,7 @@ function Page() {
 			)}
 			{query.isPending && <FeedPending locale={locale} />}
 			{query.isError && (
-				<div role="alert" className="px-4 py-10 space-y-3 sm:px-0">
+				<div role="alert" className="space-y-3 px-4 py-10 sm:px-0">
 					<p className="text-sm text-muted-foreground">{t.error}</p>
 					<Button variant="outline" onClick={() => query.refetch()}>
 						{t.retry}

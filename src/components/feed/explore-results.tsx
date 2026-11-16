@@ -41,7 +41,7 @@ export function ExploreUserRow({
 			<Link
 				to="/$locale/user/$id"
 				params={{ locale, id: user.id }}
-				className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-2 sm:-mx-2 sm:rounded-sm"
+				className="flex items-center gap-3 px-4 py-3 transition-colors sm:rounded-sm sm:px-2 sm:-mx-2 hover:bg-muted/40"
 			>
 				<Jersey
 					number={user.jerseyNumber}
@@ -50,7 +50,7 @@ export function ExploreUserRow({
 					size={40}
 				/>
 				<span className="flex-1 min-w-0">
-					<span className="block truncate text-[14px] font-semibold">
+					<span className="block truncate font-semibold text-[14px]">
 						{user.name ?? t.profile}
 					</span>
 					{by && (
@@ -88,7 +88,7 @@ export function ExplorePostRow({
 			<Link
 				to="/$locale/post/$id"
 				params={{ locale, id: post.id }}
-				className="group flex gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-2 sm:-mx-2 sm:rounded-sm"
+				className="flex gap-3 px-4 py-3 transition-colors group sm:rounded-sm sm:px-2 sm:-mx-2 hover:bg-muted/40"
 			>
 				<span className="overflow-hidden shrink-0 w-28 aspect-16/10 rounded-sm pitch">
 					<Thumb

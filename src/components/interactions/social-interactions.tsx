@@ -246,14 +246,14 @@ export function SocialInteractions({
 					locale={locale}
 					className={action}
 				/>
-				<span className="ml-auto flex items-center gap-4">
+				<span className="flex items-center gap-4 ml-auto">
 					{s.viewerId ? (
 						<>
 							{detail && (
 								<Link
 									to="/$locale/profile/favorites"
 									params={{ locale }}
-									className="text-[11.5px] underline-offset-4 hover:text-foreground hover:underline"
+									className="text-[11.5px] underline-offset-4 hover:underline hover:text-foreground"
 								>
 									{t.favorites}
 								</Link>
@@ -279,7 +279,7 @@ export function SocialInteractions({
 							to="/$locale/sign-in"
 							params={{ locale }}
 							search={{ returnTo: `/${locale}/post/${id}` }}
-							className="text-[11.5px] underline-offset-4 hover:text-foreground hover:underline"
+							className="text-[11.5px] underline-offset-4 hover:underline hover:text-foreground"
 						>
 							{t.signIn}
 						</Link>
@@ -288,7 +288,7 @@ export function SocialInteractions({
 			</div>
 			<div className="mt-2.5">{children}</div>
 			{expanded && (
-				<div className="mt-4 border-t pt-3 text-sm">
+				<div className="border-t mt-4 pt-3 text-sm">
 					{comments.isPending && (
 						<p role="status" className="text-muted-foreground">
 							{t.loading}
@@ -314,11 +314,11 @@ export function SocialInteractions({
 										data-comment-id={c.id}
 										className="flex items-start gap-3 py-2.5"
 									>
-										<div className="min-w-0 flex-1">
-											<p className="text-[13px] font-semibold">
+										<div className="flex-1 min-w-0">
+											<p className="font-semibold text-[13px]">
 												{c.author.name ?? t.anonymous}
 											</p>
-											<p className="whitespace-pre-wrap break-words text-muted-foreground">
+											<p className="whitespace-pre-wrap text-muted-foreground break-words">
 												{c.content}
 											</p>
 										</div>
@@ -359,7 +359,7 @@ export function SocialInteractions({
 								requestId.current = token;
 								change.mutate({ kind: "create", content, requestId: token });
 							}}
-							className="mt-3 flex flex-col gap-2"
+							className="flex flex-col gap-2 mt-3"
 						>
 							<label className="sr-only" htmlFor={`comment-${id}`}>
 								{t.content}
@@ -375,7 +375,7 @@ export function SocialInteractions({
 									setContent(e.target.value);
 									requestId.current = null;
 								}}
-								className="block w-full resize-y rounded-md border bg-transparent px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary"
+								className="block w-full rounded-md border px-3 py-2 text-sm bg-transparent resize-y focus-visible:outline-2 focus-visible:outline-primary placeholder:text-muted-foreground"
 							/>
 							<Button
 								type="submit"

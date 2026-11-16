@@ -37,14 +37,14 @@ export function PostCard({
 			</div>
 			<div className="px-4 pt-3 sm:px-0">
 				<SocialInteractions id={post.id} locale={locale} detail={detail}>
-					<h2 className="font-oswald text-[17px] font-semibold leading-tight tracking-wide uppercase">
+					<h2 className="font-oswald font-semibold leading-tight tracking-wide uppercase text-[17px]">
 						<Link to="/$locale/post/$id" params={{ locale, id: post.id }}>
 							{post.title}
 						</Link>
 					</h2>
 					{post.description && (
 						<p
-							className={`mt-1.5 text-sm leading-[1.5] text-muted-foreground whitespace-pre-wrap break-words${detail ? "" : " line-clamp-4"}`}
+							className={`mt-1.5 text-sm leading-normal whitespace-pre-wrap text-muted-foreground break-words${detail ? "" : " line-clamp-4"}`}
 						>
 							{post.description}
 						</p>
@@ -79,12 +79,12 @@ export function Posts({
 		<section
 			aria-label={heading ? undefined : t.posts}
 			aria-labelledby={heading ? "posts-heading" : undefined}
-			className="mt-8 space-y-5"
+			className="space-y-5 mt-8"
 		>
 			{heading ? (
 				<h2
 					id="posts-heading"
-					className="flex items-center gap-2 pb-2.5 border-b border-foreground font-display font-medium tracking-[0.14em] uppercase text-[13px]"
+					className="flex items-center gap-2 border-b border-foreground pb-2.5 font-display font-medium tracking-[0.14em] uppercase text-[13px]"
 				>
 					<Icon name="video" className="size-4" />
 					{heading}

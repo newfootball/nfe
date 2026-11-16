@@ -55,12 +55,12 @@ function Page() {
 			<SettingsSection title={t.email}>
 				<input
 					aria-label={t.email}
-					className="w-full max-w-md h-11 rounded-md border border-hair bg-transparent px-3 text-[15px] text-foreground/80 outline-none"
+					className="w-full max-w-md h-11 rounded-md border border-hair outline-none px-3 bg-transparent text-[15px] text-foreground/80"
 					value={email}
 					readOnly
 					type="email"
 				/>
-				<p className="text-[13px] leading-relaxed text-muted-foreground">
+				<p className="leading-relaxed text-[13px] text-muted-foreground">
 					{t.emailReadonly}
 				</p>
 			</SettingsSection>

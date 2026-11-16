@@ -11,7 +11,7 @@ export function SettingsHeader({
 	children?: ReactNode;
 }) {
 	return (
-		<header className="pb-5 border-b border-hair">
+		<header className="border-b border-hair pb-5">
 			<p className="font-label font-medium tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground">
 				{eyebrow}
 			</p>
@@ -37,7 +37,7 @@ export function SettingsSection({
 	return (
 		<section
 			aria-label={label}
-			className="grid gap-4 py-6 border-b border-hair sm:grid-cols-[180px_1fr] sm:gap-8"
+			className="grid gap-4 border-b border-hair py-6 sm:grid-cols-[180px_1fr] sm:gap-8"
 		>
 			<h2
 				className={cn(
@@ -47,14 +47,14 @@ export function SettingsSection({
 			>
 				{title}
 			</h2>
-			<div className="min-w-0 space-y-4 text-[14.5px]">{children}</div>
+			<div className="space-y-4 min-w-0 text-[14.5px]">{children}</div>
 		</section>
 	);
 }
 
 export function SettingsLinks({ children }: { children: ReactNode }) {
 	return (
-		<ul className="border-y border-hair divide-y divide-hair [&_a]:flex [&_a]:items-center [&_a]:justify-between [&_a]:gap-4 [&_a]:py-3 [&_a]:transition-colors [&_a:hover]:text-primary">
+		<ul className="border-y border-hair divide-y divide-hair [&_a]:flex [&_a]:items-center [&_a]:justify-between [&_a]:gap-4 [&_a]:py-3 [&_a:hover]:text-primary [&_a]:transition-colors">
 			{children}
 		</ul>
 	);
@@ -65,7 +65,7 @@ export function Chevron() {
 		<svg
 			aria-hidden="true"
 			viewBox="0 0 16 16"
-			className="size-4 shrink-0 text-muted-foreground"
+			className="shrink-0 size-4 text-muted-foreground"
 			fill="none"
 			stroke="currentColor"
 			strokeWidth={1.25}

@@ -171,7 +171,7 @@ function ContactForm({
 			</label>
 			<div
 				aria-hidden="true"
-				className="absolute -left-[9999px] h-px w-px overflow-hidden"
+				className="overflow-hidden absolute h-px w-px -left-[9999px]"
 			>
 				<label>
 					{t["form-honeypot"]}

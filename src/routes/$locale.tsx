@@ -133,13 +133,13 @@ function Layout() {
 						aria-label={publicEnv.VITE_APP_NAME}
 						className="relative flex items-center gap-2.5 font-display font-semibold tracking-[0.12em] uppercase text-[21px]"
 					>
-						<span aria-hidden className="shrink-0 w-[60px] sm:w-[76px]" />
+						<span aria-hidden className="shrink-0 w-15 sm:w-19" />
 						<img
 							src="/logo-mark.png"
 							alt=""
 							width={76}
 							height={76}
-							className="absolute left-0 top-[-4px] size-[60px] sm:size-[76px] rounded-full bg-background ring-1 ring-hair shadow-[0_0_0_2px_color-mix(in_srgb,var(--primary)_18%,transparent),0_0_18px_color-mix(in_srgb,var(--primary)_22%,transparent),0_8px_20px_rgb(0_0_0/0.5)]"
+							className="absolute left-0 size-15 rounded-full ring-1 ring-hair bg-background shadow-[0_0_0_2px_color-mix(in_srgb,var(--primary)_18%,transparent),0_0_18px_color-mix(in_srgb,var(--primary)_22%,transparent),0_8px_20px_rgb(0_0_0/0.5)] -top-1 sm:size-19"
 						/>
 						NFE
 					</Link>

@@ -137,14 +137,14 @@ function Page() {
 	const input = place && !cleared ? request(search, place) : null;
 	if (access !== "allowed")
 		return (
-			<div className="rise py-20 text-center text-sm text-muted-foreground">
+			<div className="py-20 text-center text-sm text-muted-foreground rise">
 				<h1 className="font-oswald text-2xl font-bold tracking-wide uppercase text-foreground">
 					{t.title}
 				</h1>
 				{access === "forbidden" ? (
 					<p className="mt-4">{t.forbidden}</p>
 				) : (
-					<div className="mx-auto mt-4 max-w-md text-left">
+					<div className="max-w-md mx-auto mt-4 text-left">
 						<ScoutStatus state={access} locale={locale} />
 					</div>
 				)}
@@ -153,8 +153,8 @@ function Page() {
 	const go = (patch: Partial<ScoutingSearch>) =>
 		void navigate({ search: { ...search, page: undefined, ...patch } });
 	return (
-		<div className="rise -mx-4 sm:mx-auto sm:max-w-xl">
-			<header className="relative z-10 px-4 space-y-3 sm:px-0">
+		<div className="rise -mx-4 sm:max-w-xl sm:mx-auto">
+			<header className="relative z-10 space-y-3 px-4 sm:px-0">
 				<h1 className="font-oswald text-2xl font-bold tracking-wide uppercase">
 					{t.title}
 				</h1>
@@ -274,7 +274,7 @@ function Results({
 		<>
 			{query.isPending && <FeedPending locale={locale} />}
 			{query.isError && (
-				<div role="alert" className="px-4 py-10 space-y-3 sm:px-0">
+				<div role="alert" className="space-y-3 px-4 py-10 sm:px-0">
 					<p className="text-sm text-muted-foreground">{t.error}</p>
 					<Button variant="outline" onClick={() => query.refetch()}>
 						{t.retry}
@@ -288,14 +288,14 @@ function Results({
 				</div>
 			)}
 			{data && data.users.length > 0 && (
-				<div className="mt-4 divide-y divide-hair border-y border-hair">
+				<div className="divide-y divide-hair border-y border-hair mt-4">
 					{data.users.map((user) => (
 						<ExploreUserRow key={user.id} user={user} locale={locale} />
 					))}
 				</div>
 			)}
 			{data && (page > 1 || data.hasNext) && (
-				<nav className="flex justify-between px-4 py-4 text-sm sm:px-0">
+				<nav className="flex justify-between p-4 text-sm sm:px-0">
 					{page > 1 ? (
 						<Link
 							to="/$locale/scouting"

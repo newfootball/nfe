@@ -41,7 +41,7 @@ export function NotificationBell({ locale }: { locale: Locale }) {
 				<span
 					aria-hidden="true"
 					data-testid="notification-bell-count"
-					className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-label text-[10px] leading-none text-primary-foreground tabular-nums shadow-[0_0_0_1.5px_var(--background)]"
+					className="absolute flex items-center justify-center h-4 min-w-4 rounded-full px-1 font-label leading-none bg-primary text-[10px] text-primary-foreground shadow-[0_0_0_1.5px_var(--background)] -top-1.5 -right-2 tabular-nums"
 				>
 					{unread > 9 ? "9+" : unread}
 				</span>

@@ -57,7 +57,7 @@ function Field({
 function Group({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<fieldset className="space-y-4 border-t border-hair pt-5">
-			<legend className="float-left mb-4 w-full font-display text-[13px] font-medium tracking-[0.14em] uppercase">
+			<legend className="float-left w-full mb-4 font-display font-medium tracking-[0.14em] uppercase text-[13px]">
 				{title}
 			</legend>
 			{children}
@@ -190,14 +190,14 @@ export function OnboardingForm({
 					}}
 				>
 					<fieldset>
-						<legend className="mb-3 font-display text-[13px] font-medium tracking-[0.14em] uppercase">
+						<legend className="mb-3 font-display font-medium tracking-[0.14em] uppercase text-[13px]">
 							{t.chooseRole}
 						</legend>
 						<div className="divide-y divide-hair border-y border-hair">
 							{USER_TYPES.map((v, i) => (
 								<label
 									key={v}
-									className="relative flex cursor-pointer items-center gap-4 py-3.5 pl-4 pr-2 transition-colors hover:bg-muted/40 has-[:checked]:bg-muted/40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+									className="relative flex items-center gap-4 py-3.5 pl-4 pr-2 transition-colors cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring hover:bg-muted/40 has-[:checked]:bg-muted/40"
 								>
 									<input
 										type="radio"
@@ -207,7 +207,7 @@ export function OnboardingForm({
 										onChange={() => setType(v)}
 										aria-label={t.types[v]}
 										aria-describedby={`role-${v}`}
-										className="peer absolute inset-0 z-10 cursor-pointer opacity-0"
+										className="absolute inset-0 z-10 opacity-0 cursor-pointer peer"
 									/>
 									<span
 										aria-hidden="true"
@@ -216,7 +216,7 @@ export function OnboardingForm({
 									<span className="w-6 font-display text-lg text-muted-foreground tabular-nums">
 										{String(i + 1).padStart(2, "0")}
 									</span>
-									<span className="min-w-0 flex-1">
+									<span className="flex-1 min-w-0">
 										<span className="block font-medium">{t.types[v]}</span>
 										<span
 											id={`role-${v}`}
@@ -227,7 +227,7 @@ export function OnboardingForm({
 									</span>
 									<span
 										aria-hidden="true"
-										className="grid size-5 place-items-center rounded-full border border-hair peer-checked:border-primary peer-checked:bg-primary"
+										className="grid place-items-center size-5 rounded-full border border-hair peer-checked:border-primary peer-checked:bg-primary"
 									/>
 								</label>
 							))}
@@ -284,7 +284,7 @@ export function OnboardingForm({
 												type="checkbox"
 												name="position"
 												value={v}
-												className="absolute inset-0 cursor-pointer opacity-0"
+												className="absolute inset-0 opacity-0 cursor-pointer"
 											/>
 											{positionMessages[locale][v]}
 										</label>
@@ -302,7 +302,7 @@ export function OnboardingForm({
 												value={v}
 												required
 												defaultChecked={v === "RIGHT"}
-												className="absolute inset-0 cursor-pointer opacity-0"
+												className="absolute inset-0 opacity-0 cursor-pointer"
 											/>
 											{t.feet[v]}
 										</label>

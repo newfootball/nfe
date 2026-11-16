@@ -167,7 +167,7 @@ function Page() {
 	return (
 		<section className="space-y-6">
 			<SettingsHeader eyebrow={t.eyebrow} title={t.admin}>
-				<div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
+				<div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-[13px] text-muted-foreground">
 					<Link
 						to="/$locale/feed"
 						params={{ locale }}
@@ -264,7 +264,7 @@ function Page() {
 										? t.postSearch
 										: t.reportSearch}
 								<input
-									className={`${fieldClass} mt-1 h-9 w-60 text-foreground`}
+									className={`${fieldClass} h-9 w-60 mt-1 text-foreground`}
 									value={q}
 									maxLength={search.kind === "users" ? 128 : 36}
 									onChange={(e) => setQ(e.target.value)}

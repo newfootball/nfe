@@ -86,7 +86,7 @@ export function AccountDeletionForm({
 						/>
 					</div>
 				) : (
-					<p className="text-[13px] leading-relaxed text-muted-foreground">
+					<p className="leading-relaxed text-[13px] text-muted-foreground">
 						{t.googleReauth}
 					</p>
 				)}

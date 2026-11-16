@@ -66,7 +66,7 @@ export function CityField({
 			<div className="relative">
 				<Icon
 					name="location"
-					className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+					className="absolute left-3 top-1/2 size-4 text-muted-foreground pointer-events-none -translate-y-1/2"
 				/>
 				<input
 					ref={input}
@@ -119,7 +119,7 @@ export function CityField({
 							select(null);
 							input.current?.focus();
 						}}
-						className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm px-1.5 text-muted-foreground hover:text-foreground"
+						className="absolute right-2 top-1/2 rounded-sm px-1.5 text-muted-foreground -translate-y-1/2 hover:text-foreground"
 					>
 						×
 					</button>
@@ -135,7 +135,7 @@ export function CityField({
 				<div
 					id={`${id}-list`}
 					role="listbox"
-					className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-md border border-hair bg-background py-1 text-sm shadow-lg"
+					className="overflow-auto absolute z-20 max-h-64 w-full rounded-md border border-hair mt-1 py-1 text-sm bg-background shadow-lg"
 				>
 					{query.isPending && (
 						<div className="px-3 py-2 text-muted-foreground">{t.loading}</div>
@@ -158,7 +158,7 @@ export function CityField({
 								select(option);
 							}}
 							onMouseEnter={() => setActive(index)}
-							className="cursor-pointer px-3 py-2 aria-selected:bg-muted"
+							className="px-3 py-2 cursor-pointer aria-selected:bg-muted"
 						>
 							{option.label}
 						</div>

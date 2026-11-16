@@ -31,7 +31,7 @@ export default function ReplayConsentBanner({
 	return (
 		<section
 			aria-labelledby="replay-consent-title"
-			className="fixed inset-x-4 bottom-24 z-50 mx-auto max-w-lg rounded-lg border border-border bg-background p-4 shadow-lg sm:bottom-4"
+			className="fixed inset-x-4 bottom-24 z-50 max-w-lg rounded-lg border border-border mx-auto p-4 bg-background shadow-lg sm:bottom-4"
 		>
 			<h2 id="replay-consent-title" className="font-semibold">
 				{t.title}
@@ -42,7 +42,7 @@ export default function ReplayConsentBanner({
 					{t.more}
 				</a>
 			</p>
-			<div className="mt-3 grid grid-cols-2 gap-2">
+			<div className="grid grid-cols-2 gap-2 mt-3">
 				<Button
 					variant="outline"
 					type="button"

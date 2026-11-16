@@ -22,7 +22,7 @@ function PitchLines() {
 		<svg
 			viewBox="0 0 240 160"
 			aria-hidden="true"
-			className="absolute -top-6 right-0 h-44 w-auto text-foreground/[0.07] pointer-events-none max-sm:hidden"
+			className="absolute right-0 h-44 w-auto text-foreground/[0.07] pointer-events-none -top-6 max-sm:hidden"
 			fill="none"
 			stroke="currentColor"
 			strokeWidth="1"
@@ -83,7 +83,7 @@ export function ProfileView({
 		<article className="space-y-6">
 			<header className="relative flex items-center gap-5 sm:gap-6">
 				<PitchLines />
-				<div className="relative shrink-0 p-[3px] rounded-full border border-primary">
+				<div className="relative shrink-0 rounded-full border border-primary p-[3px]">
 					<img
 						src={canonicalImage(profile.image) ?? "/logo.webp"}
 						width="104"
@@ -95,12 +95,12 @@ export function ProfileView({
 				<div className="relative min-w-0">
 					<div className="flex flex-wrap items-center gap-2">
 						{role && (
-							<p className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-primary text-primary-foreground font-label font-semibold tracking-[0.16em] uppercase text-[11px]">
+							<p className="inline-flex items-center gap-1.5 px-2 py-0.5 font-label font-semibold tracking-[0.16em] uppercase bg-primary text-primary-foreground text-[11px]">
 								{role}
 							</p>
 						)}
 						{open && (
-							<p className="inline-flex items-center gap-1.5 px-2 py-0.5 border border-primary text-primary font-label font-semibold tracking-[0.16em] uppercase text-[11px]">
+							<p className="inline-flex items-center gap-1.5 border border-primary px-2 py-0.5 font-label font-semibold tracking-[0.16em] uppercase text-primary text-[11px]">
 								<span
 									aria-hidden="true"
 									className="size-1.5 rounded-full bg-primary"
@@ -110,7 +110,7 @@ export function ProfileView({
 						)}
 						{profile.verified && (
 							<p
-								className="inline-flex items-center gap-1 px-2 py-0.5 border border-primary text-primary font-label font-semibold tracking-[0.16em] uppercase text-[11px]"
+								className="inline-flex items-center gap-1 border border-primary px-2 py-0.5 font-label font-semibold tracking-[0.16em] uppercase text-primary text-[11px]"
 								data-testid="profile-verified"
 							>
 								<Icon name="check" className="size-3.5" />
@@ -160,7 +160,7 @@ export function ProfileView({
 				}
 			/>
 			{profile.biography && (
-				<p className="pl-4 border-l-2 border-primary whitespace-pre-wrap leading-relaxed text-[15px]">
+				<p className="border-l-2 border-primary pl-4 whitespace-pre-wrap leading-relaxed text-[15px]">
 					{profile.biography}
 				</p>
 			)}
@@ -176,7 +176,7 @@ export function ProfileView({
 								<dt className="font-label tracking-[0.16em] uppercase text-[11px] text-muted-foreground">
 									{fact.label}
 								</dt>
-								<dd className="mt-0.5 text-[15px] truncate">{fact.value}</dd>
+								<dd className="mt-0.5 truncate text-[15px]">{fact.value}</dd>
 							</div>
 						</div>
 					))}

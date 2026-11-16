@@ -118,7 +118,7 @@ export function FollowControls({
 function Stat({ value, label }: { value: number; label: string }) {
 	return (
 		<span className="flex flex-1 flex-col py-3 pl-4 first:pl-0">
-			<span className="font-display text-[26px] leading-none tabular-nums">
+			<span className="font-display leading-none text-[26px] tabular-nums">
 				{value}
 			</span>{" "}
 			<span className="mt-1.5 font-label tracking-[0.16em] uppercase text-[11px] text-muted-foreground">
