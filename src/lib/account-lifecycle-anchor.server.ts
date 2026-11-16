@@ -16,6 +16,11 @@ import {
 	reauthenticateDeletion,
 } from "./account-deletion-reauth.server";
 import {
+	SUSPENDED,
+	SUSPENSIONS_TABLE,
+	suspensionLapsed,
+} from "./account-suspension-contract";
+import {
 	AuthFailure,
 	client,
 	configuration,
@@ -62,12 +67,53 @@ async function optional(
 		throw e;
 	}
 }
+const ACTIVE_BATCH = 100;
+function chunked(ids: readonly string[]) {
+	const chunks: string[][] = [];
+	for (let i = 0; i < ids.length; i += ACTIVE_BATCH)
+		chunks.push(ids.slice(i, i + ACTIVE_BATCH));
+	return chunks;
+}
+/** Suspended accounts whose fixed term has ended: they count as active again. */
+export async function lapsedSuspensionsWith(
+	db: Pick<TablesDB, "listRows">,
+	databaseId: string,
+	userIds: readonly string[],
+	now = Date.now(),
+) {
+	const lapsed = new Set<string>();
+	await Promise.all(
+		chunked([...new Set(userIds)]).map(async (chunk) => {
+			const { rows } = await db.listRows<Models.DefaultRow>({
+				databaseId,
+				tableId: SUSPENSIONS_TABLE,
+				total: false,
+				queries: [
+					Query.equal("$id", chunk),
+					Query.select(["$id", "endsAt"]),
+					Query.limit(chunk.length),
+				],
+			});
+			for (const row of rows)
+				if (suspensionLapsed(row.endsAt, now)) lapsed.add(row.$id);
+		}),
+	);
+	return lapsed;
+}
+async function usable(
+	db: Pick<TablesDB, "listRows">,
+	databaseId: string,
+	row: Models.DefaultRow | null | undefined,
+) {
+	if (!row || row.state === "ACTIVE") return true;
+	if (row.state !== SUSPENDED) return false;
+	return (await lapsedSuspensionsWith(db, databaseId, [row.$id])).has(row.$id);
+}
 export async function isAccountActive(userId: string) {
 	const { db, databaseId } = accountLifecycleConnection();
 	const row = await optional(db, databaseId, anchors, userId);
-	return !row || row.state === "ACTIVE";
+	return usable(db, databaseId, row);
 }
-const ACTIVE_BATCH = 100;
 export async function activeAccountsWith(
 	db: Pick<TablesDB, "listRows">,
 	databaseId: string,
@@ -75,11 +121,9 @@ export async function activeAccountsWith(
 ) {
 	const ids = [...new Set(userIds)];
 	const inactive = new Set<string>();
-	const chunks: string[][] = [];
-	for (let i = 0; i < ids.length; i += ACTIVE_BATCH)
-		chunks.push(ids.slice(i, i + ACTIVE_BATCH));
+	const suspended: string[] = [];
 	await Promise.all(
-		chunks.map(async (chunk) => {
+		chunked(ids).map(async (chunk) => {
 			const { rows } = await db.listRows<Models.DefaultRow>({
 				databaseId,
 				tableId: anchors,
@@ -90,9 +134,16 @@ export async function activeAccountsWith(
 					Query.limit(chunk.length),
 				],
 			});
-			for (const row of rows) if (row.state !== "ACTIVE") inactive.add(row.$id);
+			for (const row of rows) {
+				if (row.state === "ACTIVE") continue;
+				inactive.add(row.$id);
+				if (row.state === SUSPENDED) suspended.push(row.$id);
+			}
 		}),
 	);
+	if (suspended.length)
+		for (const id of await lapsedSuspensionsWith(db, databaseId, suspended))
+			inactive.delete(id);
 	return new Set(ids.filter((id) => !inactive.has(id)));
 }
 export function activeAccounts(userIds: readonly string[]) {
@@ -113,7 +164,8 @@ async function anchor(
 ) {
 	const ref = { databaseId, tableId: anchors, rowId: userId };
 	const before = await optional(db, databaseId, anchors, userId);
-	if (before && before.state !== "ACTIVE") throw new AuthFailure("forbidden");
+	if (!(await usable(db, databaseId, before)))
+		throw new AuthFailure("forbidden");
 	const data = { state, operationId, updatedAt: new Date().toISOString() };
 	try {
 		if (before) await db.updateRow({ ...ref, transactionId, data });
@@ -121,7 +173,8 @@ async function anchor(
 	} catch (error) {
 		if (error instanceof AppwriteException && error.code === 409) {
 			const live = await optional(db, databaseId, anchors, userId);
-			if (live && live.state !== "ACTIVE") throw new AuthFailure("forbidden");
+			if (!(await usable(db, databaseId, live)))
+				throw new AuthFailure("forbidden");
 			if (
 				!before &&
 				live?.state === "ACTIVE" &&
@@ -138,7 +191,7 @@ async function anchor(
 	// A committed withdrawal before our staged write must be noticed; a later
 	// withdrawal conflicts on this same row at transaction commit.
 	const live = await optional(db, databaseId, anchors, userId);
-	if (live && live.state !== "ACTIVE") throw new AuthFailure("forbidden");
+	if (!(await usable(db, databaseId, live))) throw new AuthFailure("forbidden");
 	if (before ? !live || live.$updatedAt !== before.$updatedAt : !!live)
 		throw new AppwriteException(
 			"Account anchor contention",

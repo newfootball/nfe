@@ -1,4 +1,5 @@
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
+import { accountSuspensions } from "./account-suspension.server";
 import "@tanstack/react-start/server-only";
 import {
 	AppwriteException,
@@ -331,6 +332,10 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 						}),
 					)
 				: [];
+		const suspensions =
+			kind === "users"
+				? await accountSuspensions(rows.map((p) => p.$id))
+				: new Map();
 		let posts: AdminPostDTO[] = [];
 		if (kind === "posts" && rows.length) {
 			const scores = await c.db.listRows({
@@ -374,6 +379,7 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 							userType: String(p.userType),
 							isOnboarded: p.isOnboarded === true,
 							createdAt: String(p.createdAt),
+							suspension: suspensions.get(p.$id) ?? null,
 						}))
 					: [],
 			nextCursor: r.rows.length > 20 ? rows[19]!.$id : null,
