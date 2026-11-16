@@ -36,6 +36,33 @@ test("SSR renders both languages and isolates concurrent readers", async ({
 	expect(await missing.text()).toContain("Page introuvable");
 	const invalid = await request.get("/es");
 	expect(invalid.status()).toBe(404);
+	expect(await invalid.text()).toContain("Page introuvable");
+});
+
+test("renders localized 404 pages inside the locale layout", async ({
+	page,
+}) => {
+	for (const [path, locale, heading, home] of [
+		["/fr/user/_unknown", "fr", "Page introuvable", "Retour à l'accueil"],
+		["/en/user/_unknown", "en", "Page not found", "Back to home"],
+		["/en/missing", "en", "Page not found", "Back to home"],
+	] as const) {
+		const response = await page.goto(path);
+		expect(response?.status()).toBe(404);
+		await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+		await expect(page.getByRole("banner")).toBeVisible();
+		await expect(
+			page
+				.getByRole("navigation", {
+					name: locale === "fr" ? "Navigation principale" : "Main navigation",
+				})
+				.first(),
+		).toBeVisible();
+		await expect(page.getByRole("link", { name: home })).toHaveAttribute(
+			"href",
+			`/${locale}`,
+		);
+	}
 });
 
 test("hydrates, navigates without document reload, and persists theme", async ({
@@ -96,7 +123,7 @@ test("hydrates, navigates without document reload, and persists theme", async ({
 	expect(errors).toEqual([]);
 });
 
-test("renders a recoverable error boundary when a server read fails", async ({
+test("renders a recoverable error inside the locale layout when a server read fails", async ({
 	page,
 }) => {
 	await page.goto("/fr/about");
@@ -105,16 +132,16 @@ test("renders a recoverable error boundary when a server read fails", async ({
 		.getByRole("banner")
 		.getByRole("link", { name: "Next Football Experience", exact: true })
 		.click();
+	const alert = page.getByRole("alert");
 	await expect(
-		page.getByRole("heading", {
-			name: "Une erreur est survenue / Something went wrong",
-		}),
+		alert.getByRole("heading", { name: "Une erreur est survenue" }),
 	).toBeVisible();
+	await expect(page.getByRole("banner")).toBeVisible();
 	await expect(
-		page.getByRole("button", { name: "Réessayer / Try again" }),
-	).toBeVisible();
+		alert.getByRole("link", { name: "Retour à l'accueil" }),
+	).toHaveAttribute("href", "/fr");
 	await page.unroute("**/_serverFn/**");
-	await page.getByRole("button", { name: "Réessayer / Try again" }).click();
+	await alert.getByRole("button", { name: "Réessayer" }).click();
 	await expect(
 		page.getByRole("heading", { name: "Le football commence ici" }),
 	).toBeVisible();

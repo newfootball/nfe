@@ -4,12 +4,14 @@ import {
 	Link,
 	notFound,
 	Outlet,
+	rootRouteId,
 	useLocation,
 } from "@tanstack/react-router";
 import { Icon } from "../components/home/icon";
 import { Jersey } from "../components/home/jersey";
 import { NotificationBell } from "../components/notification-bell";
 import { PageContainer } from "../components/page-container";
+import { RouteNotFound } from "../components/route-states";
 import { SiteFooter } from "../components/site-footer";
 import { buttonVariants } from "../components/ui/button";
 import { publicEnv } from "../lib/env-public";
@@ -20,9 +22,11 @@ import { cn } from "../lib/utils";
 
 export const Route = createFileRoute("/$locale")({
 	beforeLoad: ({ params }) => {
-		if (params.locale !== "fr" && params.locale !== "en") throw notFound();
+		if (params.locale !== "fr" && params.locale !== "en")
+			throw notFound({ routeId: rootRouteId });
 		return { locale: params.locale as Locale };
 	},
+	notFoundComponent: RouteNotFound,
 	component: Layout,
 });
 const navLink =
