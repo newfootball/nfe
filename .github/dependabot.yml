@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: bun
+    directories:
+      - /
+      - /tools/appwrite-schema
+      - /tools/backup-restore
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      bun-minor-patch:
+        update-types: [minor, patch]
+      bun-major:
+        update-types: [major]
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/setup-app
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
