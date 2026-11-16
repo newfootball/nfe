@@ -8,7 +8,7 @@ export const StartAccountDeletionSchema = z.strictObject({
 	requestId: RequestIdSchema,
 	confirmation: z.literal("DELETE_ALL_SENT_RECEIVED"),
 	// Required for an account with a password; a Google-only account sends none.
-	password: z.string().min(1).max(256).optional(),
+	password: z.optional(z.string().check(z.minLength(1), z.maxLength(256))),
 });
 export const ResumeAccountDeletionSchema = z.strictObject({
 	operationId: RequestIdSchema,
