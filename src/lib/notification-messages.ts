@@ -13,6 +13,24 @@ export const notificationMessages = {
 		unknown: "Quelqu’un",
 		unavailable: "Cible indisponible",
 		unread: "Non lues",
+		earlier: "Plus anciennes",
+		open: "Ouvrir",
+		remove: "Supprimer la notification",
+		clearRead: "Effacer les lues",
+		refresh: "Actualiser",
+		emptyHint:
+			"Les mentions j’aime, commentaires, abonnements, messages et décisions de modération apparaîtront ici.",
+		preferences: "Préférences",
+		preferencesHint:
+			"Choisissez les notifications que vous souhaitez recevoir.",
+		preferencesUnavailable: "Préférences bientôt disponibles.",
+		preferencesSaved: "Préférences enregistrées",
+		types: {
+			LIKE: "J’aime sur vos publications",
+			COMMENT: "Commentaires sur vos publications",
+			FOLLOW: "Nouveaux abonnés",
+			MESSAGE: "Messages privés",
+		},
 	},
 	en: {
 		title: "Notifications",
@@ -26,6 +44,23 @@ export const notificationMessages = {
 		unknown: "Someone",
 		unavailable: "Target unavailable",
 		unread: "Unread",
+		earlier: "Earlier",
+		open: "Open",
+		remove: "Delete notification",
+		clearRead: "Clear read",
+		refresh: "Refresh",
+		emptyHint:
+			"Likes, comments, follows, messages and moderation decisions will show up here.",
+		preferences: "Preferences",
+		preferencesHint: "Choose which notifications you want to receive.",
+		preferencesUnavailable: "Preferences coming soon.",
+		preferencesSaved: "Preferences saved",
+		types: {
+			LIKE: "Likes on your posts",
+			COMMENT: "Comments on your posts",
+			FOLLOW: "New followers",
+			MESSAGE: "Private messages",
+		},
 	},
 };
 const actions: Record<
@@ -37,12 +72,18 @@ const actions: Record<
 		COMMENT: (n) => `${n} a commenté votre publication`,
 		FOLLOW: (n) => `${n} vous suit`,
 		MESSAGE: (n) => `${n} vous a envoyé un message`,
+		POST_REJECTED: () => "Votre publication a été retirée par la modération",
+		POST_RESTORED: () => "Votre publication a été rétablie par la modération",
+		REPORT_REVIEWED: () => "Votre signalement a été traité, merci",
 	},
 	en: {
 		LIKE: (n) => `${n} liked your post`,
 		COMMENT: (n) => `${n} commented on your post`,
 		FOLLOW: (n) => `${n} started following you`,
 		MESSAGE: (n) => `${n} sent you a message`,
+		POST_REJECTED: () => "Your post was removed by moderation",
+		POST_RESTORED: () => "Your post was restored by moderation",
+		REPORT_REVIEWED: () => "Your report was reviewed, thank you",
 	},
 };
 export function notificationText(

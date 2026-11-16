@@ -11,8 +11,15 @@ import {
 import { z } from "zod";
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
 import { AuthFailure, client, configuration } from "./auth-context.server";
-import type { NotificationEvent } from "./notification-contract";
-import { NOTIFICATION_TYPES } from "./notification-contract";
+import type {
+	ModerationNotificationType,
+	NotificationEvent,
+} from "./notification-contract";
+import {
+	isModerationType,
+	MUTABLE_NOTIFICATION_TYPES,
+	NOTIFICATION_TYPES,
+} from "./notification-contract";
 import { ProfileIdSchema } from "./profile-input";
 
 const EventSchema = z.strictObject({
@@ -51,6 +58,42 @@ export function notificationConnection() {
 		throw new AuthFailure("unavailable");
 	return { databaseId, db: new TablesDB(client(c).setKey(key)) };
 }
+export const PREFERENCES_TABLE = "notification_preferences_v1";
+// Preferences are provisioned by notification-v2. Before that, nothing is muted.
+export async function mutedTypes(userId: string) {
+	const c = notificationConnection();
+	try {
+		const row = await c.db.getRow({
+			databaseId: c.databaseId,
+			tableId: PREFERENCES_TABLE,
+			rowId: userId,
+		});
+		if (row.userId !== userId) return [];
+		const muted = Array.isArray(row.muted) ? row.muted : [];
+		return MUTABLE_NOTIFICATION_TYPES.filter((t) => muted.includes(t));
+	} catch (e) {
+		if (e instanceof AppwriteException && e.code === 404) return [];
+		throw e;
+	}
+}
+let schemaV2 = false;
+// Moderation types exist only once notification-v2 extended the enum. Staging
+// them earlier would abort the moderation transaction, so they are skipped.
+export async function notificationSchemaV2() {
+	if (schemaV2) return true;
+	const c = notificationConnection();
+	try {
+		await c.db.getRow({
+			databaseId: c.databaseId,
+			tableId: "schema_versions",
+			rowId: "notification-v2",
+		});
+		schemaV2 = true;
+	} catch (e) {
+		if (!(e instanceof AppwriteException && e.code === 404)) throw e;
+	}
+	return schemaV2;
+}
 // Internal-only seam: caller MUST pass its open business transaction. No RPC accepts events.
 // The transaction is shared across keys in the same Appwrite project.
 export async function stageNotification(
@@ -58,9 +101,27 @@ export async function stageNotification(
 	event: NotificationEvent,
 ) {
 	const e = EventSchema.parse(event);
+	if (isModerationType(e.type))
+		throw new Error("Moderation events use stageModerationNotification");
 	if (!e.actorId || !e.targetId)
 		throw new Error("Business actor and target required");
 	if (e.actorId === e.recipientId) return;
+	if ((await mutedTypes(e.recipientId)).some((t) => t === e.type)) return;
+	return stageEvent(transactionId, e, "business");
+}
+// Moderation outcomes never expose the moderator: the actor is stored as unknown.
+export async function stageModerationNotification(
+	transactionId: string,
+	moderatorId: string,
+	event: Omit<NotificationEvent, "type" | "actorId"> & {
+		type: ModerationNotificationType;
+	},
+) {
+	const e = EventSchema.parse({ ...event, actorId: null });
+	if (!isModerationType(e.type) || !e.targetId)
+		throw new Error("Moderation type and target required");
+	if (moderatorId === e.recipientId) return;
+	if (!(await notificationSchemaV2())) return;
 	return stageEvent(transactionId, e, "business");
 }
 // Offline migration seam: caller supplies trusted typed enum/target metadata.

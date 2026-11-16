@@ -1,10 +1,28 @@
-export const NOTIFICATION_TYPES = [
+// Members can mute these; moderation outcomes are always delivered.
+export const MUTABLE_NOTIFICATION_TYPES = [
 	"LIKE",
 	"COMMENT",
 	"FOLLOW",
 	"MESSAGE",
 ] as const;
+export const MODERATION_NOTIFICATION_TYPES = [
+	"POST_REJECTED",
+	"POST_RESTORED",
+	"REPORT_REVIEWED",
+] as const;
+export const NOTIFICATION_TYPES = [
+	...MUTABLE_NOTIFICATION_TYPES,
+	...MODERATION_NOTIFICATION_TYPES,
+] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+export type MutableNotificationType =
+	(typeof MUTABLE_NOTIFICATION_TYPES)[number];
+export type ModerationNotificationType =
+	(typeof MODERATION_NOTIFICATION_TYPES)[number];
+export const isModerationType = (
+	type: NotificationType,
+): type is ModerationNotificationType =>
+	(MODERATION_NOTIFICATION_TYPES as readonly string[]).includes(type);
 export type NotificationEvent = {
 	version: 1;
 	eventId: string;
@@ -18,11 +36,16 @@ export type NotificationEvent = {
 export type Notification = {
 	id: string;
 	type: NotificationType;
-	actor: { id: string | null; name: string | null };
+	actor: { id: string | null; name: string | null; image: string | null };
 	target: { id: string | null; available: boolean };
 	metadata: { entityId: string; source: "business" | "legacy" };
 	createdAt: string;
 	readAt: string | null;
+};
+export type NotificationPreferences = {
+	viewerId: string;
+	muted: MutableNotificationType[];
+	available: boolean;
 };
 export type NotificationPage = {
 	viewerId: string;

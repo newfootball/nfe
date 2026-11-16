@@ -199,6 +199,33 @@ Behaviour to know:
 - Rollback to an image that reads the file registry needs `START_OAUTH_REGISTRY_PATH`
   and the file back; accounts created or linked meanwhile are not in that file.
 
+## Notifications v2 (moderation outcomes, preferences)
+
+The `notification-v2` schema extends the `type` enum of `notifications_v1` and
+`notification_outbox_v1` with `POST_REJECTED`, `POST_RESTORED` and `REPORT_REVIEWED`, and
+adds `notification_preferences_v1` (one row per account, row id = user id, readable by its
+owner only, written by the Start server with the notification writer key).
+
+The order with the deploy does not matter. Until the `notification-v2` marker exists,
+moderation decisions stage no notification and every type stays enabled; the
+preferences section of `/notifications` shows "coming soon".
+
+1. Apply the schema with a temporary key (`tables.read`, `tables.write`, `columns.read`,
+   `columns.write`, `indexes.read`, `indexes.write`, `rows.read`, `rows.write`), from a
+   checkout with `bun install` done at the root and in `tools/appwrite-schema`:
+
+   ```sh
+   START_APPWRITE_ENDPOINT=https://appwrite.nfe-foot.com/v1 START_APPWRITE_PROJECT=<project> \
+   START_APPWRITE_DATABASE=<database> NFE_NOTIFICATION_SCHEMA_KEY=<temporary key> \
+     bun run notification:schema
+   ```
+
+   It is additive and idempotent, and requires the `notification-v1` schema marker.
+   Delete the temporary key afterwards. No new environment variable is needed.
+2. Check: an admin rejects a post → its author sees "Your post was removed by
+   moderation"; a handled report notifies the reporter; muting "Likes" in
+   `/notifications` → Preferences stops new like notifications.
+
 ## Geolocated cities (autocomplete, scouting)
 
 Profiles store a geolocated city (`cityId` = OSM id, `cityCountry`, `cityLocation` point

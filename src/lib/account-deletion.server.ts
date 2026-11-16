@@ -211,8 +211,14 @@ const cleanup = [
 	// Appended last: operations already past this index stay valid.
 	["oauth_identities", "userId"],
 	["oauth_identity_events", "userId"],
+	["notification_preferences_v1", "userId"],
 ] as const;
-// The Google identity schema is provisioned on its own. Where it was never
+const optionalTables = new Set<string>([
+	"oauth_identities",
+	"oauth_identity_events",
+	"notification_preferences_v1",
+]);
+// The Google identity and notification-v2 schemas are provisioned on their own. Where it was never
 // applied there is nothing to erase, and deletion must still complete.
 async function stageRows(
 	db: TablesDB,
@@ -225,7 +231,7 @@ async function stageRows(
 		return await rows(db, databaseId, table, field, ownerId);
 	} catch (e) {
 		if (
-			(table === "oauth_identities" || table === "oauth_identity_events") &&
+			optionalTables.has(table) &&
 			e instanceof AppwriteException &&
 			e.code === 404 &&
 			(e.type === "table_not_found" || e.type === "collection_not_found")

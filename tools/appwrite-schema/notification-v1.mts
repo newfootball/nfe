@@ -7,6 +7,7 @@ import {
 	notificationV1Version as schemaVersion,
 	notificationV1Tables as tables,
 } from "./notification-v1-contract.mts";
+import { notificationV2Types } from "./notification-v2-contract.mts";
 import {
 	schemaDigest as baselineDigest,
 	schemaVersion as baselineVersion,
@@ -36,7 +37,7 @@ async function optional<T>(read: () => Promise<T>): Promise<T | undefined> {
 		if (codeOf(error) !== 404) throw error;
 	}
 }
-function checkColumn(expected: Column, actual: object) {
+export function checkColumn(expected: Column, actual: object) {
 	const a = actual as Record<string, unknown>;
 	assert.equal(
 		a.type,
@@ -48,7 +49,13 @@ function checkColumn(expected: Column, actual: object) {
 	if (expected.size) assert.equal(a.size, expected.size, "Column size drift");
 	if (expected.elements) {
 		assert.equal(a.format, "enum");
-		assert.deepEqual(a.elements, expected.elements, "Column enum drift");
+		// notification-v2 extends the type enum in place; it is the only accepted superset.
+		const sorted = (v: unknown) => JSON.stringify([...(v as string[])].sort());
+		const superset =
+			sorted(a.elements) === sorted(notificationV2Types) &&
+			expected.elements.every((e) => notificationV2Types.includes(e));
+		if (!superset)
+			assert.deepEqual(a.elements, expected.elements, "Column enum drift");
 	}
 	assert.ok(
 		a.default === null || a.default === undefined,

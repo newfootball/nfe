@@ -5,11 +5,7 @@ import { bootstrap } from "./notification-bootstrap";
 import { endpoint, state } from "./notification-local";
 
 export const databaseId = "notifications-proof";
-export async function fixtures() {
-	const c = await bootstrap();
-	const db = new TablesDB(
-		new Client().setEndpoint(endpoint).setProject(c.project).setKey(c.proofKey),
-	);
+async function provisionSchema(db: TablesDB) {
 	const directory = resolve(import.meta.dir, "../tools/appwrite-schema");
 	const { provision } = await import(`${directory}/provision.mts`);
 	const { provisionProfileV2 } = await import(`${directory}/profile-v2.mts`);
@@ -38,8 +34,30 @@ export async function fixtures() {
 		`${directory}/notification-v1.mts`
 	);
 	await provisionNotificationV1(db, databaseId);
+	await (
+		await import(`${directory}/notification-v2.mts`)
+	).provisionNotificationV2(db, databaseId);
 	const { provisionMessaging } = await import(`${directory}/messaging.mts`);
 	await provisionMessaging(db, databaseId);
+	await (await import(`${directory}/media-v3.mts`)).provisionMediaV3(
+		db,
+		databaseId,
+	);
+	await (await import(`${directory}/lifecycle-v1.mts`)).provisionLifecycleV1(
+		db,
+		databaseId,
+	);
+	await (
+		await import(`${directory}/account-lifecycle-v1.mts`)
+	).provisionAccountLifecycleV1(db, databaseId);
+}
+
+export async function fixtures() {
+	const c = await bootstrap();
+	const db = new TablesDB(
+		new Client().setEndpoint(endpoint).setProject(c.project).setKey(c.proofKey),
+	);
+	await provisionSchema(db);
 	const file = `${state}/fixture.json`;
 	if (await Bun.file(file).exists()) {
 		const fixture = (await Bun.file(file).json()) as {

@@ -4,13 +4,16 @@ import { AppwriteException, type Models, TablesDB } from "node-appwrite";
 import { clearIdentityCache } from "../src/lib/auth-cache";
 import { messageDTO, messageEvent } from "../src/lib/messaging-contract";
 import {
+	isModerationType,
 	legacyNotification,
 	messageNotification,
 	NOTIFICATION_TYPES,
 } from "../src/lib/notification-contract";
 import {
+	validateNotificationDelete,
 	validateNotificationMark,
 	validateNotificationPage,
+	validateNotificationPreferences,
 } from "../src/lib/notification-input";
 import {
 	formatNotificationDate,
@@ -20,6 +23,7 @@ import {
 	deliverClaim,
 	notificationId,
 	stageLegacyNotification,
+	stageModerationNotification,
 	stageNotification,
 } from "../src/lib/notification-outbox.server";
 
@@ -38,6 +42,19 @@ function environment() {
 		START_APPWRITE_NOTIFICATION_WRITER_KEY: "synthetic-writer-only",
 		START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: "synthetic-account-only",
 	});
+}
+function preferences(rows: Record<string, unknown> = {}, marker = false) {
+	return spyOn(TablesDB.prototype, "getRow").mockImplementation(
+		async (args) => {
+			const ref = args as { tableId: string; rowId: string };
+			if (ref.tableId === "schema_versions" && marker)
+				return { $id: ref.rowId } as never;
+			const row = rows[ref.rowId];
+			if (ref.tableId === "notification_preferences_v1" && row)
+				return row as never;
+			throw new AppwriteException("missing", 404, "row_not_found");
+		},
+	);
 }
 test("strict recipient boundary rejects forged roles and actor metadata", () => {
 	for (const extra of [
@@ -62,18 +79,29 @@ test("strict recipient boundary rejects forged roles and actor metadata", () => 
 });
 test("reader locale and enum drive display, arbitrary actor names are never parsed", () => {
 	for (const type of NOTIFICATION_TYPES) {
-		const item = { type, actor: { id: "a", name: "a aimé te t’a <script>" } };
-		expect(notificationText("fr", item)).toContain(item.actor.name);
-		expect(notificationText("en", item)).toContain(item.actor.name);
+		const item = {
+			type,
+			actor: { id: "a", name: "a aimé te t’a <script>", image: null },
+		};
+		const mentions = !isModerationType(type);
+		expect(notificationText("fr", item).includes(item.actor.name)).toBe(
+			mentions,
+		);
+		expect(notificationText("en", item).includes(item.actor.name)).toBe(
+			mentions,
+		);
 		expect(notificationText("fr", item)).not.toBe(notificationText("en", item));
 	}
 	expect(
-		notificationText("fr", { type: "LIKE", actor: { id: null, name: null } }),
+		notificationText("fr", {
+			type: "LIKE",
+			actor: { id: null, name: null, image: null },
+		}),
 	).toBe("Quelqu’un a aimé votre publication");
 	expect(
 		notificationText("en", {
 			type: "MESSAGE",
-			actor: { id: null, name: null },
+			actor: { id: null, name: null, image: null },
 		}),
 	).toBe("Someone sent you a message");
 	const migrated = legacyNotification({
@@ -95,6 +123,7 @@ test("stage uses the business transaction, stable event ID and no client ACL", a
 			return {} as never;
 		},
 	);
+	const get = preferences();
 	try {
 		const event = {
 			version: 1 as const,
@@ -141,6 +170,7 @@ test("stage uses the business transaction, stable event ID and no client ACL", a
 		).rejects.toThrow("Business actor and target required");
 	} finally {
 		create.mockRestore();
+		get.mockRestore();
 	}
 });
 test("MESSAGE event maps accepted business identity without text and stages in the caller transaction", async () => {
@@ -171,6 +201,7 @@ test("MESSAGE event maps accepted business identity without text and stages in t
 	const create = spyOn(TablesDB.prototype, "createRow").mockResolvedValue(
 		{} as never,
 	);
+	const get = preferences();
 	try {
 		await stageNotification("message-business-tx", event);
 		expect(create).toHaveBeenCalledWith(
@@ -187,6 +218,7 @@ test("MESSAGE event maps accepted business identity without text and stages in t
 		expect(JSON.stringify(create.mock.calls)).not.toContain(message.content);
 	} finally {
 		create.mockRestore();
+		get.mockRestore();
 	}
 });
 test("delivery replay preserves already-read notification and atomically acknowledges outbox", async () => {
@@ -603,5 +635,115 @@ test("recovery cannot recreate a journal row for a withdrawing recipient", async
 		expect(end).toHaveBeenCalledWith({ transactionId: "tx", rollback: true });
 	} finally {
 		for (const spy of [get, begin, update, end, create]) spy.mockRestore();
+	}
+});
+test("delete and preference inputs stay owner-scoped and enum-bound", () => {
+	expect(
+		validateNotificationDelete({ viewerId: "a", mode: "one", id: "n" }).valid,
+	).toBe(true);
+	expect(
+		validateNotificationDelete({ viewerId: "a", mode: "read" }).valid,
+	).toBe(true);
+	for (const bad of [
+		{ viewerId: "a", mode: "read", id: "n" },
+		{ viewerId: "a", mode: "all" },
+		{ viewerId: "a", mode: "one" },
+		{ viewerId: "a", mode: "read", recipientId: "b" },
+	])
+		expect(validateNotificationDelete(bad).valid).toBe(false);
+	expect(
+		validateNotificationPreferences({
+			viewerId: "a",
+			muted: ["LIKE", "FOLLOW"],
+		}).valid,
+	).toBe(true);
+	for (const muted of [
+		["POST_REJECTED"],
+		["LIKE", "LIKE"],
+		["UNKNOWN"],
+		"LIKE",
+	])
+		expect(
+			validateNotificationPreferences({ viewerId: "a", muted }).valid,
+		).toBe(false);
+});
+test("muted business types are never staged", async () => {
+	environment();
+	const create = spyOn(TablesDB.prototype, "createRow").mockResolvedValue(
+		{} as never,
+	);
+	const get = preferences({
+		b: { $id: "b", userId: "b", muted: ["LIKE", "POST_REJECTED"] },
+	});
+	const event = {
+		version: 1 as const,
+		eventId: "like:edge",
+		type: "LIKE" as const,
+		actorId: "a",
+		recipientId: "b",
+		targetId: "post",
+		entityId: "edge",
+		occurredAt: "2026-10-30T00:00:00.000Z",
+	};
+	try {
+		await stageNotification("tx", event);
+		expect(create).not.toHaveBeenCalled();
+		await stageNotification("tx", {
+			...event,
+			eventId: "comment:edge",
+			type: "COMMENT",
+		});
+		expect(create).toHaveBeenCalledTimes(1);
+		await expect(
+			stageNotification("tx", { ...event, type: "POST_REJECTED" }),
+		).rejects.toThrow("stageModerationNotification");
+	} finally {
+		create.mockRestore();
+		get.mockRestore();
+	}
+});
+test("moderation outcomes hide the moderator and wait for notification-v2", async () => {
+	environment();
+	const create = spyOn(TablesDB.prototype, "createRow").mockResolvedValue(
+		{} as never,
+	);
+	const event = {
+		version: 1 as const,
+		eventId: "POST_REJECTED:post:v1",
+		type: "POST_REJECTED" as const,
+		recipientId: "author",
+		targetId: "post",
+		entityId: "post",
+		occurredAt: "2026-10-30T00:00:00.000Z",
+	};
+	let get = preferences();
+	try {
+		await stageModerationNotification("tx", "admin", event);
+		expect(create).not.toHaveBeenCalled();
+		get.mockRestore();
+		get = preferences({}, true);
+		await stageModerationNotification("tx", "author", event);
+		expect(create).not.toHaveBeenCalled();
+		await stageModerationNotification("tx", "admin", event);
+		expect(create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				transactionId: "tx",
+				permissions: [],
+				data: expect.objectContaining({
+					type: "POST_REJECTED",
+					actorId: null,
+					recipientId: "author",
+				}),
+			}),
+		);
+		await expect(
+			stageModerationNotification("tx", "admin", {
+				...event,
+				type: "LIKE" as never,
+			}),
+		).rejects.toThrow("Moderation type");
+	} finally {
+		create.mockRestore();
+		get.mockRestore();
 	}
 });

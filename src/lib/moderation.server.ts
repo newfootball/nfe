@@ -31,6 +31,7 @@ import type {
 	ReportInput,
 } from "./moderation-input";
 import { moderationTransaction, sameRevision } from "./moderation-transaction";
+import { stageModerationNotification } from "./notification-outbox.server";
 import type { Validated } from "./profile-input";
 
 const adminACL = [Permission.read(Role.label("admin"))];
@@ -409,6 +410,26 @@ export function decideReport(input: Validated<DecisionInput>) {
 						Permission.read(Role.user(String(p.userId))),
 					],
 				});
+			const occurredAt = new Date().toISOString();
+			await stageModerationNotification(transactionId, adminViewer.id, {
+				version: 1,
+				eventId: `REPORT_REVIEWED:${signalId}`,
+				type: "REPORT_REVIEWED",
+				recipientId: String(s.userId),
+				targetId: postId,
+				entityId: signalId,
+				occurredAt,
+			});
+			if (operation === "reject")
+				await stageModerationNotification(transactionId, adminViewer.id, {
+					version: 1,
+					eventId: `POST_REJECTED:${postId}:${postVersion}`,
+					type: "POST_REJECTED",
+					recipientId: String(p.userId),
+					targetId: postId,
+					entityId: postId,
+					occurredAt,
+				});
 		});
 		return { postId, signalId, operation };
 	});
@@ -440,6 +461,16 @@ export function decidePost(input: Validated<PostDecisionInput>) {
 					operation === "reject"
 						? [...adminACL, Permission.read(Role.user(String(p.userId)))]
 						: [Permission.read(Role.any())],
+			});
+			const type = operation === "reject" ? "POST_REJECTED" : "POST_RESTORED";
+			await stageModerationNotification(transactionId, adminViewer.id, {
+				version: 1,
+				eventId: `${type}:${postId}:${postVersion}`,
+				type,
+				recipientId: String(p.userId),
+				targetId: postId,
+				entityId: postId,
+				occurredAt: new Date().toISOString(),
 			});
 		});
 		return { postId, operation };

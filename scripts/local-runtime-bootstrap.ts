@@ -260,6 +260,9 @@ export async function provisionLocal(credentials: Credentials) {
 		`${directory}/notification-v1.mts`
 	);
 	await provisionNotificationV1(db, databaseId);
+	await (
+		await import(`${directory}/notification-v2.mts`)
+	).provisionNotificationV2(db, databaseId);
 	const { provisionLifecycleV1 } = await import(
 		`${directory}/lifecycle-v1.mts`
 	);
