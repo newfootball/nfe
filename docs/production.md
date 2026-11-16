@@ -384,6 +384,31 @@ Rollback to an image older than this change after step 4: scouting finds no play
 coordinates are copied back to `profiles.cityLocation`, and existing coordinates stay private.
 The `profiles.cityLocation` column is kept (empty) for now; dropping it is a later, separate change.
 
+## Profile visibility, scout lists and directory cities (scouting-v2)
+
+Owners choose whether age (birth year), club and jersey number appear on their public
+profile (`private_profiles.publicFields`; rows without a choice keep club and number public
+and age hidden). `profile_locations` gains `foot` and `birthYear` for the scouting filters.
+Verified scouts keep a private shortlist (`scout_shortlists`, max 100) and saved searches
+(`scout_searches`, max 20), readable by their owner only, exported with the account data
+and erased with the account.
+
+**Before** deploying an image that contains this change, with the same keys as above:
+
+```sh
+NFE_SCOUTING_SCHEMA_KEY=<temporary key> bun run scouting:migrate provision
+NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate copy          # dry run
+NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate copy --apply
+```
+
+`copy` backfills `foot` and `birthYear` on existing location rows (`"updated"` count).
+
+Directory city pages (`/players/city/<slug>`) match `profiles.cityId` against the OSM id of
+the city. Profiles without a `cityId` (free-text `localisation` that `geo:backfill` could not
+resolve) still match on the city slug in `localisation`, so they do not disappear; they
+switch to the id as soon as their owner picks a city. Run `geo:backfill run` (dry run) to see
+how many profiles are still unresolved.
+
 ## Playing level and openness (scout-v1)
 
 Profiles gain `level` (`PRO`, `NATIONAL`, `REGIONAL`, `DISTRICT`, `LEISURE`, nullable,
