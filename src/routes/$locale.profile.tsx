@@ -1,9 +1,11 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ProfileView } from "../components/profile/profile-view";
+import { ScoutStatus } from "../components/scouting/scout-status";
 import { Chevron, SettingsLinks } from "../components/settings";
 import { SignOutButton } from "../components/sign-out-button";
 import { getOwnProfile } from "../lib/profile";
 import { profileMessages } from "../lib/profile-messages";
+import { scoutAccess } from "../lib/scouting-input";
 export const Route = createFileRoute("/$locale/profile")({
 	loader: async ({ params }) => {
 		const r = await getOwnProfile();
@@ -31,9 +33,15 @@ function Page() {
 	const own = Route.useLoaderData();
 	const { locale, queryClient } = Route.useRouteContext();
 	const t = profileMessages[locale];
+	const access = own.profile
+		? scoutAccess(own.profile.userType, own.verification, false)
+		: "forbidden";
 	return (
 		<section className="space-y-8">
 			{own.profile && <ProfileView profile={own.profile} locale={locale} />}
+			{(access === "pending" || access === "rejected") && (
+				<ScoutStatus state={access} locale={locale} />
+			)}
 			<nav aria-label={t.space}>
 				<p className="mb-2 font-label font-medium tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground">
 					{t.space}

@@ -27,6 +27,28 @@ export const SCOUTING_ROLES = [
 	"RECRUITER",
 	"CLUB",
 ] as const satisfies readonly (typeof USER_TYPES)[number][];
-export function canScout(userType: unknown, admin: boolean) {
-	return admin || (SCOUTING_ROLES as readonly unknown[]).includes(userType);
+// Kept aligned with tools/appwrite-schema/scouting-v1-contract.mts.
+export const SCOUT_VERIFICATION = ["PENDING", "VERIFIED", "REJECTED"] as const;
+export type ScoutVerification = (typeof SCOUT_VERIFICATION)[number];
+export type ScoutAccess = "allowed" | "pending" | "rejected" | "forbidden";
+export function isScoutingRole(userType: unknown) {
+	return (SCOUTING_ROLES as readonly unknown[]).includes(userType);
+}
+// Only an admin-approved recruiter or club, or an admin, may search players.
+export function scoutAccess(
+	userType: unknown,
+	verification: unknown,
+	admin: boolean,
+): ScoutAccess {
+	if (admin) return "allowed";
+	if (!isScoutingRole(userType)) return "forbidden";
+	if (verification === "VERIFIED") return "allowed";
+	return verification === "REJECTED" ? "rejected" : "pending";
+}
+export function canScout(
+	userType: unknown,
+	verification: unknown,
+	admin: boolean,
+) {
+	return scoutAccess(userType, verification, admin) === "allowed";
 }

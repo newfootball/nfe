@@ -2,8 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import {
 	changeUserType,
 	completeOnboarding,
+	decideVerification,
 	editProfile,
 	initializeProfile,
+	listVerifications,
 	readOwnProfile,
 	readPublicProfile,
 } from "./profile.server";
@@ -13,6 +15,7 @@ import {
 	validateOnboarding,
 	validateProfileId,
 	validateUserTypeChange,
+	validateVerificationDecision,
 } from "./profile-input";
 export const getOwnProfile = createServerFn({ method: "GET" }).handler(() =>
 	readOwnProfile(),
@@ -32,3 +35,9 @@ export const getPublicProfile = createServerFn({ method: "GET" })
 export const updateUserType = createServerFn({ method: "POST" })
 	.validator(validateUserTypeChange)
 	.handler(({ data }) => changeUserType(data));
+export const getVerifications = createServerFn({ method: "GET" }).handler(() =>
+	listVerifications(),
+);
+export const decideScoutVerification = createServerFn({ method: "POST" })
+	.validator(validateVerificationDecision)
+	.handler(({ data }) => decideVerification(data));

@@ -29,6 +29,11 @@ export const moderationMessages = {
 		back: "Retour au fil",
 		eyebrow: "Back-office",
 		accounts: "Comptes",
+		verifications: "Vérifications",
+		verificationsIntro:
+			"Comptes recruteur et club en attente. La recherche de joueurs ne s’ouvre qu’après approbation.",
+		approve: "Approuver",
+		decline: "Refuser",
 		onboarded: "Profils complets",
 		published: "Publiées",
 		rejected: "Retirées",
@@ -89,6 +94,11 @@ export const moderationMessages = {
 		back: "Back to feed",
 		eyebrow: "Back office",
 		accounts: "Accounts",
+		verifications: "Verifications",
+		verificationsIntro:
+			"Recruiter and club accounts waiting for review. Player search opens only after approval.",
+		approve: "Approve",
+		decline: "Decline",
 		onboarded: "Complete profiles",
 		published: "Published",
 		rejected: "Removed",

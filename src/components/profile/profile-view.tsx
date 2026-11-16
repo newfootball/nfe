@@ -108,6 +108,15 @@ export function ProfileView({
 								{open}
 							</p>
 						)}
+						{profile.verified && (
+							<p
+								className="inline-flex items-center gap-1 px-2 py-0.5 border border-primary text-primary font-label font-semibold tracking-[0.16em] uppercase text-[11px]"
+								data-testid="profile-verified"
+							>
+								<Icon name="check" className="size-3.5" />
+								{t.verified}
+							</p>
+						)}
 					</div>
 					<h1
 						className="mt-2 font-display font-normal leading-[0.95] uppercase text-[32px] break-words sm:text-[46px]"

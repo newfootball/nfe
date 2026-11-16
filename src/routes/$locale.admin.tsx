@@ -14,6 +14,7 @@ import {
 	ReportRow,
 	StatusFilter,
 	UserRow,
+	VerificationRow,
 } from "../components/admin/admin-panels";
 import { fieldClass, SettingsHeader } from "../components/settings";
 import { Button } from "../components/ui/button";
@@ -32,9 +33,16 @@ import {
 	SIGNAL_STATUSES,
 } from "../lib/moderation-input";
 import { moderationMessages } from "../lib/moderation-messages";
-import { updateUserType } from "../lib/profile";
+import {
+	decideScoutVerification,
+	getVerifications,
+	updateUserType,
+} from "../lib/profile";
 import { USER_TYPES } from "../lib/profile-contract";
-import type { UserTypeChange } from "../lib/profile-input";
+import type {
+	UserTypeChange,
+	VerificationDecision,
+} from "../lib/profile-input";
 
 export const Route = createFileRoute("/$locale/admin")({
 	validateSearch: (v: Record<string, unknown>): AdminViewInput =>
@@ -59,10 +67,31 @@ export const Route = createFileRoute("/$locale/admin")({
 		const summary = await getModerationDashboard();
 		if (!summary.ok) return { ok: false as const };
 		if (deps.kind === "accounts")
-			return { ok: true as const, summary: summary.value, page: null };
+			return {
+				ok: true as const,
+				summary: summary.value,
+				page: null,
+				verifications: null,
+			};
+		if (deps.kind === "verifications") {
+			const queue = await getVerifications();
+			return queue.ok
+				? {
+						ok: true as const,
+						summary: summary.value,
+						page: null,
+						verifications: queue.value,
+					}
+				: { ok: false as const };
+		}
 		const page = await getAdminPage({ data: { ...deps, kind: deps.kind } });
 		return page.ok
-			? { ok: true as const, summary: summary.value, page: page.value }
+			? {
+					ok: true as const,
+					summary: summary.value,
+					page: page.value,
+					verifications: null,
+				}
 			: { ok: false as const };
 	},
 	staleTime: 0,
@@ -105,6 +134,9 @@ function Page() {
 	const retype = useAdminMutation((data: UserTypeChange) =>
 		updateUserType({ data }),
 	);
+	const verify = useAdminMutation((data: VerificationDecision) =>
+		decideScoutVerification({ data }),
+	);
 	if (!result.ok)
 		return (
 			<section className="space-y-6">
@@ -119,9 +151,17 @@ function Page() {
 				</Link>
 			</section>
 		);
-	const { summary, page } = result;
-	const failed = decision.isError || postDecision.isError || retype.isError;
-	const busy = decision.isPending || postDecision.isPending || retype.isPending;
+	const { summary, page, verifications } = result;
+	const failed =
+		decision.isError ||
+		postDecision.isError ||
+		retype.isError ||
+		verify.isError;
+	const busy =
+		decision.isPending ||
+		postDecision.isPending ||
+		retype.isPending ||
+		verify.isPending;
 	const empty =
 		page && !page.users.length && !page.reports.length && !page.posts.length;
 	return (
@@ -147,7 +187,35 @@ function Page() {
 			</SettingsHeader>
 			<AdminStats summary={summary} locale={locale} t={t} />
 			<AdminTabs locale={locale} current={search.kind} t={t} />
-			{search.kind === "accounts" ? (
+			{verifications ? (
+				<div className="space-y-4">
+					<p className="text-[14px] text-muted-foreground">
+						{t.verificationsIntro}
+					</p>
+					{failed && (
+						<p role="alert" className="text-[14px]">
+							{t.error}
+						</p>
+					)}
+					<div className="border-t border-hair">
+						{verifications.map((v) => (
+							<VerificationRow
+								key={v.id}
+								v={v}
+								locale={locale}
+								t={t}
+								busy={busy}
+								onDecide={(d) => verify.mutate({ id: v.id, decision: d })}
+							/>
+						))}
+						{!verifications.length && (
+							<p className="py-10 text-center text-[14px] text-muted-foreground">
+								{t.empty}
+							</p>
+						)}
+					</div>
+				</div>
+			) : search.kind === "accounts" ? (
 				<div className="space-y-4">
 					<p className="text-[14px] text-muted-foreground">{t.accountsIntro}</p>
 					<AccountDeletionRecovery locale={locale} />

@@ -144,7 +144,9 @@ describe("strict onboarding contract", () => {
 			clubSize: 20,
 			clubPosition: "secret",
 		};
-		expect(publicProfile(row)).toEqual(schemaDTO(row) as PublicProfile);
+		const { verified, ...v1 } = publicProfile(row);
+		expect(v1).toEqual(schemaDTO(row) as Omit<PublicProfile, "verified">);
+		expect(verified).toBe(false);
 		expect(Object.keys(publicProfile(row))).toEqual([
 			"id",
 			"name",
@@ -159,6 +161,7 @@ describe("strict onboarding contract", () => {
 			"isOnboarded",
 			"createdAt",
 			"updatedAt",
+			"verified",
 		]);
 		expect(Object.keys(profileV2Definition)).toEqual(["private_profiles"]);
 		expect(schemaDigest.length).toBe(64);

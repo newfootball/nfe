@@ -34,6 +34,10 @@ async function provisionSchema(db: TablesDB) {
 		db,
 		databaseId,
 	);
+	await (await import(`${directory}/scouting-v1.mts`)).provisionScoutingV1(
+		db,
+		databaseId,
+	);
 	const { provisionNotificationV1 } = await import(
 		`${directory}/notification-v1.mts`
 	);

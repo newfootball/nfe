@@ -37,6 +37,7 @@ export const profileMessages = {
 		security: "Sécurité du compte",
 		space: "Mon espace",
 		admin: "Administration",
+		verified: "Vérifié",
 		password: "Mot de passe",
 		emailReadonly:
 			"Votre adresse e-mail est en lecture seule. Le changement sécurisé sera disponible avec le parcours de vérification du compte.",
@@ -123,6 +124,7 @@ export const profileMessages = {
 		security: "Account security",
 		space: "My space",
 		admin: "Administration",
+		verified: "Verified",
 		password: "Password",
 		emailReadonly:
 			"Your email address is read-only. Secure email changes will be available with the account verification flow.",

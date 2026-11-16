@@ -1,7 +1,12 @@
 import { isAccountActive } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
 import { Query } from "node-appwrite";
-import { AuthFailure, boundary, identity } from "./auth-context.server";
+import {
+	AuthFailure,
+	boundary,
+	identity,
+	type Viewer,
+} from "./auth-context.server";
 import {
 	authorFields,
 	feedCounts,
@@ -10,45 +15,89 @@ import {
 } from "./feed.server";
 import { authorDTO, type ExploreUser } from "./feed-contract";
 import {
-	canScout,
 	SCOUTING_PAGE_SIZE,
 	type ScoutingRequest,
+	scoutAccess,
 } from "./scouting-input";
 
 export type ScoutingPage = { users: ExploreUser[]; hasNext: boolean };
+type Rows = Awaited<ReturnType<typeof feedList>>;
+export type ScoutingReader = (
+	tableId: string,
+	queries: string[],
+) => Promise<Rows>;
+// Coordinates live in profile_locations, readable only with the server reader key.
+// Access is decided before any location is read.
+export async function scoutedPlayerIds(
+	viewer: Viewer,
+	input: ScoutingRequest,
+	read: ScoutingReader,
+) {
+	const admin = viewer.role === "admin";
+	const [[own], [details]] = await Promise.all([
+		read("profiles", [
+			Query.equal("$id", viewer.id),
+			Query.select(["$id", "userType"]),
+			Query.limit(1),
+		]),
+		admin
+			? Promise.resolve([])
+			: read("private_profiles", [
+					Query.equal("$id", viewer.id),
+					Query.select(["$id", "scoutVerification"]),
+					Query.limit(1),
+				]),
+	]);
+	if (
+		scoutAccess(own?.userType, details?.scoutVerification, admin) !== "allowed"
+	)
+		throw new AuthFailure("forbidden");
+	const queries = [
+		Query.equal("userType", "PLAYER"),
+		Query.distanceLessThan(
+			"cityLocation",
+			[input.lon, input.lat],
+			input.radius * 1000,
+			true,
+		),
+		Query.notEqual("$id", viewer.id),
+		Query.orderDesc("createdAt"),
+		Query.orderDesc("$id"),
+		Query.limit(SCOUTING_PAGE_SIZE + 1),
+		Query.offset((input.page - 1) * SCOUTING_PAGE_SIZE),
+		Query.select(["$id"]),
+	];
+	if (input.position)
+		queries.push(Query.contains("position", [input.position]));
+	if (input.level) queries.push(Query.equal("level", input.level));
+	if (input.open) queries.push(Query.equal("isOpen", true));
+	const located = await read("profile_locations", queries);
+	return {
+		ids: located.slice(0, SCOUTING_PAGE_SIZE).map((r) => r.$id),
+		hasNext: located.length > SCOUTING_PAGE_SIZE,
+	};
+}
 export function readScouting(input: ScoutingRequest) {
 	return boundary(async (): Promise<ScoutingPage> => {
 		const { viewer } = await identity();
 		const c = publicReadConnection();
-		const [own] = await feedList(c, c.publicDB, "profiles", [
-			Query.equal("$id", viewer.id),
-			Query.select(["$id", "userType"]),
-			Query.limit(1),
-		]);
-		if (!canScout(own?.userType, viewer.role === "admin"))
-			throw new AuthFailure("forbidden");
-		const queries = [
-			Query.equal("isOnboarded", true),
-			Query.equal("userType", "PLAYER"),
-			Query.distanceLessThan(
-				"cityLocation",
-				[input.lon, input.lat],
-				input.radius * 1000,
-				true,
-			),
-			Query.notEqual("$id", viewer.id),
-			Query.orderDesc("createdAt"),
-			Query.orderDesc("$id"),
-			Query.limit(SCOUTING_PAGE_SIZE + 1),
-			Query.offset((input.page - 1) * SCOUTING_PAGE_SIZE),
-			Query.select(authorFields),
-		];
-		if (input.position)
-			queries.push(Query.contains("position", [input.position]));
-		if (input.level) queries.push(Query.equal("level", input.level));
-		if (input.open) queries.push(Query.equal("isOpen", true));
-		const rows = await feedList(c, c.publicDB, "profiles", queries);
-		const page = rows.slice(0, SCOUTING_PAGE_SIZE);
+		const reader = c.reader();
+		const { ids: pageIds, hasNext } = await scoutedPlayerIds(
+			viewer,
+			input,
+			(tableId, queries) => feedList(c, reader, tableId, queries),
+		);
+		const rows = pageIds.length
+			? await feedList(c, c.publicDB, "profiles", [
+					Query.equal("$id", pageIds),
+					Query.equal("isOnboarded", true),
+					Query.equal("userType", "PLAYER"),
+					Query.limit(pageIds.length),
+					Query.select(authorFields),
+				])
+			: [];
+		const byId = new Map(rows.map((r) => [r.$id, r]));
+		const page = pageIds.flatMap((id) => byId.get(id) ?? []);
 		const active = await Promise.all(page.map((r) => isAccountActive(r.$id)));
 		const kept = page.filter((_r, i) => active[i]);
 		const ids = kept.map((r) => r.$id);
@@ -66,7 +115,7 @@ export function readScouting(input: ScoutingRequest) {
 					followeds: followers.get(row.$id) ?? 0,
 				},
 			})),
-			hasNext: rows.length > SCOUTING_PAGE_SIZE,
+			hasNext,
 		};
 	});
 }
