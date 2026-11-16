@@ -46,6 +46,19 @@ export type NotificationPreferences = {
 	viewerId: string;
 	muted: MutableNotificationType[];
 	available: boolean;
+	// Web Push channel: off until notification-v3 and VAPID keys both exist.
+	push: {
+		available: boolean;
+		publicKey: string | null;
+		muted: MutableNotificationType[];
+	};
+};
+// Encrypted Web Push payload, rendered by the service worker.
+export type PushPayload = {
+	title: string;
+	body: string;
+	url: string;
+	tag: string;
 };
 export type NotificationPage = {
 	viewerId: string;

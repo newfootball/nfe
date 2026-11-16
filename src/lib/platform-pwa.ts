@@ -71,6 +71,35 @@ self.addEventListener("fetch", event => {
     const offline = await (await caches.open(CACHE)).match("/offline.html");
     return offline ? new Response(await offline.text(), {status: 503, headers: {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store"}}) : Response.error();
   }));
+});
+// Web Push: the payload names the notification type and actor, never content.
+// Only same-origin relative paths are opened on click.
+const samePath = value => {
+  if (typeof value !== "string" || !value.startsWith("/")) return false;
+  try { return new URL(value, self.location.origin).origin === self.location.origin; } catch { return false; }
+};
+self.addEventListener("push", event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch {}
+  const title = typeof data.title === "string" && data.title ? data.title : "NFE";
+  event.waitUntil(self.registration.showNotification(title, {
+    body: typeof data.body === "string" ? data.body : "",
+    icon: "/icons/192.png",
+    badge: "/icons/96.png",
+    tag: typeof data.tag === "string" ? data.tag : undefined,
+    data: {url: samePath(data.url) ? data.url : "/"},
+  }));
+});
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const path = samePath(event.notification.data && event.notification.data.url) ? event.notification.data.url : "/";
+  const target = new URL(path, self.location.origin).href;
+  event.waitUntil((async () => {
+    for (const client of await self.clients.matchAll({type: "window", includeUncontrolled: true})) {
+      if (client.url === target && "focus" in client) return client.focus();
+    }
+    return self.clients.openWindow(target);
+  })());
 });`;
 
 export const platformManifest = {

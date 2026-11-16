@@ -273,6 +273,37 @@ preferences section of `/notifications` shows "coming soon".
    moderation"; a handled report notifies the reporter; muting "Likes" in
    `/notifications` → Preferences stops new like notifications.
 
+## Notifications v3 (Web Push, push preferences)
+
+`notification-v3` adds two tables, both written by the Start server with the notification
+writer key: `notification_push_preferences_v1` (per-type push mutes, readable by its owner)
+and `push_subscriptions_v1` (browser push endpoints and keys, no client permission at all).
+It requires the `notification-v2` marker. The outbox consumer pushes after the in-app
+notification is acknowledged; a push failure never retries the outbox event. Push services
+answering 404/410 make the subscription row disappear. At most 10 devices per account;
+the oldest are pruned. Payloads carry the notification type and actor name, never message
+content. Moderation decisions are always pushed; a type muted in-app is never pushed.
+
+Push stays off (settings show "coming soon") until both the marker and the three variables
+exist, so the order with the deploy does not matter.
+
+1. Generate a VAPID key pair once, store it as runtime secrets, and never rotate it casually
+   (rotation silently invalidates every existing subscription until members re-enable push):
+
+   ```sh
+   bun run push:keys
+   ```
+
+   Set `START_WEB_PUSH_PUBLIC_KEY`, `START_WEB_PUSH_PRIVATE_KEY` and
+   `START_WEB_PUSH_SUBJECT` (`mailto:` address or `https:` URL of the operator). The server
+   refuses to boot when only some are set or the pair does not match. The private key and
+   subject are forbidden in the client bundle.
+2. Apply the schema exactly as for v2 (`bun run notification:schema`, same temporary key
+   scopes); it applies v2 then v3, both idempotent.
+3. Check: Profile → Account security → Notifications → "Turn on for this device",
+   accept the browser prompt, have another account like a post → a system notification
+   opens `/<locale>/notifications`; unchecking "Likes" in the Push column stops it.
+
 ## Geolocated cities (autocomplete, scouting)
 
 Profiles store a geolocated city (`cityId` = OSM id, `cityCountry`, `cityLocation` point

@@ -22,12 +22,14 @@ const DeleteSchema = z.discriminatedUnion("mode", [
 	z.strictObject({ viewerId: id, mode: z.literal("read") }),
 ]);
 const ViewerSchema = z.strictObject({ viewerId: id });
+const mutedList = z.array(z.enum(MUTABLE_NOTIFICATION_TYPES)).check(
+	z.maxLength(MUTABLE_NOTIFICATION_TYPES.length),
+	z.refine((v) => new Set(v).size === v.length),
+);
 const PreferencesSchema = z.strictObject({
 	viewerId: id,
-	muted: z.array(z.enum(MUTABLE_NOTIFICATION_TYPES)).check(
-		z.maxLength(MUTABLE_NOTIFICATION_TYPES.length),
-		z.refine((v) => new Set(v).size === v.length),
-	),
+	muted: mutedList,
+	pushMuted: z.optional(mutedList),
 });
 export const validateNotificationPage = (input: unknown) =>
 	validate(PageSchema, input);

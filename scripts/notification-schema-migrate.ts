@@ -1,5 +1,6 @@
-// Operator tool: applies the additive notification-v2 schema (moderation types,
-// per-user preferences). Idempotent; requires the notification-v1 marker.
+// Operator tool: applies the additive notification-v2 (moderation types,
+// per-user preferences) then notification-v3 (Web Push) schemas. Idempotent;
+// requires the notification-v1 marker.
 import { resolve } from "node:path";
 import { AppwriteException, Client, TablesDB } from "node-appwrite";
 
@@ -16,10 +17,17 @@ async function main() {
 			.setKey(need("NFE_NOTIFICATION_SCHEMA_KEY")),
 	);
 	const directory = resolve(import.meta.dir, "../tools/appwrite-schema");
+	const databaseId = need("START_APPWRITE_DATABASE");
 	const { provisionNotificationV2 } = await import(
 		`${directory}/notification-v2.mts`
 	);
-	return provisionNotificationV2(db, need("START_APPWRITE_DATABASE"));
+	const { provisionNotificationV3 } = await import(
+		`${directory}/notification-v3.mts`
+	);
+	return [
+		await provisionNotificationV2(db, databaseId),
+		await provisionNotificationV3(db, databaseId),
+	];
 }
 
 if (import.meta.main) {

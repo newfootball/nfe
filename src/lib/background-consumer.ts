@@ -3,6 +3,7 @@ type NotificationBatch = {
 	examined: number;
 	delivered: number;
 	failed: number;
+	pushed?: number;
 };
 
 type MediaPurgeBatch = { examined: number; purged: number; failed: number };
@@ -58,11 +59,8 @@ export async function runBackgroundConsumers({
 	};
 	try {
 		const batch = await notifications();
-		notification = {
-			examined: batch.examined,
-			delivered: batch.delivered,
-			failed: batch.failed,
-		};
+		const { examined, delivered, failed, pushed } = batch;
+		notification = { examined, delivered, failed, pushed };
 	} catch (error) {
 		notification.error = errorName(error);
 	}
