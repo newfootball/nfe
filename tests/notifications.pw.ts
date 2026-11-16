@@ -13,6 +13,7 @@ import { formatNotificationDate } from "../src/lib/notification-messages";
 import {
 	consumeNotifications,
 	notificationTransaction,
+	OUTBOX_ATTEMPTS,
 	recoverNotification,
 	stageLegacyNotification,
 	stageNotification,
@@ -273,7 +274,7 @@ test("atomic producers, crash/replay, SDK/RPC privacy, pagination, FR/EN, read b
 		rowId: first.$id,
 		data: {
 			status: "PENDING",
-			attempts: 5,
+			attempts: OUTBOX_ATTEMPTS,
 			nextAttemptAt: new Date().toISOString(),
 		},
 	});

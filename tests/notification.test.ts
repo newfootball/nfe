@@ -422,7 +422,7 @@ test("transient account contention retries the whole notification transaction", 
 
 test("contention release preserves attempts, while failed release and worker crashes are bounded", async () => {
 	environment();
-	const { consumeNotifications } = await import(
+	const { consumeNotifications, OUTBOX_ATTEMPTS } = await import(
 		"../src/lib/notification-outbox.server"
 	);
 	let outbox: Record<string, unknown> = {
@@ -554,7 +554,7 @@ test("contention release preserves attempts, while failed release and worker cra
 			nextAttemptAt: new Date(0).toISOString(),
 		};
 		failRelease = true;
-		for (let round = 0; round < 6; round++) {
+		for (let round = 0; round <= OUTBOX_ATTEMPTS; round++) {
 			await consumeNotifications(1, {
 				afterClaim: async () => {
 					throw new Error("worker interruption");
@@ -562,7 +562,10 @@ test("contention release preserves attempts, while failed release and worker cra
 			});
 			outbox.leaseUntil = new Date(0).toISOString();
 		}
-		expect(outbox).toMatchObject({ status: "FAILED", attempts: 5 });
+		expect(outbox).toMatchObject({
+			status: "FAILED",
+			attempts: OUTBOX_ATTEMPTS,
+		});
 	} finally {
 		for (const spy of [list, get, begin, update, create, end])
 			spy.mockRestore();
@@ -745,5 +748,50 @@ test("moderation outcomes hide the moderator and wait for notification-v2", asyn
 	} finally {
 		create.mockRestore();
 		get.mockRestore();
+	}
+});
+
+test("outbox retries back off exponentially with jitter, capped, over at least 15 minutes", async () => {
+	const { OUTBOX_ATTEMPTS, OUTBOX_MAX_DELAY_MS, outboxRetryDelayMs } =
+		await import("../src/lib/notification-outbox.server");
+	const span = (random: () => number) => {
+		let total = 0;
+		for (let attempts = 1; attempts < OUTBOX_ATTEMPTS; attempts++)
+			total += outboxRetryDelayMs(attempts, random);
+		return total;
+	};
+	expect(span(() => 0)).toBeGreaterThanOrEqual(15 * 60_000);
+	expect(span(() => 1)).toBeLessThanOrEqual(40 * 60_000);
+	expect(outboxRetryDelayMs(1, () => 0.5)).toBe(2_000);
+	expect(outboxRetryDelayMs(2, () => 0.5)).toBe(4_000);
+	expect(outboxRetryDelayMs(30, () => 0.5)).toBe(OUTBOX_MAX_DELAY_MS);
+	expect(outboxRetryDelayMs(30, () => 1)).toBe(OUTBOX_MAX_DELAY_MS * 1.2);
+	expect(outboxRetryDelayMs(30, () => 0)).toBe(OUTBOX_MAX_DELAY_MS * 0.8);
+	expect(outboxRetryDelayMs(3, () => 0)).not.toBe(
+		outboxRetryDelayMs(3, () => 1),
+	);
+});
+
+test("outbox gauges count pending and failed rows without reading their content", async () => {
+	environment();
+	const { notificationOutboxCounts } = await import(
+		"../src/lib/notification-outbox.server"
+	);
+	const seen: unknown[][] = [];
+	const list = spyOn(TablesDB.prototype, "listRows").mockImplementation(
+		async (args) => {
+			if (typeof args === "string") throw new Error("unexpected");
+			seen.push(args.queries ?? []);
+			const pending = JSON.stringify(args.queries).includes("PENDING");
+			return { rows: [], total: pending ? 7 : 2 } as never;
+		},
+	);
+	try {
+		expect(await notificationOutboxCounts()).toEqual({ pending: 7, failed: 2 });
+		expect(seen).toHaveLength(2);
+		for (const queries of seen)
+			expect(JSON.stringify(queries)).toContain("$id");
+	} finally {
+		list.mockRestore();
 	}
 });

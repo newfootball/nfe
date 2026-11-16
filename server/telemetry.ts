@@ -126,6 +126,20 @@ export function breachedThresholds(
 	return breached;
 }
 
+export const notificationBacklogThreshold = 200;
+
+// Any FAILED event needs an operator; a growing backlog means delivery is stalled.
+export function outboxThresholds(
+	outbox: { pending: number; failed: number } | undefined,
+	backlog = notificationBacklogThreshold,
+) {
+	const breached: string[] = [];
+	if (!outbox) return breached;
+	if (outbox.pending > backlog) breached.push("notification_backlog");
+	if (outbox.failed > 0) breached.push("notification_failed");
+	return breached;
+}
+
 export async function readResources(): Promise<Resources> {
 	const memory = process.memoryUsage();
 	const resources: Resources = {

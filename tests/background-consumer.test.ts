@@ -3,6 +3,7 @@ import { isInternalPath, startConsumer } from "../server/consumer";
 import {
 	internalConsumerAuthorized,
 	runBackgroundConsumers,
+	throttledCounts,
 } from "../src/lib/background-consumer";
 
 const token = "t".repeat(43);
@@ -186,4 +187,56 @@ test("media purges run after notifications and report their own failure", async 
 		failed: 0,
 		error: "TypeError",
 	});
+});
+
+test("outbox gauges are reported, failures keep only the error name", async () => {
+	const ok = await runBackgroundConsumers({
+		deletions: async () => [],
+		notifications: async () => ({ examined: 0, delivered: 0, failed: 0 }),
+		outbox: async () => ({ pending: 3, failed: 1 }),
+	});
+	expect(ok.outbox).toEqual({ pending: 3, failed: 1 });
+	const failing = await runBackgroundConsumers({
+		deletions: async () => [],
+		notifications: async () => ({ examined: 0, delivered: 0, failed: 0 }),
+		outbox: async () => {
+			throw new TypeError("key=secret");
+		},
+	});
+	expect(failing.outbox).toEqual({ error: "TypeError" });
+	expect(JSON.stringify(failing)).not.toContain("secret");
+});
+
+test("outbox gauges are refreshed at most once per interval", async () => {
+	let clock = 0;
+	let reads = 0;
+	const counts = throttledCounts(
+		async () => ({ pending: ++reads, failed: 0 }),
+		1000,
+		() => clock,
+	);
+	expect(await counts()).toEqual({ pending: 1, failed: 0 });
+	clock = 999;
+	expect(await counts()).toBeUndefined();
+	clock = 1000;
+	expect(await counts()).toEqual({ pending: 2, failed: 0 });
+});
+
+test("the worker keeps the last outbox gauge for the metrics window", async () => {
+	const events: string[] = [];
+	const consumer = startConsumer({
+		intervalMs: 1,
+		emit: (event) => events.push(event),
+		run: () =>
+			Response.json({
+				deletions: { steps: 0, done: 0 },
+				notifications: { examined: 0 },
+				outbox: { pending: 4, failed: 2 },
+			}),
+	});
+	expect(consumer.outbox()).toBeUndefined();
+	await wait(20);
+	await consumer.stop();
+	expect(consumer.outbox()).toEqual({ pending: 4, failed: 2 });
+	expect(events).toEqual([]);
 });

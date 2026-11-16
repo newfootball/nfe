@@ -3,7 +3,13 @@ type Counts = {
 	deletions?: { steps?: number; error?: string };
 	notifications?: { examined?: number; error?: string };
 	exports?: { examined?: number; purged?: number; error?: string };
+	outbox?: { pending?: number; failed?: number; error?: string };
 };
+
+export type OutboxGauge = { pending: number; failed: number };
+
+// Shutdown budget: stop() must return before the drain deadline (server/shutdown.ts).
+export const consumerStopMs = 6_000;
 
 export function startConsumer(options: {
 	run: () => Promise<Response> | Response;
@@ -13,6 +19,7 @@ export function startConsumer(options: {
 	let stopped = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let current: Promise<void> | undefined;
+	let outbox: OutboxGauge | undefined;
 	async function tick() {
 		const started = performance.now();
 		try {
@@ -24,6 +31,16 @@ export function startConsumer(options: {
 				return;
 			}
 			const counts = (await response.json()) as Counts;
+			if (
+				typeof counts.outbox?.pending === "number" &&
+				typeof counts.outbox.failed === "number"
+			)
+				outbox = {
+					pending: counts.outbox.pending,
+					failed: counts.outbox.failed,
+				};
+			else if (counts.outbox?.error)
+				options.emit("consumer_failed", { outbox: counts.outbox.error });
 			if (
 				counts.deletions?.steps ||
 				counts.deletions?.error ||
@@ -52,7 +69,8 @@ export function startConsumer(options: {
 	}
 	schedule();
 	return {
-		async stop(timeoutMs = 9000) {
+		outbox: () => outbox,
+		async stop(timeoutMs = consumerStopMs) {
 			stopped = true;
 			clearTimeout(timer);
 			if (!current) return;

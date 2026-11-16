@@ -7,6 +7,8 @@ import {
 	createRequestMetrics,
 	jsonLine,
 	logPath,
+	notificationBacklogThreshold,
+	outboxThresholds,
 	parseClientError,
 	redactText,
 } from "../server/telemetry";
@@ -162,4 +164,15 @@ test("client error budgets key on the proxy-appended address and stay bounded", 
 	expect(allow("a")).toBe(true);
 	now = 1000;
 	expect([allow("b"), allow("b")]).toEqual([true, true]);
+});
+
+test("outbox thresholds alert on any failed event and on a stalled backlog", () => {
+	expect(outboxThresholds(undefined)).toEqual([]);
+	expect(outboxThresholds({ pending: 0, failed: 0 })).toEqual([]);
+	expect(
+		outboxThresholds({ pending: notificationBacklogThreshold, failed: 0 }),
+	).toEqual([]);
+	expect(
+		outboxThresholds({ pending: notificationBacklogThreshold + 1, failed: 1 }),
+	).toEqual(["notification_backlog", "notification_failed"]);
 });
