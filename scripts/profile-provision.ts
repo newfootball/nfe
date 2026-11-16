@@ -46,6 +46,7 @@ export async function provisionProfiles() {
 		["notification-v1", "provisionNotificationV1"],
 		["lifecycle-v1", "provisionLifecycleV1"],
 		["account-lifecycle-v1", "provisionAccountLifecycleV1"],
+		["account-export-v1", "provisionAccountExportV1"],
 		["home-v1", "provisionHomeV1"],
 		["geo-v1", "provisionGeoV1"],
 		["scout-v1", "provisionScoutV1"],

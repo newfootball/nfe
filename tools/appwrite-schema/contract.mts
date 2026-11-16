@@ -1,5 +1,6 @@
 // No Appwrite connection or secrets. Not named *.test.*: root `bun test` stays isolated.
 import assert from "node:assert/strict";
+import { accountExportTables } from "./account-export-v1-contract.mts";
 import { homeV1Columns, homeV1Tables } from "./home-v1-contract.mts";
 import { mapping, publicProfile } from "./mapping.mts";
 import {
@@ -156,6 +157,17 @@ assert.ok(
 	scoutingV1Tables.profile_locations?.columns.cityLocation,
 	"Coordinates live in the owner/admin-only profile_locations table",
 );
+for (const [name, table] of Object.entries(accountExportTables)) {
+	assert.ok(
+		!tables[name] &&
+			!homeV1Tables[name] &&
+			!oauthIdentityTables[name] &&
+			!scoutingV1Tables[name],
+		`account-export-v1 table ${name} collides`,
+	);
+	for (const index of table.indexes)
+		for (const column of index.columns) assert.ok(table.columns[column]);
+}
 process.stdout.write(
 	`contract: ${Object.keys(mapping).length} models, ${Object.keys(enums).length} enums, privacy allowlist and index references passed\n`,
 );

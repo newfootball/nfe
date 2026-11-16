@@ -6,11 +6,18 @@ type NotificationBatch = {
 };
 
 type MediaPurgeBatch = { examined: number; purged: number; failed: number };
+type ExportBatch = {
+	examined: number;
+	ready: number;
+	failed: number;
+	purged: number;
+};
 
 export type BackgroundConsumers = {
 	deletions: () => Promise<DeletionStep[]>;
 	notifications: () => Promise<NotificationBatch>;
 	media?: () => Promise<MediaPurgeBatch>;
+	exports?: () => Promise<ExportBatch>;
 	budgetMs?: number;
 	now?: () => number;
 };
@@ -22,6 +29,7 @@ export async function runBackgroundConsumers({
 	deletions,
 	notifications,
 	media,
+	exports,
 	budgetMs = 8000,
 	now = Date.now,
 }: BackgroundConsumers) {
@@ -55,23 +63,41 @@ export async function runBackgroundConsumers({
 	} catch (error) {
 		notification.error = errorName(error);
 	}
-	if (!media) return { deletions: deletion, notifications: notification };
-	let purge: MediaPurgeBatch & { error?: string } = {
-		examined: 0,
-		purged: 0,
-		failed: 0,
-	};
-	try {
-		const batch = await media();
-		purge = {
-			examined: batch.examined,
-			purged: batch.purged,
-			failed: batch.failed,
-		};
-	} catch (error) {
-		purge.error = errorName(error);
+	let purge: (MediaPurgeBatch & { error?: string }) | undefined;
+	if (media) {
+		purge = { examined: 0, purged: 0, failed: 0 };
+		try {
+			const batch = await media();
+			purge = {
+				examined: batch.examined,
+				purged: batch.purged,
+				failed: batch.failed,
+			};
+		} catch (error) {
+			purge.error = errorName(error);
+		}
 	}
-	return { deletions: deletion, notifications: notification, media: purge };
+	let exported: (ExportBatch & { error?: string }) | undefined;
+	if (exports) {
+		exported = { examined: 0, ready: 0, failed: 0, purged: 0 };
+		try {
+			const batch = await exports();
+			exported = {
+				examined: batch.examined,
+				ready: batch.ready,
+				failed: batch.failed,
+				purged: batch.purged,
+			};
+		} catch (error) {
+			exported.error = errorName(error);
+		}
+	}
+	return {
+		deletions: deletion,
+		notifications: notification,
+		...(purge && { media: purge }),
+		...(exported && { exports: exported }),
+	};
 }
 
 export function internalConsumerAuthorized(

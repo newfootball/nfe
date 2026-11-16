@@ -15,6 +15,7 @@ import {
 	inventoryAccountAsset,
 	purgeAccountAsset,
 } from "./account-deletion-storage.server";
+import { eraseAccountExports } from "./account-export.server";
 import {
 	accountLifecycleConnection,
 	beginAccountDeletion,
@@ -212,14 +213,17 @@ const cleanup = [
 	["oauth_identities", "userId"],
 	["oauth_identity_events", "userId"],
 	["notification_preferences_v1", "userId"],
+	["account_data_exports", "ownerId"],
 ] as const;
 const optionalTables = new Set<string>([
 	"oauth_identities",
 	"oauth_identity_events",
 	"notification_preferences_v1",
+	"account_data_exports",
 ]);
-// The Google identity and notification-v2 schemas are provisioned on their own. Where it was never
-// applied there is nothing to erase, and deletion must still complete.
+// The Google identity, notification-v2 and data export schemas are provisioned
+// on their own. Where one was never applied there is nothing to erase, and
+// deletion must still complete.
 async function stageRows(
 	db: TablesDB,
 	databaseId: string,
@@ -253,6 +257,9 @@ async function eraseBatch(
 	const [table, field] = stage,
 		all = await stageRows(db, databaseId, table, field, ownerId),
 		found = table === "notification_outbox_v1" ? all.slice(0, 1) : all;
+	// Export files are erased before their rows, so no download link survives.
+	if (table === "account_data_exports" && !(await eraseAccountExports(found)))
+		return checkpoint(db, databaseId, op, token, {});
 	if (table === "notification_outbox_v1" && found[0]) {
 		const children = await rows(
 			db,

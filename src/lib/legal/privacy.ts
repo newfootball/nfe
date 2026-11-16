@@ -127,6 +127,7 @@ export const privacy: Localized<LegalDocument> = {
 				title: "8. Vos droits",
 				blocks: [
 					"Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition, ainsi que du droit de définir des directives relatives au sort de vos données après votre décès.",
+					"Depuis « Profil › Sécurité du compte », vous pouvez télécharger une copie de vos données au format JSON (profil, métadonnées de vos publications, liens vers vos médias, commentaires, mentions j'aime, favoris, abonnements et messages privés). La copie est préparée en arrière-plan, reste disponible 7 jours via un lien de téléchargement à durée limitée réservé à votre session, puis est supprimée ; une demande est possible toutes les 24 heures.",
 					`Vous pouvez supprimer votre compte directement depuis « Profil › Sécurité du compte », ou exercer vos droits par courriel à ${e.privacyEmail}. Une réponse vous sera apportée dans un délai d'un mois. Un justificatif d'identité peut vous être demandé en cas de doute raisonnable.`,
 					"Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de la CNIL (www.cnil.fr, 3 place de Fontenoy, 75007 Paris).",
 				],
@@ -279,6 +280,7 @@ export const privacy: Localized<LegalDocument> = {
 				title: "8. Your rights",
 				blocks: [
 					"You have the right to access, rectify, erase, restrict, port and object to the processing of your data, and to set instructions for what happens to your data after your death.",
+					'From "Profile › Account security", you can download a copy of your data as JSON (profile, post metadata, links to your media, comments, likes, favorites, follows and private messages). The copy is prepared in the background, stays available for 7 days through a short-lived download link tied to your session, and is then deleted; you can request one copy every 24 hours.',
 					`You can delete your account directly from "Profile › Account security", or exercise your rights by email to ${e.privacyEmail}. We answer within one month. Proof of identity may be requested in case of reasonable doubt.`,
 					"If you believe your rights are not respected, you may lodge a complaint with the CNIL (www.cnil.fr, 3 place de Fontenoy, 75007 Paris, France) or your local supervisory authority.",
 				],

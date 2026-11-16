@@ -321,6 +321,31 @@ export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DAT
 NFE_SCOUT_SCHEMA_KEY=<temporary key> bun run scout:provision
 ```
 
+## Personal data export
+
+Signed-in users request a JSON copy of their data from **Profile › Account security**
+(at most once per 24 h). The background consumer (`/internal/consume`) builds the file,
+stores it in B2 under `${START_MEDIA_PREFIX}exports/<id>.json`, keeps it 7 days, then
+deletes every version of it with its `account_data_exports` row. Downloads go through
+`/account-export/<id>`, which checks the session owner and redirects to a 60 s signed URL.
+Account deletion erases export files and rows. No new environment variable: rows are
+read and written with `START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY`, files with the B2
+media credentials. Each collection is capped at 10 000 rows; a capped list is named in the
+file's `truncated` field.
+
+Operator step, **before** deploying an image that contains this change: apply the
+additive `account-export-v1` schema with a temporary key (`tables.read`, `tables.write`,
+`columns.read`, `columns.write`, `indexes.read`, `indexes.write`, `rows.read`,
+`rows.write`); it requires the `account-lifecycle-v1` marker and is idempotent:
+
+```sh
+export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+NFE_EXPORT_SCHEMA_KEY=<temporary key> bun run export:schema
+```
+
+Until it is applied, requests fail with a generic error and the consumer skips exports.
+Delete the key afterwards.
+
 ## Promotion and rollback
 
 - Promotion: Coolify builds the image from the chosen commit; the artefact tested in CI (`start-image` job) is the same Dockerfile and context. Deploy from a release tag to keep the mapping commit ↔ image explicit.

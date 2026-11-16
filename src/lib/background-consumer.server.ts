@@ -1,4 +1,5 @@
 import { consumeAccountDeletions } from "./account-deletion.server";
+import { consumeAccountExports } from "./account-export.server";
 import {
 	internalConsumerAuthorized,
 	runBackgroundConsumers,
@@ -21,6 +22,7 @@ export async function internalConsumeResponse(request: Request) {
 		deletions: () => consumeAccountDeletions(5),
 		notifications: () => consumeNotifications(20),
 		media: () => consumeMediaPurges(10),
+		exports: () => consumeAccountExports(),
 	});
 	return Response.json(result, { headers });
 }
