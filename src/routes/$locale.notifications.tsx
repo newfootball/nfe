@@ -145,7 +145,7 @@ function Page() {
 		/>
 	);
 	return (
-		<section className="mx-auto max-w-2xl space-y-6">
+		<section className="space-y-6 max-w-2xl mx-auto">
 			<header className="flex flex-wrap items-center justify-between gap-3 border-b border-hair pb-4">
 				<div className="flex items-center gap-3">
 					<h1 className="font-oswald text-2xl font-bold uppercase tracking-wide">
@@ -154,7 +154,7 @@ function Page() {
 					<span
 						aria-live="polite"
 						data-testid="notification-badge"
-						className="rounded-full bg-primary px-2 py-0.5 font-label text-xs text-primary-foreground tabular-nums"
+						className="rounded-full px-2 py-0.5 font-label text-xs bg-primary text-primary-foreground tabular-nums"
 						hidden={unread === 0}
 					>
 						<span className="sr-only">{t.unread}: </span>
@@ -286,7 +286,7 @@ function Row({
 			)}
 			<span className="relative">
 				{isModerationType(item.type) ? (
-					<span className="flex size-10 items-center justify-center rounded-full border border-hair">
+					<span className="flex items-center justify-center size-10 rounded-full border border-hair">
 						<Icon name={typeIcon[item.type]} className="size-5" />
 					</span>
 				) : (
@@ -297,7 +297,7 @@ function Row({
 							image={item.actor.image}
 							size={40}
 						/>
-						<span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border border-hair bg-background">
+						<span className="absolute flex items-center justify-center size-5 rounded-full border border-hair bg-background -right-1 -bottom-1">
 							<Icon name={typeIcon[item.type]} className="size-3" />
 						</span>
 					</>
@@ -364,8 +364,8 @@ function Preferences({
 	});
 	const muted = prefs.data?.muted ?? [];
 	return (
-		<details className="group border-t border-hair pt-4">
-			<summary className="flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
+		<details className="border-t border-hair pt-4 group">
+			<summary className="flex items-center justify-between list-none cursor-pointer [&::-webkit-details-marker]:hidden">
 				<span className={kicker}>{t.preferences}</span>
 				<Icon
 					name="arrow"
@@ -388,7 +388,7 @@ function Preferences({
 						{MUTABLE_NOTIFICATION_TYPES.map((type) => (
 							<label
 								key={type}
-								className="flex cursor-pointer items-center justify-between gap-4 py-2 text-sm"
+								className="flex items-center justify-between gap-4 py-2 text-sm cursor-pointer"
 							>
 								{t.types[type]}
 								<input

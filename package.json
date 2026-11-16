@@ -14,6 +14,8 @@
 		"prod:smoke:login": "playwright test --config playwright.production.config.ts",
 		"prod:smoke:pwa": "playwright test --config playwright.production-pwa.config.ts production-pwa",
 		"smoke": "playwright test",
+		"smoke:platform": "playwright test --config playwright.platform.config.ts",
+		"smoke:platform-auth": "bun scripts/platform-auth-proof.ts",
 		"check:client": "bun scripts/check-client.ts",
 		"test": "bun test tests/*.test.ts src/components/media/*.test.ts",
 		"lint": "biome check .",

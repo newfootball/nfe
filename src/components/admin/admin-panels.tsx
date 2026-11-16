@@ -50,7 +50,7 @@ export function AdminStats({
 			{items.map(([label, value, hot]) => (
 				<div
 					key={label}
-					className="py-4 pr-4 border-b border-hair [&:nth-last-child(-n+2)]:border-b-0 sm:[&:nth-last-child(-n+3)]:border-b-0 lg:border-b-0"
+					className="border-b border-hair py-4 pr-4 sm:[&:nth-last-child(-n+3)]:border-b-0 lg:border-b-0 [&:nth-last-child(-n+2)]:border-b-0"
 				>
 					<dt className={eyebrow}>{label}</dt>
 					<dd
@@ -86,7 +86,7 @@ export function AdminTabs({
 	return (
 		<nav
 			aria-label={t.admin}
-			className="flex gap-6 overflow-x-auto border-b border-hair"
+			className="overflow-x-auto flex gap-6 border-b border-hair"
 		>
 			{tabs.map(([kind, status]) => (
 				<Link
@@ -155,9 +155,9 @@ function Row({
 	aside?: ReactNode;
 }) {
 	return (
-		<article className="grid gap-3 py-5 border-b border-hair sm:grid-cols-[1fr_auto] sm:gap-6">
-			<div className="min-w-0 space-y-2">
-				<h2 className="text-[15.5px] font-semibold leading-snug">{title}</h2>
+		<article className="grid gap-3 border-b border-hair py-5 sm:grid-cols-[1fr_auto] sm:gap-6">
+			<div className="space-y-2 min-w-0">
+				<h2 className="font-semibold leading-snug text-[15.5px]">{title}</h2>
 				<div className="space-y-1 text-[13px] text-muted-foreground">
 					{meta}
 				</div>
@@ -261,7 +261,7 @@ export function ReportRow({
 			}
 		>
 			{r.details && (
-				<p className="whitespace-pre-wrap border-l-2 border-hair pl-3 text-[14px]">
+				<p className="border-l-2 border-hair pl-3 whitespace-pre-wrap text-[14px]">
 					{r.details}
 				</p>
 			)}
@@ -395,7 +395,7 @@ export function UserRow({
 					<label className="flex items-center gap-2 text-[13px]">
 						<span className="text-muted-foreground">{p.roleLabel}</span>
 						<select
-							className="h-8 rounded-md border border-hair bg-background px-2"
+							className="h-8 rounded-md border border-hair px-2 bg-background"
 							value={u.userType}
 							disabled={busy}
 							onChange={(e) => onRetype(e.target.value)}

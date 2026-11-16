@@ -85,3 +85,4 @@ tables and on account creation. Production steps: [docs/production.md](docs/prod
 - `src/`, `server/`, `public/`: the app.
 - `tools/appwrite-schema`: Appwrite schema provisioning and contract.
 - `tools/backup-restore`, `infra/`: backups and isolated restore verification.
+- `.github/`: CI gates, Dependabot and scheduled checks: [docs/ci.md](docs/ci.md).

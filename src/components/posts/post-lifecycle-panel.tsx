@@ -263,7 +263,7 @@ function Replacement({
 						<span className={labelClass}>{item.label}</span>
 						<input
 							type="file"
-							className="block w-full text-[13px] text-muted-foreground file:mr-3 file:h-9 file:rounded-md file:border file:border-hair file:bg-transparent file:px-3 file:text-foreground file:transition-colors hover:file:border-primary"
+							className="block w-full text-[13px] text-muted-foreground file:h-9 file:rounded-md file:border file:border-hair hover:file:border-primary file:mr-3 file:px-3 file:bg-transparent file:text-foreground file:transition-colors"
 							accept={item.accept}
 							disabled={Boolean(item.file)}
 							onChange={(e) => {

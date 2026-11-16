@@ -47,7 +47,7 @@ export function WeekPanel({
 			<div className="flex items-stretch border-b sm:border-t">
 				<h2
 					id="week-title"
-					className="grid place-items-center px-3 font-display text-[13px] tracking-[0.06em] bg-foreground text-background tabular-nums"
+					className="grid place-items-center px-3 font-display tracking-[0.06em] text-[13px] bg-foreground text-background tabular-nums"
 				>
 					<span aria-hidden="true">{t.weekShort(week.weekNumber)}</span>
 					<span className="sr-only">{t.weekLabel(week.weekNumber)}</span>

@@ -118,7 +118,7 @@ function ConversationRow({
 				<span className="absolute top-3 bottom-3 left-0 w-0.5 rounded-full bg-primary" />
 			)}
 			<Jersey number={null} name={c.peer.name} image={c.peer.image} size={40} />
-			<div className="min-w-0 flex-1">
+			<div className="flex-1 min-w-0">
 				<div className="flex items-baseline justify-between gap-3">
 					<Link
 						to="/$locale/messages/$id"
@@ -134,7 +134,7 @@ function ConversationRow({
 						{ago(c.latest.createdAt, locale, now)}
 					</time>
 				</div>
-				<div className="mt-0.5 flex items-center justify-between gap-3">
+				<div className="flex items-center justify-between gap-3 mt-0.5">
 					<p
 						className={`truncate text-[13px] ${unread ? "text-foreground" : "text-muted-foreground"}`}
 					>
@@ -142,7 +142,7 @@ function ConversationRow({
 						{c.latest.content}
 					</p>
 					{unread && (
-						<span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
+						<span className="shrink-0 rounded-full px-2 py-0.5 font-semibold bg-primary text-[11px] text-primary-foreground tabular-nums">
 							<span aria-hidden="true">{c.unread}</span>
 							<span className="sr-only">{t.unreadCount(c.unread)}</span>
 						</span>
@@ -169,10 +169,10 @@ function MessageBubble({
 	return (
 		<li
 			data-message-id={m.id}
-			className={`flex max-w-[82%] flex-col gap-1 ${mine ? "items-end self-end" : "items-start self-start"} ${grouped ? "" : "mb-2"}`}
+			className={`flex flex-col gap-1 max-w-[82%] ${mine ? "items-end self-end" : "items-start self-start"} ${grouped ? "" : "mb-2"}`}
 		>
 			<p
-				className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${mine ? "rounded-br-sm bg-foreground text-background" : "rounded-bl-sm border border-hair bg-background"} ${pending ? "opacity-60" : ""}`}
+				className={`rounded-2xl px-3.5 py-2 whitespace-pre-wrap text-sm leading-relaxed break-words ${mine ? "rounded-br-sm bg-foreground text-background" : "rounded-bl-sm border border-hair bg-background"} ${pending ? "opacity-60" : ""}`}
 			>
 				{m.content}
 			</p>
@@ -230,7 +230,7 @@ export function ConversationList({
 				<div className="relative">
 					<Icon
 						name="search"
-						className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+						className="absolute top-1/2 left-3 size-4 text-muted-foreground pointer-events-none -translate-y-1/2"
 					/>
 					<input
 						id="messaging-search"
@@ -243,12 +243,12 @@ export function ConversationList({
 						onChange={(e) => setQ(e.target.value)}
 					/>
 				</div>
-				<details className="group text-xs text-muted-foreground">
-					<summary className="inline-flex cursor-pointer list-none items-center gap-1.5 hover:text-foreground [&::-webkit-details-marker]:hidden">
+				<details className="text-xs text-muted-foreground group">
+					<summary className="inline-flex items-center gap-1.5 list-none cursor-pointer [&::-webkit-details-marker]:hidden hover:text-foreground">
 						<Icon name="info" className="size-3.5" />
 						{t.policyToggle}
 					</summary>
-					<p className="mt-1.5 border-l border-hair pl-3 leading-relaxed">
+					<p className="border-l border-hair mt-1.5 pl-3 leading-relaxed">
 						{t.policy}
 					</p>
 				</details>
@@ -270,7 +270,7 @@ export function ConversationList({
 									<Link
 										to="/$locale/messages/$id"
 										params={{ locale, id: p.id }}
-										className="min-w-0 flex-1 truncate text-sm font-semibold after:absolute after:inset-0"
+										className="flex-1 min-w-0 truncate text-sm font-semibold after:absolute after:inset-0"
 									>
 										{p.name ?? p.id}
 									</Link>
@@ -462,7 +462,7 @@ export function MessageThread({
 			<Link
 				to="/$locale/messages"
 				params={{ locale }}
-				className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+				className="inline-flex items-center gap-1.5 w-fit text-xs text-muted-foreground hover:text-foreground"
 			>
 				<Icon name="arrow" className="size-3.5 rotate-180" />
 				{t.back}
@@ -539,14 +539,14 @@ export function MessageThread({
 					e.preventDefault();
 					void send();
 				}}
-				className="sticky bottom-0 flex items-end gap-2 bg-background pt-1 pb-4"
+				className="sticky bottom-0 flex items-end gap-2 pt-1 pb-4 bg-background"
 			>
 				<label htmlFor="messaging-content" className="sr-only">
 					{t.content}
 				</label>
 				<textarea
 					id="messaging-content"
-					className={`${field} max-h-40 min-h-11 flex-1 resize-y px-3 py-2.5`}
+					className={`${field} flex-1 max-h-40 min-h-11 px-3 py-2.5 resize-y`}
 					rows={1}
 					placeholder={t.content}
 					required

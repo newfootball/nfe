@@ -52,7 +52,7 @@ function FrameChoice({
 		t = mediaMessages[locale];
 	return (
 		<label
-			className={`block relative overflow-hidden rounded-sm border p-0.5 cursor-pointer transition-colors focus-within:border-primary ${checked ? "border-primary" : "border-hair hover:border-foreground/40"}`}
+			className={`overflow-hidden relative block rounded-sm border p-0.5 transition-colors cursor-pointer focus-within:border-primary ${checked ? "border-primary" : "border-hair hover:border-foreground/40"}`}
 		>
 			<input
 				type="radio"
@@ -64,7 +64,7 @@ function FrameChoice({
 			<img
 				src={url || undefined}
 				alt={`${t.frame} ${(FRAME_FRACTIONS[index] ?? 0) * 100}%`}
-				className="object-contain aspect-video w-full rounded-[2px] bg-muted"
+				className="object-contain aspect-video w-full rounded-xs bg-muted"
 			/>
 			<span
 				className={`block py-1 text-center font-label tracking-[0.12em] uppercase text-[11px] tabular-nums ${checked ? "text-foreground" : "text-muted-foreground"}`}
@@ -239,7 +239,7 @@ function Publication({
 					</label>
 					<p
 						id="media-format"
-						className="text-[13px] leading-relaxed text-muted-foreground"
+						className="leading-relaxed text-[13px] text-muted-foreground"
 					>
 						{t.format}
 					</p>
@@ -377,7 +377,7 @@ function Publication({
 							maxLength={10_000}
 						/>
 					</label>
-					<details className="group border-t border-hair pt-4">
+					<details className="border-t border-hair pt-4 group">
 						<summary className="flex items-center gap-2 list-none cursor-pointer [&::-webkit-details-marker]:hidden">
 							<span className="font-label font-medium tracking-[0.16em] uppercase text-[11.5px]">
 								{t.match}
@@ -469,17 +469,17 @@ function Step({
 	return (
 		<fieldset
 			disabled={disabled}
-			className="grid gap-4 py-6 min-w-0 border-b border-hair sm:grid-cols-[180px_1fr] sm:gap-8"
+			className="grid gap-4 min-w-0 border-b border-hair py-6 sm:grid-cols-[180px_1fr] sm:gap-8"
 		>
 			<legend className="sr-only">{`${index} · ${title}`}</legend>
 			<p
 				aria-hidden="true"
 				className="flex gap-2 font-display font-medium tracking-[0.14em] uppercase text-[13px] text-muted-foreground"
 			>
-				<span className="tabular-nums text-foreground">{index}</span>
+				<span className="text-foreground tabular-nums">{index}</span>
 				{title}
 			</p>
-			<div className="min-w-0 space-y-4 text-[14.5px]">{children}</div>
+			<div className="space-y-4 min-w-0 text-[14.5px]">{children}</div>
 		</fieldset>
 	);
 }

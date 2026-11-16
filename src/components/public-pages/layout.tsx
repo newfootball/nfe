@@ -71,7 +71,7 @@ export function PublicSiteBar({ locale }: PublicPageProps) {
 						alt=""
 						width={36}
 						height={36}
-						className="size-9 rounded-full bg-background ring-1 ring-hair"
+						className="size-9 rounded-full ring-1 ring-hair bg-background"
 					/>
 					NFE
 				</a>

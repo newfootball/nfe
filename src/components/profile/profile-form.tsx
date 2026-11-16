@@ -96,7 +96,7 @@ export function ProfileForm({
 					type="checkbox"
 					name="isOpen"
 					defaultChecked={p?.isOpen}
-					className="absolute inset-0 cursor-pointer opacity-0"
+					className="absolute inset-0 opacity-0 cursor-pointer"
 				/>
 				{isClub ? t.recruiting : t.open}
 			</label>
@@ -151,7 +151,7 @@ export function ProfileForm({
 			<div
 				role="tablist"
 				aria-label={t.edit}
-				className="flex gap-1 overflow-x-auto border-b border-hair"
+				className="overflow-x-auto flex gap-1 border-b border-hair"
 				onKeyDown={(event) => {
 					const i = tabs.indexOf(tab);
 					const index: Record<string, number> = {
@@ -177,7 +177,7 @@ export function ProfileForm({
 						aria-controls={`panel-${v}`}
 						tabIndex={tab === v ? 0 : -1}
 						onClick={() => setTab(v)}
-						className="-mb-px shrink-0 cursor-pointer border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-selected:border-primary aria-selected:text-foreground"
+						className="shrink-0 border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors cursor-pointer -mb-px focus-visible:outline-2 focus-visible:outline-ring aria-selected:border-primary hover:text-foreground aria-selected:text-foreground"
 					>
 						{t[v]}
 					</button>
@@ -321,7 +321,7 @@ export function ProfileForm({
 											name="position"
 											value={v}
 											defaultChecked={p?.position.includes(v)}
-											className="absolute inset-0 cursor-pointer opacity-0"
+											className="absolute inset-0 opacity-0 cursor-pointer"
 										/>
 										{positionMessages[locale][v]}
 									</label>
@@ -338,7 +338,7 @@ export function ProfileForm({
 											name="foot"
 											value={v}
 											defaultChecked={p?.foot.includes(v)}
-											className="absolute inset-0 cursor-pointer opacity-0"
+											className="absolute inset-0 opacity-0 cursor-pointer"
 										/>
 										{t.feet[v]}
 									</label>
@@ -420,7 +420,7 @@ export function ProfileForm({
 					<p className="text-sm text-muted-foreground">
 						{t.emailReadonly}{" "}
 						<Link
-							className="text-foreground underline underline-offset-4"
+							className="underline text-foreground underline-offset-4"
 							to="/$locale/profile/account-security"
 							params={{ locale }}
 						>

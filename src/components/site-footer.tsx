@@ -70,7 +70,7 @@ const linkClass =
 function Column({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<div className="min-w-0">
-			<h2 className="mb-3 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground">
+			<h2 className="mb-3 font-display font-semibold uppercase tracking-[0.14em] text-[11px] text-foreground">
 				{title}
 			</h2>
 			<ul className="space-y-2">{children}</ul>
@@ -113,7 +113,7 @@ export function SiteFooter({
 		>
 			<PageContainer as="nav" aria-label={t.label} className="py-12 sm:py-14">
 				<div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] lg:gap-12">
-					<div className="max-w-xs space-y-4">
+					<div className="space-y-4 max-w-xs">
 						<Link
 							to="/$locale"
 							params={{ locale }}

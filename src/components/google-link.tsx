@@ -75,11 +75,11 @@ export function GoogleLink({
 				<form
 					method="post"
 					action="/oauth/google"
-					className="max-w-sm space-y-4"
+					className="space-y-4 max-w-sm"
 				>
 					<input type="hidden" name="locale" value={locale} />
 					<input type="hidden" name="intent" value="link" />
-					<p className="text-[13px] leading-relaxed text-muted-foreground">
+					<p className="leading-relaxed text-[13px] text-muted-foreground">
 						{t.googleLinkPasswordHint}
 					</p>
 					<Field

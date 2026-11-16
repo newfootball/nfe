@@ -50,7 +50,7 @@ function Page() {
 				<Link
 					to="/$locale/profile"
 					params={{ locale }}
-					className="mt-3 inline-block text-[13px] text-muted-foreground transition-colors hover:text-primary"
+					className="inline-block mt-3 text-[13px] text-muted-foreground transition-colors hover:text-primary"
 				>
 					{locale === "fr" ? "Mon profil" : "My profile"}
 				</Link>
@@ -78,12 +78,12 @@ function Page() {
 										{post.title}
 									</h2>
 									{post.description && (
-										<p className="mt-2 line-clamp-3 whitespace-pre-wrap break-words text-[14.5px] text-muted-foreground">
+										<p className="mt-2 line-clamp-3 whitespace-pre-wrap text-[14.5px] text-muted-foreground break-words">
 											{post.description}
 										</p>
 									)}
 									<Link
-										className="mt-3 inline-flex items-center gap-1 text-[13px] transition-colors hover:text-primary"
+										className="inline-flex items-center gap-1 mt-3 text-[13px] transition-colors hover:text-primary"
 										to="/$locale/post/$id/edit"
 										params={{ locale, id: post.id }}
 									>
