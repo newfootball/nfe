@@ -184,6 +184,10 @@ export const cleanup = [
 	["scout_shortlists", "scoutId"],
 	["scout_shortlists", "playerId"],
 	["scout_searches", "scoutId"],
+	["blocks", "blockerId"],
+	["blocks", "blockedId"],
+	["content_reports", "targetUserId"],
+	["content_reports", "userId"],
 ] as const;
 export const optionalTables = new Set<string>([
 	"oauth_identities",
@@ -194,8 +198,14 @@ export const optionalTables = new Set<string>([
 	"push_subscriptions_v1",
 	"scout_shortlists",
 	"scout_searches",
+	"blocks",
+	"content_reports",
 ]);
-// The Google identity, notification-v2/v3, data export and scouting-v2 schemas are provisioned
+// Reports the account filed about others stay in the moderation queue with the
+// reporter identity removed; reports about the account go with its content.
+const anonymized = (table: string, field: string) =>
+	table === "content_reports" && field === "userId";
+// The Google identity, notification-v2/v3, data export, scouting-v2 and safety schemas are provisioned
 // on their own. Where one was never applied there is nothing to erase, and
 // deletion must still complete.
 export async function stageRows(
@@ -279,7 +289,12 @@ export async function eraseBatch(
 					).length
 				)
 					throw new AuthFailure("unavailable");
-				await db.deleteRow(ref(databaseId, table, item.$id, tx));
+				if (anonymized(table, field))
+					await db.updateRow({
+						...ref(databaseId, table, item.$id, tx),
+						data: { userId: null },
+					});
+				else await db.deleteRow(ref(databaseId, table, item.$id, tx));
 			}
 		},
 	);

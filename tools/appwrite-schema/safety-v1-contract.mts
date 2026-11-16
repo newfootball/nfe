@@ -38,7 +38,8 @@ export const safetyTables: Record<string, Table> = {
 			targetType: text(16),
 			targetId: text(36),
 			targetUserId: text(36),
-			userId: text(36),
+			// Null once the reporter deleted their account: the report stays for moderation.
+			userId: text(36, false),
 			reason: text(16),
 			details: text(2000, false),
 			excerpt: text(500, false),

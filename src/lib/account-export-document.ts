@@ -15,6 +15,8 @@ type ExportSources = {
 	messages: Row[];
 	shortlist: Row[];
 	savedSearches: Row[];
+	blocks: Row[];
+	reports: Row[];
 	truncated: string[];
 };
 
@@ -147,5 +149,21 @@ export function buildExportDocument(
 				}),
 			),
 		},
+		blocks: [...sources.blocks]
+			.sort(byCreated)
+			.map((b) => pick(b, ["blockedId", "createdAt"])),
+		// The excerpt quotes the reported person: only what the account wrote leaves.
+		reports: [...sources.reports]
+			.sort(byCreated)
+			.map((r) =>
+				pick(r, [
+					"targetType",
+					"targetId",
+					"reason",
+					"details",
+					"status",
+					"createdAt",
+				]),
+			),
 	};
 }

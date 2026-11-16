@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import type { TablesDB } from "node-appwrite";
 import { AppwriteException } from "node-appwrite";
+import { cleanup, eraseBatch } from "../src/lib/account-deletion-steps.server";
+import { gatherExport } from "../src/lib/account-export.server";
+import { buildExportDocument } from "../src/lib/account-export-document";
 import { AuthFailure } from "../src/lib/auth-context.server";
 import { REPORT_QUOTA } from "../src/lib/moderation-contract";
 import {
@@ -393,5 +397,158 @@ describe("content reports", () => {
 		expect(h.rows("content_reports")[0]?.status).toBe("PENDING");
 		await decideContentReportWith(decision(version), services("admin"));
 		expect(h.rows("content_reports")[0]?.status).toBe("DISMISSED");
+	});
+});
+
+describe("account lifecycle", () => {
+	test("deletion drops blocks both ways and anonymizes filed reports", async () => {
+		const f = fakeDb({
+			account_lifecycle_operations: {
+				op: { phase: "ERASE", step: 0 },
+			},
+			blocks: {
+				b1: { blockerId: "A", blockedId: "B" },
+				b2: { blockerId: "C", blockedId: "A" },
+				b3: { blockerId: "B", blockedId: "C" },
+			},
+			content_reports: {
+				filed: { userId: "A", targetUserId: "B", status: "PENDING" },
+				about: { userId: "B", targetUserId: "A", status: "PENDING" },
+				other: { userId: "B", targetUserId: "C", status: "PENDING" },
+			},
+		});
+		const db = f.db as unknown as TablesDB;
+		let step = cleanup.findIndex(
+			([t, c]) => t === "blocks" && c === "blockerId",
+		);
+		for (let guard = 0; guard < 10; guard++) {
+			await db.updateRow({
+				databaseId: "db",
+				tableId: "account_lifecycle_operations",
+				rowId: "op",
+				data: {
+					step,
+					token: "t",
+					leaseUntil: new Date(Date.now() + 60_000).toISOString(),
+				},
+			});
+			const op = await db.getRow({
+				databaseId: "db",
+				tableId: "account_lifecycle_operations",
+				rowId: "op",
+			});
+			if (op.phase === "POSTS") break;
+			await eraseBatch(db, "db", op, "t", "A");
+			step = Number(
+				(
+					await db.getRow({
+						databaseId: "db",
+						tableId: "account_lifecycle_operations",
+						rowId: "op",
+					})
+				).step,
+			);
+		}
+		expect(f.rows("blocks").map((r) => r.$id)).toEqual(["b3"]);
+		const reports = Object.fromEntries(
+			f.rows("content_reports").map((r) => [r.$id, r]),
+		);
+		expect(Object.keys(reports).sort()).toEqual(["filed", "other"]);
+		expect(reports.filed).toMatchObject({
+			userId: null,
+			targetUserId: "B",
+			status: "PENDING",
+		});
+		expect(reports.other).toMatchObject({ userId: "B" });
+	});
+
+	test("deletion completes when the safety schema was never applied", async () => {
+		const f = fakeDb({
+			account_lifecycle_operations: { op: { phase: "ERASE", step: 0 } },
+		});
+		f.drop("blocks");
+		f.drop("content_reports");
+		const db = f.db as unknown as TablesDB;
+		const step = cleanup.findIndex(([t]) => t === "blocks");
+		await db.updateRow({
+			databaseId: "db",
+			tableId: "account_lifecycle_operations",
+			rowId: "op",
+			data: {
+				step,
+				token: "t",
+				leaseUntil: new Date(Date.now() + 60_000).toISOString(),
+			},
+		});
+		const op = await db.getRow({
+			databaseId: "db",
+			tableId: "account_lifecycle_operations",
+			rowId: "op",
+		});
+		await eraseBatch(db, "db", op, "t", "A");
+		expect(
+			Number(
+				(
+					await db.getRow({
+						databaseId: "db",
+						tableId: "account_lifecycle_operations",
+						rowId: "op",
+					})
+				).step,
+			),
+		).toBe(step + 1);
+	});
+
+	test("the export lists own blocks and filed reports, never others' words", async () => {
+		const f = fakeDb({
+			blocks: {
+				b1: { blockerId: "A", blockedId: "B", createdAt: "2026-11-01" },
+				b2: { blockerId: "C", blockedId: "A", createdAt: "2026-11-02" },
+			},
+			content_reports: {
+				r1: {
+					userId: "A",
+					targetType: "COMMENT",
+					targetId: "c1",
+					targetUserId: "B",
+					reason: "SPAM",
+					details: "mine",
+					excerpt: "their words",
+					status: "PENDING",
+					createdAt: "2026-11-03",
+				},
+				r2: { userId: "B", targetUserId: "A", excerpt: "about A" },
+			},
+		});
+		const sources = await gatherExport(
+			{ db: f.db as unknown as TablesDB, databaseId: "db" },
+			"A",
+			{ id: "A" },
+		);
+		const doc = buildExportDocument(sources, "https://nfe.example", "now");
+		expect(doc.blocks).toEqual([
+			{ id: "b1", blockedId: "B", createdAt: "2026-11-01" },
+		]);
+		expect(doc.reports).toEqual([
+			{
+				id: "r1",
+				targetType: "COMMENT",
+				targetId: "c1",
+				reason: "SPAM",
+				details: "mine",
+				status: "PENDING",
+				createdAt: "2026-11-03",
+			},
+		]);
+		expect(JSON.stringify(doc)).not.toContain("their words");
+		expect(JSON.stringify(doc)).not.toContain("about A");
+		f.drop("blocks");
+		f.drop("content_reports");
+		const bare = await gatherExport(
+			{ db: f.db as unknown as TablesDB, databaseId: "db" },
+			"A",
+			{ id: "A" },
+		);
+		expect([bare.blocks, bare.reports]).toEqual([[], []]);
 	});
 });

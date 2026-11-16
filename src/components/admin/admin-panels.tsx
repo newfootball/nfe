@@ -236,16 +236,18 @@ export function ContentReportRow({
 					<p className="flex flex-wrap items-center gap-x-3 gap-y-1">
 						<Badge hot={r.status === "PENDING"}>{t.reasons[r.reason]}</Badge>
 						<time dateTime={r.createdAt}>{day(r.createdAt, locale)}</time>
-						<Link
-							to="/$locale/user/$id"
-							params={{ locale, id: r.userId }}
-							className="underline-offset-2 hover:underline"
-						>
-							{t.reporter}
-						</Link>
+						{r.userId && (
+							<Link
+								to="/$locale/user/$id"
+								params={{ locale, id: r.userId }}
+								className="underline-offset-2 hover:underline"
+							>
+								{t.reporter}
+							</Link>
+						)}
 					</p>
 					<p className={mono}>
-						{r.targetType} {r.targetId} · {r.targetUserId} · {r.userId}
+						{r.targetType} {r.targetId} · {r.targetUserId} · {r.userId ?? "—"}
 					</p>
 				</>
 			}

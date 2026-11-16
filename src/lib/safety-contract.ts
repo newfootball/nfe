@@ -23,7 +23,7 @@ export type ContentReportDTO = {
 	targetType: ContentReportTarget;
 	targetId: string;
 	targetUserId: string;
-	userId: string;
+	userId: string | null;
 	reason: (typeof SIGNAL_REASONS)[number];
 	details: string | null;
 	excerpt: string | null;

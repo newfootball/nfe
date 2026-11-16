@@ -172,7 +172,7 @@ async function optionalRow(
 	}
 }
 
-// Scout lists come from a separately provisioned schema.
+// Scout lists and safety rows come from separately provisioned schemas.
 async function optionalTable(read: () => Promise<Row[]>) {
 	try {
 		return await read();
@@ -181,7 +181,7 @@ async function optionalTable(read: () => Promise<Row[]>) {
 		throw e;
 	}
 }
-async function gatherExport(
+export async function gatherExport(
 	connection: Db,
 	ownerId: string,
 	account: Record<string, unknown>,
@@ -211,6 +211,8 @@ async function gatherExport(
 		savedSearches: await optionalTable(() =>
 			by("scout_searches", "scoutId", "scouting.savedSearches"),
 		),
+		blocks: await optionalTable(() => by("blocks", "blockerId")),
+		reports: await optionalTable(() => by("content_reports", "userId")),
 		truncated,
 	};
 }

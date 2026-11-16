@@ -156,7 +156,7 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 						targetType: s.targetType,
 						targetId: String(s.targetId),
 						targetUserId: String(s.targetUserId),
-						userId: String(s.userId),
+						userId: typeof s.userId === "string" ? s.userId : null,
 						reason: s.reason,
 						details: typeof s.details === "string" ? s.details : null,
 						excerpt: typeof s.excerpt === "string" ? s.excerpt : null,
