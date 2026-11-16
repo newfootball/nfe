@@ -5,7 +5,10 @@ import { followOptions, setFollowing } from "../../lib/follow";
 import { optimisticFollow } from "../../lib/follow-contract";
 import { followMessages } from "../../lib/follow-messages";
 import { type Locale, messages } from "../../lib/messages";
+import { setBlocked } from "../../lib/safety";
+import { safetyMessages } from "../../lib/safety-messages";
 import { Icon } from "../home/icon";
+import { ReportForm } from "../moderation/report-form";
 import { Button } from "../ui/button";
 
 export function FollowControls({
@@ -91,6 +94,8 @@ export function FollowControls({
 					<GuestFollow id={id} locale={locale} />
 				) : state.viewerId === id ? (
 					<OwnerActions locale={locale}>{owner}</OwnerActions>
+				) : state.blocked ? (
+					<BlockButton id={id} locale={locale} blocked />
 				) : (
 					<ViewerActions
 						id={id}
@@ -109,6 +114,16 @@ export function FollowControls({
 				)}
 				<ShareButton locale={locale} />
 			</div>
+			{state.viewerId && state.viewerId !== id && (
+				<div className="flex flex-col gap-2 text-[12.5px]">
+					{state.blocked ? (
+						<p role="status">{safetyMessages[locale].blockedNotice}</p>
+					) : (
+						<BlockButton id={id} locale={locale} blocked={false} />
+					)}
+					<ReportForm target={{ type: "USER", id }} locale={locale} compact />
+				</div>
+			)}
 			{change.isError && <p role="alert">{t.error}</p>}
 			{change.isSuccess && (
 				<p role="status" className="sr-only">
@@ -232,5 +247,87 @@ function ViewerActions({
 				{t.message}
 			</Button>
 		</>
+	);
+}
+function BlockButton({
+	id,
+	locale,
+	blocked,
+}: {
+	id: string;
+	locale: Locale;
+	blocked: boolean;
+}) {
+	const client = useQueryClient(),
+		t = safetyMessages[locale],
+		[confirming, setConfirming] = useState(false);
+	const change = useMutation({
+		mutationFn: async (next: boolean) => {
+			const r = await setBlocked({ data: { id, blocked: next } });
+			if (!r.ok) throw new Error(r.error);
+			return r.value;
+		},
+		onSettled: async () => {
+			setConfirming(false);
+			await Promise.all(
+				[
+					"follows",
+					"blocks",
+					"feed",
+					"explore",
+					"interactions",
+					"messages",
+				].map((key) => client.invalidateQueries({ queryKey: [key] })),
+			);
+		},
+	});
+	if (blocked)
+		return (
+			<>
+				<Button
+					size="lg"
+					variant="outline"
+					disabled={change.isPending}
+					onClick={() => change.mutate(false)}
+				>
+					{t.unblock}
+				</Button>
+				{change.isError && <p role="alert">{t.blockError}</p>}
+			</>
+		);
+	return (
+		<div className="flex flex-col items-start gap-2">
+			{confirming ? (
+				<>
+					<p>{t.blockConfirm}</p>
+					<span className="flex gap-2">
+						<Button
+							size="sm"
+							variant="destructive"
+							disabled={change.isPending}
+							onClick={() => change.mutate(true)}
+						>
+							{t.block}
+						</Button>
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() => setConfirming(false)}
+						>
+							{t.cancel}
+						</Button>
+					</span>
+				</>
+			) : (
+				<button
+					type="button"
+					className="text-muted-foreground underline-offset-4 hover:underline"
+					onClick={() => setConfirming(true)}
+				>
+					{t.block}
+				</button>
+			)}
+			{change.isError && <p role="alert">{t.blockError}</p>}
+		</div>
 	);
 }

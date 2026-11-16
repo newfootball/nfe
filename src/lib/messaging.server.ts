@@ -38,6 +38,7 @@ import {
 import { messageNotification } from "./notification-contract";
 import { stageNotification } from "./notification-staging.server";
 import type { Validated } from "./profile-input";
+import { blockedAmong } from "./safety.server";
 
 export function readMessages(input: Validated<MessagePageInput>) {
 	return boundary(async (): Promise<MessagePage> => {
@@ -46,6 +47,8 @@ export function readMessages(input: Validated<MessagePageInput>) {
 			throw new Failure("invalid");
 		const v = input.data,
 			db = new TablesDB(sessionClient);
+		if ((await blockedAmong(viewer.id, [v.peerId as string])).size)
+			throw new Failure("forbidden");
 		const result = await list(db, "messages", [
 			pairQueries(viewer.id, v.peerId as string),
 			...pageQueries(v, viewer.id, "createdAt"),
@@ -79,14 +82,18 @@ export function readConversations(input: Validated<MessagePageInput>) {
 			]),
 			...pageQueries(v, viewer.id, "latestAt"),
 		]);
-		const rows = result.rows.slice(0, v.limit);
-		const peers = rows.map((row) => {
+		const page = result.rows.slice(0, v.limit);
+		const other = (row: Models.DefaultRow) => {
 			if (row.participantA !== viewer.id && row.participantB !== viewer.id)
 				throw new Failure("forbidden");
 			return String(
 				row.participantA === viewer.id ? row.participantB : row.participantA,
 			);
-		});
+		};
+		// Conversations with a blocked or blocking account are hidden, not deleted.
+		const hidden = await blockedAmong(viewer.id, page.map(other));
+		const rows = page.filter((row) => !hidden.has(other(row))),
+			peers = rows.map(other);
 		const [latest, profiles, unread] = await Promise.all([
 			byId(
 				db,
@@ -130,7 +137,7 @@ export function readConversations(input: Validated<MessagePageInput>) {
 				unread: unread.get(peerId) ?? 0,
 			};
 		});
-		const last = rows.at(-1);
+		const last = page.at(-1);
 		return {
 			ownerId: viewer.id,
 			conversations,
@@ -154,10 +161,14 @@ export function searchMessagePeers(input: Validated<{ q: string }>) {
 			Query.limit(10),
 			Query.select(["$id", "name", "image"]),
 		]);
+		const hidden = await blockedAmong(
+			viewer.id,
+			result.rows.map((r) => r.$id),
+		);
 		return {
 			ownerId: viewer.id,
 			peers: result.rows
-				.filter((r) => r.$id !== viewer.id)
+				.filter((r) => r.$id !== viewer.id && !hidden.has(r.$id))
 				.map((r) => ({
 					id: r.$id,
 					name: r.name as string | null,

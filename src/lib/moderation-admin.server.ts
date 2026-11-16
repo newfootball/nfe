@@ -11,6 +11,7 @@ import type {
 import { admin, connection, get } from "./moderation-db.server";
 import type { AdminPageInput } from "./moderation-input";
 import type { Validated } from "./profile-input";
+import type { ContentReportDTO } from "./safety-contract";
 
 export function dashboard() {
 	return boundary(async (): Promise<AdminDashboard> => {
@@ -25,7 +26,7 @@ export function dashboard() {
 					total: true,
 				})
 			).total;
-		const [users, onboarded, posts, published, rejected, pending] =
+		const [users, onboarded, posts, published, rejected, signals, content] =
 			await Promise.all([
 				count("profiles"),
 				count("profiles", [Query.equal("isOnboarded", true)]),
@@ -33,7 +34,15 @@ export function dashboard() {
 				count("posts", [Query.equal("status", "PUBLISHED")]),
 				count("posts", [Query.equal("status", "REJECTED")]),
 				count("signals", [Query.equal("status", "PENDING")]),
+				// content_reports exists once safety-v1 is applied.
+				count("content_reports", [Query.equal("status", "PENDING")]).catch(
+					(e) => {
+						if (isAppwrite(e, 404)) return 0;
+						throw e;
+					},
+				),
 			]);
+		const pending = signals + content;
 		return {
 			viewerId: viewer.id,
 			users,
@@ -52,7 +61,13 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 		const { kind, q, status, cursor } = input.data,
 			c = connection(),
 			tableId =
-				kind === "users" ? "profiles" : kind === "posts" ? "posts" : "signals";
+				kind === "users"
+					? "profiles"
+					: kind === "posts"
+						? "posts"
+						: kind === "content"
+							? "content_reports"
+							: "signals";
 		const queries = [
 			Query.orderDesc("createdAt"),
 			Query.orderDesc("$id"),
@@ -71,6 +86,25 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 					"userId",
 					"reason",
 					"details",
+					"status",
+					"createdAt",
+				]),
+			);
+		} else if (kind === "content") {
+			queries.push(Query.equal("status", status));
+			// Exact reported-account search uses the target_user index.
+			if (q) queries.push(Query.equal("targetUserId", q));
+			queries.push(
+				Query.select([
+					"$id",
+					"$updatedAt",
+					"targetType",
+					"targetId",
+					"targetUserId",
+					"userId",
+					"reason",
+					"details",
+					"excerpt",
 					"status",
 					"createdAt",
 				]),
@@ -101,13 +135,36 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 				Query.select(["$id", "name", "userType", "isOnboarded", "createdAt"]),
 			);
 		}
-		const r = await c.db.listRows({
+		let r: Models.RowList<Models.DefaultRow>;
+		try {
+			r = await c.db.listRows({
 				databaseId: c.databaseId,
 				tableId,
 				queries,
 				total: false,
-			}),
-			rows = r.rows.slice(0, 20);
+			});
+		} catch (e) {
+			// Before safety-v1 is applied the content queue is empty.
+			if (kind !== "content" || !isAppwrite(e, 404)) throw e;
+			r = { total: 0, rows: [] };
+		}
+		const rows = r.rows.slice(0, 20);
+		const contentReports: ContentReportDTO[] =
+			kind === "content"
+				? rows.map((s) => ({
+						id: s.$id,
+						targetType: s.targetType,
+						targetId: String(s.targetId),
+						targetUserId: String(s.targetUserId),
+						userId: String(s.userId),
+						reason: s.reason,
+						details: typeof s.details === "string" ? s.details : null,
+						excerpt: typeof s.excerpt === "string" ? s.excerpt : null,
+						status: s.status,
+						createdAt: String(s.createdAt),
+						version: s.$updatedAt,
+					}))
+				: [];
 		const reports: ReportDTO[] =
 			kind === "reports"
 				? await Promise.all(
@@ -177,6 +234,7 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 			viewerId: viewer.id,
 			reports,
 			posts,
+			contentReports,
 			users:
 				kind === "users"
 					? rows.map((p) => ({

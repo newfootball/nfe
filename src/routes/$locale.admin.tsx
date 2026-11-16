@@ -10,6 +10,7 @@ import { AccountDeletionRecovery } from "../components/account-deletion-form";
 import {
 	AdminStats,
 	AdminTabs,
+	ContentReportRow,
 	PostRow,
 	ReportRow,
 	StatusFilter,
@@ -50,6 +51,9 @@ import type {
 	UserTypeChange,
 	VerificationDecision,
 } from "../lib/profile-input";
+import { moderateContentReport } from "../lib/safety";
+import type { ContentDecisionInput } from "../lib/safety-input";
+import { safetyMessages } from "../lib/safety-messages";
 
 export const Route = createFileRoute("/$locale/admin")({
 	validateSearch: (v: Record<string, unknown>): AdminViewInput =>
@@ -150,6 +154,9 @@ function Page() {
 	const reinstate = useAdminMutation((data: ReinstateInput) =>
 		reinstateUser({ data }),
 	);
+	const contentDecision = useAdminMutation((data: ContentDecisionInput) =>
+		moderateContentReport({ data }),
+	);
 	if (!result.ok)
 		return (
 			<section className="space-y-6">
@@ -171,16 +178,22 @@ function Page() {
 		retype.isError ||
 		verify.isError ||
 		suspend.isError ||
-		reinstate.isError;
+		reinstate.isError ||
+		contentDecision.isError;
 	const busy =
 		decision.isPending ||
 		postDecision.isPending ||
 		retype.isPending ||
 		verify.isPending ||
 		suspend.isPending ||
-		reinstate.isPending;
+		reinstate.isPending ||
+		contentDecision.isPending;
 	const empty =
-		page && !page.users.length && !page.reports.length && !page.posts.length;
+		page &&
+		!page.users.length &&
+		!page.reports.length &&
+		!page.posts.length &&
+		!page.contentReports.length;
 	return (
 		<section className="space-y-6">
 			<SettingsHeader eyebrow={t.eyebrow} title={t.admin}>
@@ -240,7 +253,7 @@ function Page() {
 			) : (
 				<>
 					<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-						{search.kind === "reports" && (
+						{(search.kind === "reports" || search.kind === "content") && (
 							<StatusFilter
 								locale={locale}
 								search={search}
@@ -279,7 +292,9 @@ function Page() {
 									? t.userSearch
 									: search.kind === "posts"
 										? t.postSearch
-										: t.reportSearch}
+										: search.kind === "content"
+											? safetyMessages[locale].contentSearch
+											: t.reportSearch}
 								<input
 									className={`${fieldClass} h-9 w-60 mt-1 text-foreground`}
 									value={q}
@@ -322,6 +337,22 @@ function Page() {
 										postId: r.postId,
 										signalVersion: r.version,
 										postVersion: r.post.version,
+										operation,
+									})
+								}
+							/>
+						))}
+						{page?.contentReports.map((r) => (
+							<ContentReportRow
+								key={r.id}
+								r={r}
+								locale={locale}
+								t={t}
+								busy={busy}
+								onDecide={(operation) =>
+									contentDecision.mutate({
+										reportId: r.id,
+										version: r.version,
 										operation,
 									})
 								}

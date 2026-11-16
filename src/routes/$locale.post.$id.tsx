@@ -61,7 +61,7 @@ function Page() {
 	return (
 		<>
 			<PostCard post={data} locale={locale} detail />
-			<ReportForm key={id} postId={id} locale={locale} />
+			<ReportForm key={id} target={{ type: "POST", id }} locale={locale} />
 		</>
 	);
 }

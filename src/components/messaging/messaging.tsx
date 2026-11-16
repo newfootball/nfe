@@ -23,6 +23,7 @@ import { messagingMessages } from "../../lib/messaging-messages";
 import { getPublicProfile } from "../../lib/profile";
 import { Icon } from "../home/icon";
 import { Jersey } from "../home/jersey";
+import { ReportForm } from "../moderation/report-form";
 import { Button } from "../ui/button";
 import { errorText, Failure, field, PageHead, Status } from "./messaging-ui";
 
@@ -77,6 +78,13 @@ function MessageBubble({
 					{state}
 				</span>
 			</span>
+			{!mine && !pending && (
+				<ReportForm
+					target={{ type: "MESSAGE", id: m.id }}
+					locale={locale}
+					compact
+				/>
+			)}
 		</li>
 	);
 }

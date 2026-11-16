@@ -1,0 +1,397 @@
+import { describe, expect, test } from "bun:test";
+import { AppwriteException } from "node-appwrite";
+import { AuthFailure } from "../src/lib/auth-context.server";
+import { REPORT_QUOTA } from "../src/lib/moderation-contract";
+import {
+	type BlockServices,
+	blockedAmongWith,
+	createContentReportWith,
+	decideContentReportWith,
+	listBlocksWith,
+	type ReportServices,
+	setBlockWith,
+} from "../src/lib/safety.server";
+import { BLOCK_LIMIT } from "../src/lib/safety-contract";
+import {
+	validateBlock,
+	validateBlockList,
+	validateContentDecision,
+	validateContentReport,
+} from "../src/lib/safety-input";
+
+const NOW = Date.parse("2026-11-16T12:00:00.000Z");
+type Row = Record<string, unknown> & { $id: string; $updatedAt: string };
+type Q = { method: string; attribute?: string; values?: unknown[] };
+const parse = (q: unknown): Q =>
+	typeof q === "string" ? JSON.parse(q) : (q as Q);
+function matches(row: Row, raw: unknown): boolean {
+	const q = parse(raw);
+	const values = q.values ?? [];
+	switch (q.method) {
+		case "equal":
+			return values.includes(row[q.attribute!]);
+		case "greaterThanEqual":
+			return String(row[q.attribute!]) >= String(values[0]);
+		case "and":
+			return values.every((v) => matches(row, v));
+		case "or":
+			return values.some((v) => matches(row, v));
+		default:
+			return true;
+	}
+}
+
+function fakeDb(seed: Record<string, Record<string, object>> = {}) {
+	const tables = new Map<string, Map<string, Row>>();
+	let clock = 0,
+		missing = new Set<string>();
+	const stamp = () => new Date(NOW + ++clock).toISOString();
+	const table = (name: string) => {
+		if (missing.has(name))
+			throw new AppwriteException("missing", 404, "table_not_found");
+		if (!tables.has(name)) tables.set(name, new Map());
+		return tables.get(name)!;
+	};
+	for (const [name, rows] of Object.entries(seed))
+		for (const [id, data] of Object.entries(rows))
+			table(name).set(id, { ...data, $id: id, $updatedAt: stamp() });
+	const staged = new Map<string, (() => void)[]>();
+	const apply = (tx: string | undefined, write: () => void) =>
+		tx ? staged.get(tx)!.push(write) : write();
+	const db = {
+		getRow: async (a: { tableId: string; rowId: string }) => {
+			const row = table(a.tableId).get(a.rowId);
+			if (!row) throw new AppwriteException("missing", 404, "row_not_found");
+			return { ...row };
+		},
+		listRows: async (a: { tableId: string; queries: string[] }) => {
+			const filters = a.queries
+				.map(parse)
+				.filter((q) =>
+					["equal", "greaterThanEqual", "and", "or"].includes(q.method),
+				);
+			const rows = [...table(a.tableId).values()].filter((r) =>
+				filters.every((f) => matches(r, f)),
+			);
+			const limit = a.queries.map(parse).find((q) => q.method === "limit");
+			return {
+				total: rows.length,
+				rows: rows
+					.slice(0, limit ? Number(limit.values?.[0]) : undefined)
+					.map((r) => ({ ...r })),
+			};
+		},
+		createRow: async (a: {
+			tableId: string;
+			rowId: string;
+			data: object;
+			transactionId?: string;
+		}) =>
+			apply(a.transactionId, () =>
+				table(a.tableId).set(a.rowId, {
+					...a.data,
+					$id: a.rowId,
+					$updatedAt: stamp(),
+				}),
+			),
+		updateRow: async (a: {
+			tableId: string;
+			rowId: string;
+			data: object;
+			transactionId?: string;
+		}) =>
+			apply(a.transactionId, () =>
+				table(a.tableId).set(a.rowId, {
+					...table(a.tableId).get(a.rowId)!,
+					...a.data,
+					$updatedAt: stamp(),
+				}),
+			),
+		deleteRow: async (a: {
+			tableId: string;
+			rowId: string;
+			transactionId?: string;
+		}) => apply(a.transactionId, () => table(a.tableId).delete(a.rowId)),
+		createTransaction: async () => {
+			const id = `tx${staged.size + 1}`;
+			staged.set(id, []);
+			return { $id: id };
+		},
+		updateTransaction: async (a: {
+			transactionId: string;
+			commit?: boolean;
+			rollback?: boolean;
+		}) => {
+			const writes = staged.get(a.transactionId) ?? [];
+			staged.delete(a.transactionId);
+			if (a.commit) for (const w of writes) w();
+		},
+	};
+	return {
+		db: db as unknown as BlockServices["db"],
+		rows: (name: string) => [...table(name).values()],
+		drop: (name: string) => {
+			missing = new Set([...missing, name]);
+		},
+	};
+}
+
+const profiles = {
+	A: { isOnboarded: true },
+	B: { isOnboarded: true },
+};
+function blockHarness(seed: Record<string, Record<string, object>> = {}) {
+	const f = fakeDb(seed);
+	const fenced: string[][] = [];
+	const s: BlockServices = {
+		checkOrigin: () => undefined,
+		viewer: async () => ({ id: "A" }),
+		db: f.db,
+		databaseId: "db",
+		visible: async (id) => id in profiles,
+		profiles: async (ids) =>
+			new Map(ids.map((id) => [id, { name: `name-${id}`, image: null }])),
+		fence: async (_tx, ids) => fenced.push(ids),
+		now: () => NOW,
+	};
+	return { ...f, s, fenced };
+}
+async function reason(run: Promise<unknown>) {
+	try {
+		await run;
+	} catch (e) {
+		if (e instanceof AuthFailure) return e.reason;
+		throw e;
+	}
+	return "resolved";
+}
+
+describe("safety input", () => {
+	test("block and report boundaries reject forged fields", () => {
+		expect(
+			validateBlock({ id: "B", blocked: true, blockerId: "X" }).valid,
+		).toBe(false);
+		expect(validateBlock({ id: "../x", blocked: true }).valid).toBe(false);
+		expect(validateBlockList({})).toEqual({
+			valid: true,
+			data: { cursor: null },
+		});
+		expect(
+			validateContentReport({
+				targetType: "POST",
+				targetId: "B",
+				reason: "SPAM",
+			}).valid,
+		).toBe(false);
+		expect(
+			validateContentReport({
+				targetType: "USER",
+				targetId: "B",
+				reason: "SPAM",
+				details: "x".repeat(2001),
+			}).valid,
+		).toBe(false);
+		expect(
+			validateContentReport({
+				targetType: "MESSAGE",
+				targetId: "m1",
+				reason: "SPAM",
+				userId: "X",
+			}).valid,
+		).toBe(false);
+		expect(
+			validateContentDecision({
+				reportId: "r1",
+				operation: "delete",
+				version: "2026-11-16T12:00:00.000+00:00",
+			}).valid,
+		).toBe(false);
+	});
+});
+
+describe("block relationships", () => {
+	test("blockedAmong sees both directions and tolerates a missing table", async () => {
+		const f = fakeDb({
+			blocks: {
+				b1: { blockerId: "A", blockedId: "B" },
+				b2: { blockerId: "C", blockedId: "A" },
+				b3: { blockerId: "D", blockedId: "E" },
+			},
+		});
+		const hidden = await blockedAmongWith(f.db, "db", "A", [
+			"A",
+			"B",
+			"C",
+			"D",
+			"E",
+		]);
+		expect([...hidden].sort()).toEqual(["B", "C"]);
+		f.drop("blocks");
+		expect((await blockedAmongWith(f.db, "db", "A", ["B"])).size).toBe(0);
+	});
+
+	test("blocking removes follows both ways, is idempotent and reversible", async () => {
+		const h = blockHarness({
+			profiles,
+			follows: {
+				f1: { followerId: "A", followingId: "B" },
+				f2: { followerId: "B", followingId: "A" },
+				f3: { followerId: "A", followingId: "C" },
+			},
+		});
+		const input = validateBlock({ id: "B", blocked: true });
+		expect(await setBlockWith(input, h.s)).toEqual({
+			targetId: "B",
+			blocked: true,
+		});
+		expect(h.rows("blocks")).toHaveLength(1);
+		expect(h.rows("blocks")[0]).toMatchObject({
+			blockerId: "A",
+			blockedId: "B",
+		});
+		expect(h.rows("follows").map((r) => r.$id)).toEqual(["f3"]);
+		expect(h.fenced).toEqual([["A", "B"]]);
+		await setBlockWith(input, h.s);
+		expect(h.rows("blocks")).toHaveLength(1);
+		const page = await listBlocksWith(validateBlockList({}), h.s);
+		expect(page.accounts.map((a) => [a.id, a.name])).toEqual([["B", "name-B"]]);
+		await setBlockWith(validateBlock({ id: "B", blocked: false }), h.s);
+		expect(h.rows("blocks")).toHaveLength(0);
+	});
+
+	test("self, invisible and over-limit blocks are refused", async () => {
+		const h = blockHarness({ profiles });
+		expect(
+			await reason(
+				setBlockWith(validateBlock({ id: "A", blocked: true }), h.s),
+			),
+		).toBe("forbidden");
+		expect(
+			await reason(
+				setBlockWith(validateBlock({ id: "Z", blocked: true }), h.s),
+			),
+		).toBe("forbidden");
+		expect(
+			await reason(setBlockWith(validateBlock({ id: 1, blocked: true }), h.s)),
+		).toBe("invalid");
+		const full = blockHarness({
+			profiles,
+			blocks: Object.fromEntries(
+				Array.from({ length: BLOCK_LIMIT }, (_, i) => [
+					`b${i}`,
+					{ blockerId: "A", blockedId: `x${i}` },
+				]),
+			),
+		});
+		expect(
+			await reason(
+				setBlockWith(validateBlock({ id: "B", blocked: true }), full.s),
+			),
+		).toBe("forbidden");
+	});
+});
+
+function reportHarness(seed: Record<string, Record<string, object>> = {}) {
+	const f = fakeDb(seed);
+	const s: ReportServices = {
+		checkOrigin: () => undefined,
+		viewer: async () => ({ id: "A" }),
+		db: f.db,
+		databaseId: "db",
+		resolve: async (_type, id) => {
+			if (id === "hidden") throw new AuthFailure("forbidden");
+			return { userId: id === "mine" ? "A" : "B", excerpt: "text" };
+		},
+		fence: async () => undefined,
+		now: () => NOW,
+	};
+	return { ...f, s };
+}
+const report = (targetId: string, targetType = "COMMENT") =>
+	validateContentReport({ targetType, targetId, reason: "SPAM" });
+
+describe("content reports", () => {
+	test("a report is stored once, admin-only, and duplicates are replays", async () => {
+		const h = reportHarness();
+		expect(await createContentReportWith(report("c1"), h.s)).toEqual({
+			created: true,
+			limited: false,
+		});
+		expect(h.rows("content_reports")[0]).toMatchObject({
+			targetType: "COMMENT",
+			targetId: "c1",
+			targetUserId: "B",
+			userId: "A",
+			status: "PENDING",
+			excerpt: "text",
+			details: null,
+		});
+		expect(await createContentReportWith(report("c1"), h.s)).toEqual({
+			created: false,
+			limited: false,
+		});
+		expect(h.rows("content_reports")).toHaveLength(1);
+	});
+
+	test("own and invisible targets are refused, the hourly quota applies", async () => {
+		const h = reportHarness();
+		expect(
+			await reason(createContentReportWith(report("mine", "USER"), h.s)),
+		).toBe("forbidden");
+		expect(
+			await reason(createContentReportWith(report("hidden", "MESSAGE"), h.s)),
+		).toBe("forbidden");
+		const recent = new Date(NOW - 60_000).toISOString();
+		const busy = reportHarness({
+			content_reports: Object.fromEntries(
+				Array.from({ length: REPORT_QUOTA.count }, (_, i) => [
+					`r${i}`,
+					{ userId: "A", targetId: `t${i}`, createdAt: recent },
+				]),
+			),
+		});
+		expect(await createContentReportWith(report("c9"), busy.s)).toEqual({
+			created: false,
+			limited: true,
+		});
+	});
+
+	test("decisions require an admin and the current version", async () => {
+		const h = reportHarness({
+			content_reports: { r1: { userId: "B", status: "PENDING" } },
+		});
+		const version = String(h.rows("content_reports")[0]?.$updatedAt);
+		const services = (role: "admin" | "member") => ({
+			checkOrigin: () => undefined,
+			admin: async () => {
+				if (role !== "admin") throw new AuthFailure("forbidden");
+				return { id: "ADM" };
+			},
+			db: h.db,
+			databaseId: "db",
+			fence: async () => undefined,
+		});
+		const decision = (v: string) =>
+			validateContentDecision({
+				reportId: "r1",
+				operation: "dismiss",
+				version: v,
+			});
+		expect(
+			await reason(
+				decideContentReportWith(decision(version), services("member")),
+			),
+		).toBe("forbidden");
+		expect(
+			await reason(
+				decideContentReportWith(
+					decision("2020-01-01T00:00:00.000+00:00"),
+					services("admin"),
+				),
+			),
+		).toBe("forbidden");
+		expect(h.rows("content_reports")[0]?.status).toBe("PENDING");
+		await decideContentReportWith(decision(version), services("admin"));
+		expect(h.rows("content_reports")[0]?.status).toBe("DISMISSED");
+	});
+});

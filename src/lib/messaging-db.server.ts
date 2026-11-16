@@ -14,6 +14,7 @@ import type {
 	MessagingResult,
 } from "./messaging-contract";
 import { type MessagePageInput, parseMessageCursor } from "./messaging-input";
+import { blockedAmong } from "./safety.server";
 
 export const fields = [
 	"$id",
@@ -109,6 +110,9 @@ export async function list(db: TablesDB, tableId: string, queries: string[]) {
 export async function allowed(db: TablesDB, actor: string, target: string) {
 	if (actor === target) throw new Failure("forbidden");
 	await Promise.all([peer(db, actor), peer(db, target)]);
+	// A block in either direction closes the conversation, prior messages included.
+	if ((await blockedAmong(actor, [target])).size)
+		throw new Failure("forbidden");
 	const prior = await list(db, "messages", [
 		pairQueries(actor, target),
 		Query.select(["$id"]),

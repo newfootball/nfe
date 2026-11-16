@@ -33,6 +33,7 @@ import {
 } from "./interactions-input";
 import { stageNotification } from "./notification-staging.server";
 import type { Validated } from "./profile-input";
+import { blockedAmong } from "./safety.server";
 
 export function createComment(input: Validated<CommentInput>) {
 	return retryBoundary(async (): Promise<InteractionChange> => {
@@ -42,6 +43,8 @@ export function createComment(input: Validated<CommentInput>) {
 		const { id, content, requestId } = input.data,
 			post = await visible(id),
 			c = connection();
+		if ((await blockedAmong(viewer.id, [String(post.userId)])).size)
+			throw new AuthFailure("forbidden");
 		// Same logical request is stable across retries; another actor cannot reserve it.
 		const entityId = createHash("sha256")
 			.update(JSON.stringify([viewer.id, id, requestId]))
@@ -227,29 +230,39 @@ export function readComments(input: Validated<PageInput>) {
 			queries,
 			total: false,
 		});
+		const page = r.rows.slice(0, 20),
+			hidden = await blockedAmong(viewer?.id ?? null, [
+				String(before.userId),
+				...page.map((row) => String(row.userId)),
+			]);
+		// The post of an account in a block relationship is not visible at all.
+		if (hidden.has(String(before.userId))) throw new AuthFailure("forbidden");
 		const comments = await Promise.all(
-			r.rows.slice(0, 20).map(async (row) => {
-				let name: string | null = null;
-				try {
-					const p = await c.publicDB.getRow({
-						databaseId: c.databaseId,
-						tableId: "profiles",
-						rowId: String(row.userId),
-						queries: [Query.select(["name", "isOnboarded"])],
-					});
-					if (p.isOnboarded) name = typeof p.name === "string" ? p.name : null;
-				} catch (e) {
-					if (!isAppwrite(e, 401, 403, 404)) throw e;
-				}
-				return {
-					id: row.$id,
-					content: String(row.content),
-					createdAt: new Date(String(row.createdAt)).toISOString(),
-					author: { id: String(row.userId), name },
-					canDelete:
-						!!viewer && (viewer.id === row.userId || viewer.role === "admin"),
-				};
-			}),
+			page
+				.filter((row) => !hidden.has(String(row.userId)))
+				.map(async (row) => {
+					let name: string | null = null;
+					try {
+						const p = await c.publicDB.getRow({
+							databaseId: c.databaseId,
+							tableId: "profiles",
+							rowId: String(row.userId),
+							queries: [Query.select(["name", "isOnboarded"])],
+						});
+						if (p.isOnboarded)
+							name = typeof p.name === "string" ? p.name : null;
+					} catch (e) {
+						if (!isAppwrite(e, 401, 403, 404)) throw e;
+					}
+					return {
+						id: row.$id,
+						content: String(row.content),
+						createdAt: new Date(String(row.createdAt)).toISOString(),
+						author: { id: String(row.userId), name },
+						canDelete:
+							!!viewer && (viewer.id === row.userId || viewer.role === "admin"),
+					};
+				}),
 		);
 		if ((await visible(id)).$updatedAt !== before.$updatedAt)
 			throw new InteractionRevisionConflict();

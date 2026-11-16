@@ -3,6 +3,7 @@ import { AccountDeletionForm } from "../components/account-deletion-form";
 import { AccountExportForm } from "../components/account-export-form";
 import { GoogleLink, type GoogleLinkOutcome } from "../components/google-link";
 import { NotificationPreferencesForm } from "../components/notification-preferences";
+import { BlockedAccounts } from "../components/safety/blocked-accounts";
 import {
 	Chevron,
 	SettingsHeader,
@@ -105,6 +106,7 @@ function Page() {
 					<NotificationPreferencesForm viewerId={viewerId} locale={locale} />
 				</SettingsSection>
 			)}
+			<BlockedAccounts locale={locale} />
 			<AccountExportForm locale={locale} />
 			<AccountDeletionForm locale={locale} hasPassword={hasPassword} />
 		</section>

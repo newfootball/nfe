@@ -5,6 +5,7 @@ import { Client, type Models, Query, TablesDB } from "node-appwrite";
 import { z } from "zod";
 import { roleKey } from "./auth-context.server";
 import { authorDTO, type PublicPost, postDTO } from "./feed-contract";
+import { blockedAmong, optionalViewerId } from "./safety.server";
 
 export function connection() {
 	const endpoint = process.env.START_APPWRITE_ENDPOINT,
@@ -188,6 +189,13 @@ export async function assemble(
 	if (!rows.length) return [];
 	const active = await activeAccounts(rows.map((row) => String(row.userId)));
 	rows = rows.filter((row) => active.has(String(row.userId)));
+	if (!rows.length) return [];
+	// Posts of accounts in a block relationship with the viewer are hidden.
+	const hidden = await blockedAmong(
+		await optionalViewerId(),
+		rows.map((row) => String(row.userId)),
+	);
+	rows = rows.filter((row) => !hidden.has(String(row.userId)));
 	if (!rows.length) return [];
 	if (rows.some((r) => r.status !== "PUBLISHED"))
 		throw new Error("Hidden parent");

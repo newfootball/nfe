@@ -33,6 +33,7 @@
 		"scouting:migrate": "bun scripts/scouting-migration.ts",
 		"export:schema": "bun scripts/account-export-schema.ts",
 		"suspension:schema": "bun scripts/account-suspension-schema.ts",
+		"safety:schema": "bun scripts/safety-schema.ts",
 		"feed:proof": "bun scripts/feed-proof.ts",
 		"media:proof": "bun scripts/media-proof.ts",
 		"media:recover": "bun scripts/media-recover.ts",
