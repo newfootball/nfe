@@ -7,7 +7,7 @@ export const EXPORT_MAX_ATTEMPTS = 3;
 export const EXPORT_LEASE_MS = 5 * 60_000;
 export const EXPORT_ROW_CAP = 10_000;
 const EXPORT_STATES = ["QUEUED", "RUNNING", "READY", "FAILED"] as const;
-export type ExportState = (typeof EXPORT_STATES)[number];
+type ExportState = (typeof EXPORT_STATES)[number];
 export type AccountExportStatus = {
 	state: ExportState | "NONE" | "EXPIRED";
 	id: string | null;

@@ -26,7 +26,7 @@ const errorKey = (error: unknown): ErrorKey => {
 		? reason
 		: "unavailable";
 };
-export function reportSessionOptions() {
+function reportSessionOptions() {
 	return {
 		queryKey: ["report-session"],
 		queryFn: async ({ signal }: { signal: AbortSignal }) => {

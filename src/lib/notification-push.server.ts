@@ -37,13 +37,13 @@ import {
 	vapidConfig,
 } from "./web-push.server";
 
-export const PUSH_PREFERENCES_TABLE = "notification_push_preferences_v1";
-export const PUSH_SUBSCRIPTIONS_TABLE = "push_subscriptions_v1";
+const PUSH_PREFERENCES_TABLE = "notification_push_preferences_v1";
+const PUSH_SUBSCRIPTIONS_TABLE = "push_subscriptions_v1";
 export const PUSH_SUBSCRIPTIONS_PER_ACCOUNT = 10;
 
 let schemaV3 = false;
 // Push tables exist only once notification-v3 is applied; before, push stays off.
-export async function notificationSchemaV3() {
+async function notificationSchemaV3() {
 	if (schemaV3) return true;
 	const c = notificationConnection();
 	try {
@@ -64,7 +64,7 @@ export function pushSubscriptionId(endpoint: string) {
 		.digest("hex")
 		.slice(0, 36);
 }
-export async function pushMutedTypes(userId: string) {
+async function pushMutedTypes(userId: string) {
 	const c = notificationConnection();
 	try {
 		const row = await c.db.getRow({

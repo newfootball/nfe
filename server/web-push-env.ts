@@ -5,7 +5,7 @@ export type VapidConfig = VapidKeys & { subject: string };
 
 const raw = (value: string) => Buffer.from(value, "base64url");
 
-export function vapidKeysValid({ publicKey, privateKey }: VapidKeys) {
+function vapidKeysValid({ publicKey, privateKey }: VapidKeys) {
 	try {
 		const pub = raw(publicKey),
 			priv = raw(privateKey);
@@ -17,7 +17,7 @@ export function vapidKeysValid({ publicKey, privateKey }: VapidKeys) {
 		return false;
 	}
 }
-export const vapidSubjectValid = (subject: string) =>
+const vapidSubjectValid = (subject: string) =>
 	/^mailto:[^\s@]+@[^\s@]+$/.test(subject) ||
 	/^https:\/\/[^\s/]+(\/\S*)?$/.test(subject);
 

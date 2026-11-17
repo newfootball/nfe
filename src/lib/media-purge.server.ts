@@ -18,8 +18,8 @@ import {
 } from "./media-db.server";
 import { objectRef, storage } from "./media-storage.server";
 
-export const discarded = ["CANCELLED", "REJECTED"];
-export async function referenced(db: TablesDB, a: Models.DefaultRow) {
+const discarded = ["CANCELLED", "REJECTED"];
+async function referenced(db: TablesDB, a: Models.DefaultRow) {
 	const media = await db.listRows({
 		databaseId: databaseId(),
 		tableId: "media",
@@ -38,7 +38,7 @@ export async function referenced(db: TablesDB, a: Models.DefaultRow) {
 	});
 	return media.rows.length > 0 || profiles.rows.length > 0;
 }
-export async function purgeKey(ref: { Bucket: string; Key: string }) {
+async function purgeKey(ref: { Bucket: string; Key: string }) {
 	const { s3 } = storage();
 	try {
 		const uploads = await s3.send(
@@ -79,7 +79,7 @@ export async function purgeKey(ref: { Bucket: string; Key: string }) {
 	}
 }
 // Deletes every version, delete marker and pending multipart upload of a discarded asset key.
-export async function purgeDiscarded(id: string) {
+async function purgeDiscarded(id: string) {
 	const db = mediaDB(true),
 		a = await row(db, assetTable, id);
 	if (!discarded.includes(a.state)) throw new AuthFailure("forbidden");

@@ -88,7 +88,7 @@ export function hash(...values: string[]) {
 export function conversationId(a: string, b: string) {
 	return hash("conversation", ...[a, b].sort());
 }
-export async function peer(db: TablesDB, id: string): Promise<MessagePeer> {
+async function peer(db: TablesDB, id: string): Promise<MessagePeer> {
 	const row = await optional(db, "profiles", id);
 	if (!row || !row.isOnboarded) throw new Failure("forbidden");
 	return { id, name: row.name, image: row.image };

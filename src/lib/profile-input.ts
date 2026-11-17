@@ -110,11 +110,11 @@ export const EditProfileSchema = z
 export const ProfileIdSchema = z.strictObject({
 	id: z.string().check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/)),
 });
-export const UserTypeChangeSchema = z.strictObject({
+const UserTypeChangeSchema = z.strictObject({
 	id: ProfileIdSchema.shape.id,
 	userType: z.enum(USER_TYPES),
 });
-export const VerificationDecisionSchema = z.strictObject({
+const VerificationDecisionSchema = z.strictObject({
 	id: ProfileIdSchema.shape.id,
 	decision: z.enum(["APPROVED", "REJECTED"]),
 });

@@ -28,7 +28,7 @@ export type InteractionChange = {
 	state: InteractionState;
 	event: InteractionEvent | null;
 };
-export type PublicComment = {
+type PublicComment = {
 	id: string;
 	content: string;
 	createdAt: string;

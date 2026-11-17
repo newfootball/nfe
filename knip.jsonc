@@ -1,0 +1,18 @@
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"entry": [
+		"src/routes/**/*.{ts,tsx}",
+		"scripts/**/*.{ts,mjs}",
+		"tests/**/*.ts",
+		"tools/**/*.mts",
+		"infra/**/*.mts"
+	],
+	"project": ["src/**/*.{ts,tsx,css}", "server/**/*.ts"],
+	// infra/appwrite and tools/backup-restore are standalone packages with their own
+	// package.json and lockfile; they declare these dependencies themselves.
+	"ignoreDependencies": ["playwright", "bcryptjs"],
+	// tests/notifications.pw.ts spawns `bun scripts/notification-fault-worker.ts`
+	// with the repository root as cwd; knip resolves that argument from tests/.
+	// The worker is already an entry through scripts/**.
+	"ignoreUnresolved": ["scripts/notification-fault-worker.ts"]
+}

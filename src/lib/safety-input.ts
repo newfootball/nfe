@@ -4,18 +4,18 @@ import { ProfileIdSchema, validate } from "./profile-input";
 
 const id = ProfileIdSchema.shape.id;
 // Kept aligned with tools/appwrite-schema/safety-v1-contract.mts.
-export const CONTENT_REPORT_TARGETS = ["USER", "COMMENT", "MESSAGE"] as const;
-export const BlockSchema = z.strictObject({ id, blocked: z.boolean() });
-export const BlockListSchema = z.strictObject({
+const CONTENT_REPORT_TARGETS = ["USER", "COMMENT", "MESSAGE"] as const;
+const BlockSchema = z.strictObject({ id, blocked: z.boolean() });
+const BlockListSchema = z.strictObject({
 	cursor: z._default(z.nullable(id), null),
 });
-export const ContentReportSchema = z.strictObject({
+const ContentReportSchema = z.strictObject({
 	targetType: z.enum(CONTENT_REPORT_TARGETS),
 	targetId: id,
 	reason: z.enum(SIGNAL_REASONS),
 	details: z._default(z.string().check(z.trim(), z.maxLength(2000)), ""),
 });
-export const ContentDecisionSchema = z.strictObject({
+const ContentDecisionSchema = z.strictObject({
 	reportId: id,
 	operation: z.enum(["review", "dismiss"]),
 	version: z.iso.datetime({ precision: 3, offset: true }),

@@ -18,7 +18,7 @@ import {
 	Status,
 } from "./messaging-ui";
 
-export function ConversationRow({
+function ConversationRow({
 	conversation: c,
 	ownerId,
 	locale,

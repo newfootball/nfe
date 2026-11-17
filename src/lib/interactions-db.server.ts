@@ -22,7 +22,7 @@ import type {
 	InteractionState,
 } from "./interactions-contract";
 
-export function retryable(error: unknown) {
+function retryable(error: unknown) {
 	return error instanceof InteractionRevisionConflict || isAppwrite(error, 409);
 }
 export function retryBoundary<T>(run: () => Promise<T>) {
@@ -90,7 +90,7 @@ export async function edge(
 	});
 	return r.rows[0] ?? null;
 }
-export async function snapshotOnce(
+async function snapshotOnce(
 	id: string,
 	viewerId: string | null,
 ): Promise<InteractionState> {

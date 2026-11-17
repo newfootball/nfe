@@ -157,7 +157,7 @@ export function seek(field: string, time: string | null, id: string) {
 		]),
 	]);
 }
-export const countRow = z.object({ count: z.number().int().nonnegative() });
+const countRow = z.object({ count: z.number().int().nonnegative() });
 export async function counts(
 	c: Connection,
 	db: TablesDB,
