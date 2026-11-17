@@ -46,6 +46,7 @@ bun run <stack>:down
 | post-text | post-text | 3577 | `post-text:proof` |
 | notifications | notification | 3588 | `notifications:proof` |
 | messaging | messaging | 3590 | `messaging:proof` |
+| safety | safety | 3592 | `safety:proof` |
 | (HTTP only) | public | 3561 | `public:proof` |
 
 Stacks use distinct loopback ports and subnets, so several can run at once

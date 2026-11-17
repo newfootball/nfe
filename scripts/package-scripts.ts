@@ -16,6 +16,7 @@ const proofs: Record<string, string> = {
 	messaging: "messaging-proof.ts",
 	moderation: "moderation-proof.ts",
 	"account-deletion": "account-deletion-proof.ts",
+	safety: "safety-proof.ts",
 };
 
 const aliases: Record<string, string> = {

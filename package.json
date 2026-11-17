@@ -94,7 +94,11 @@
 		"messaging:down": "bun scripts/local-stack.ts messaging down",
 		"moderation:prepare": "bun scripts/local-stack.ts moderation prepare",
 		"moderation:up": "bun scripts/local-stack.ts moderation up",
-		"moderation:down": "bun scripts/local-stack.ts moderation down"
+		"moderation:down": "bun scripts/local-stack.ts moderation down",
+		"safety:prepare": "bun scripts/local-stack.ts safety prepare",
+		"safety:up": "bun scripts/local-stack.ts safety up",
+		"safety:down": "bun scripts/local-stack.ts safety down",
+		"safety:proof": "bun scripts/safety-proof.ts"
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "3.1169.0",
