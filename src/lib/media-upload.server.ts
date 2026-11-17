@@ -46,6 +46,7 @@ import {
 } from "./media-policy";
 import { purgeQuietly } from "./media-purge.server";
 import {
+	discardSupersededVersions,
 	MediaContentError,
 	objectRef,
 	storage,
@@ -322,7 +323,7 @@ async function finalizeClaimed(asset: Models.DefaultRow, ownerId: string) {
 			head.ContentType !== a.mimetype
 		)
 			throw new AuthFailure("invalid");
-		const metadata = await validateVersion({
+		const validated = await validateVersion({
 			bucket: a.bucket,
 			objectKey: a.objectKey,
 			versionId,
@@ -331,13 +332,19 @@ async function finalizeClaimed(asset: Models.DefaultRow, ownerId: string) {
 			kind: a.kind,
 			mimetype: a.mimetype,
 		});
-		return uploadDTO(
-			await fencedPatch(a.$id, ownerId, "FINALIZING", token, {
-				state: "READY",
-				metadataJson: JSON.stringify(metadata),
-				leaseUntil: null,
-			}),
-		);
+		const ready = await fencedPatch(a.$id, ownerId, "FINALIZING", token, {
+			state: "READY",
+			versionId: validated.versionId,
+			metadataJson: JSON.stringify(validated.metadata),
+			leaseUntil: null,
+		});
+		if (validated.versionId !== versionId)
+			// The unsanitized upload is never signed; dropping it now is best effort.
+			await discardSupersededVersions(
+				objectRef(ready),
+				validated.versionId,
+			).catch(() => {});
+		return uploadDTO(ready);
 	} catch (e) {
 		// A transient failure is replayable; rejected content is purged from storage.
 		const rejected =

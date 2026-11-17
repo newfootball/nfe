@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, open } from "node:fs/promises";
+import { chmod, open, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
 	AppwriteException,
@@ -173,40 +173,120 @@ export async function selectedB2Configuration() {
 	}
 	return config as Record<(typeof allowed)[number], string>;
 }
-export async function generateMediaFixtures() {
-	const path = `${state}/video.mp4`;
-	if (!(await Bun.file(path).exists())) {
+export const FIXTURE_LOCATION = "+48.8566+002.3522+035.000/";
+const fourcc = (b: Uint8Array, at: number) =>
+	String.fromCharCode(...b.subarray(at, at + 4));
+function* children(b: Uint8Array, start: number, end: number) {
+	const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+	for (let at = start; at + 8 <= end; ) {
+		const size = view.getUint32(at);
+		assert(size >= 8 && at + size <= end, "Unsupported fixture box");
+		yield { type: fourcc(b, at + 4), body: at + 8, end: at + size };
+		at += size;
+	}
+}
+const child = (
+	b: Uint8Array,
+	box: { body: number; end: number },
+	type: string,
+) => [...children(b, box.body, box.end)].find((c) => c.type === type);
+// ffmpeg cannot mux `mebx`: the timed text track it writes is retagged as iPhone timed metadata
+// (handler `meta`, sample entry `mebx`); its samples still carry the location string.
+export function retagTimedMetadata(source: Uint8Array) {
+	const b = source.slice();
+	const encode = (at: number, type: string) =>
+		b.set(new TextEncoder().encode(type), at);
+	let retagged = 0;
+	for (const moov of children(b, 0, b.byteLength)) {
+		if (moov.type !== "moov") continue;
+		for (const trak of children(b, moov.body, moov.end)) {
+			const mdia = trak.type === "trak" && child(b, trak, "mdia"),
+				hdlr = mdia && child(b, mdia, "hdlr");
+			if (!mdia || !hdlr || fourcc(b, hdlr.body + 8) !== "sbtl") continue;
+			const minf = child(b, mdia, "minf"),
+				stbl = minf && child(b, minf, "stbl"),
+				stsd = stbl && child(b, stbl, "stsd");
+			assert(stsd && fourcc(b, stsd.body + 12) === "tx3g");
+			encode(hdlr.body + 8, "meta");
+			encode(stsd.body + 12, "mebx");
+			retagged++;
+		}
+	}
+	assert.equal(retagged, 1, "Timed metadata fixture not found");
+	return b;
+}
+// iPhone-like H.264/AAC MP4 with a `mebx` timed-metadata track and container location tags.
+export async function generateTimedMetadataVideo(
+	path: string,
+	options: { size: string; seconds: number; bitrate: string },
+) {
+	const subtitles = `${path}.srt`;
+	await Bun.write(
+		subtitles,
+		`1\n00:00:00,000 --> 00:00:0${Math.min(options.seconds, 9)},000\n${FIXTURE_LOCATION}\n`,
+	);
+	try {
 		const p = Bun.spawn(
 			[
 				"ffmpeg",
+				"-y",
 				"-nostdin",
 				"-v",
 				"error",
 				"-f",
 				"lavfi",
 				"-i",
-				"testsrc2=size=1280x720:rate=24",
+				`testsrc2=size=${options.size}:rate=24`,
 				"-f",
 				"lavfi",
 				"-i",
 				"sine=frequency=440:sample_rate=48000",
+				"-i",
+				subtitles,
+				"-map",
+				"0",
+				"-map",
+				"1",
+				"-map",
+				"2",
 				"-t",
-				"12",
+				String(options.seconds),
 				"-c:v",
 				"libx264",
 				"-b:v",
-				"6M",
+				options.bitrate,
 				"-pix_fmt",
 				"yuv420p",
 				"-c:a",
 				"aac",
+				"-c:s",
+				"mov_text",
+				"-metadata",
+				`location=${FIXTURE_LOCATION}`,
+				"-metadata",
+				"make=Apple",
 				"-movflags",
 				"+faststart",
+				"-f",
+				"mp4",
 				path,
 			],
 			{ stdout: "ignore", stderr: "ignore", timeout: 120000 },
 		);
 		assert.equal(await p.exited, 0, "Fixture generation failed");
+	} finally {
+		await rm(subtitles, { force: true });
+	}
+	await Bun.write(path, retagTimedMetadata(await Bun.file(path).bytes()));
+}
+export async function generateMediaFixtures() {
+	const path = `${state}/video.mp4`;
+	if (!(await Bun.file(path).exists())) {
+		await generateTimedMetadataVideo(path, {
+			size: "1280x720",
+			seconds: 12,
+			bitrate: "6M",
+		});
 		assert(Bun.file(path).size < 20 * 1024 ** 2);
 		await chmod(path, 0o600);
 	}
