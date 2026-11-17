@@ -3,11 +3,14 @@ import "@tanstack/react-start/server-only";
 import {
 	deleteCookie,
 	getCookie,
+	getRequest,
 	setCookie,
 } from "@tanstack/react-start/server";
 import { Account, ID, type Models } from "node-appwrite";
 import {
+	type AuthError,
 	AuthFailure,
+	authReason,
 	boundary,
 	client,
 	identity,
@@ -15,7 +18,8 @@ import {
 	mutation,
 } from "./auth-context.server";
 import type { AuthInput } from "./auth-input";
-import { signInLimit } from "./oauth-state.server";
+import { clientSource } from "./client-source";
+import { SignUpLimited, signInLimit, signUpLimit } from "./oauth-state.server";
 
 export function readSession() {
 	return boundary(async () => {
@@ -28,72 +32,85 @@ export function readSession() {
 		}
 	});
 }
+// The account endpoint keeps Appwrite account policies. The sessions.write key
+// skips Appwrite's per-IP abuse limit, which would see the app server's address
+// for every visitor; signUpLimit caps each client address instead.
+async function createPasswordAccount(
+	config: ReturnType<typeof mutation>,
+	data: { email: string; password: string; name?: string },
+) {
+	await signUpLimit(clientSource(getRequest()));
+	try {
+		await new Account(client(config).setKey(config.key)).create({
+			userId: ID.unique(),
+			email: data.email,
+			password: data.password,
+			name: data.name,
+		});
+	} catch (error) {
+		if (isAppwrite(error, 429)) throw new SignUpLimited();
+		throw new AuthFailure("credentials");
+	}
+}
+const signUpReason = (error: unknown) =>
+	error instanceof SignUpLimited ? ("limited" as const) : authReason(error);
 export function authenticate(
 	input: AuthInput<{ email: string; password: string; name?: string }>,
 	signup: boolean,
 ) {
-	return boundary(async () => {
-		const config = mutation();
-		if (!input.valid) throw new AuthFailure("credentials");
-		const data = input.data;
-		await signInLimit(data.email);
-		// Public signup respects Appwrite account policies. Key scope is sessions.write only.
-		if (signup) {
+	return boundary<{ authenticated: true }, AuthError | "limited">(
+		async () => {
+			const config = mutation();
+			if (!input.valid) throw new AuthFailure("credentials");
+			const data = input.data;
+			await signInLimit(data.email);
+			if (signup) await createPasswordAccount(config, data);
+			let session: Models.Session;
 			try {
-				await new Account(client(config)).create({
-					userId: ID.unique(),
+				session = await new Account(
+					client(config).setKey(config.key),
+				).createEmailPasswordSession({
 					email: data.email,
 					password: data.password,
-					name: data.name,
 				});
 			} catch {
 				throw new AuthFailure("credentials");
 			}
-		}
-		let session: Models.Session;
-		try {
-			session = await new Account(
-				client(config).setKey(config.key),
-			).createEmailPasswordSession({
-				email: data.email,
-				password: data.password,
-			});
-		} catch {
-			throw new AuthFailure("credentials");
-		}
-		if (!session.secret || Date.parse(session.expire) <= Date.now())
-			throw new AuthFailure("unavailable");
-		const issuedAccount = new Account(
-			client(config).setSession(session.secret),
-		);
-		try {
-			await requireActiveAccount((await issuedAccount.get()).$id);
-		} catch (error) {
-			await issuedAccount.deleteSession({ sessionId: "current" });
-			throw error;
-		}
-		// Revoke the previous browser session when switching identity.
-		const previous = getCookie(config.cookie.name);
-		if (previous) {
+			if (!session.secret || Date.parse(session.expire) <= Date.now())
+				throw new AuthFailure("unavailable");
+			const issuedAccount = new Account(
+				client(config).setSession(session.secret),
+			);
 			try {
-				await new Account(client(config).setSession(previous)).deleteSession({
-					sessionId: "current",
-				});
+				await requireActiveAccount((await issuedAccount.get()).$id);
 			} catch (error) {
-				if (!isAppwrite(error, 401, 403, 404)) {
-					await new Account(
-						client(config).setSession(session.secret),
-					).deleteSession({ sessionId: "current" });
-					throw new AuthFailure("unavailable");
+				await issuedAccount.deleteSession({ sessionId: "current" });
+				throw error;
+			}
+			// Revoke the previous browser session when switching identity.
+			const previous = getCookie(config.cookie.name);
+			if (previous) {
+				try {
+					await new Account(client(config).setSession(previous)).deleteSession({
+						sessionId: "current",
+					});
+				} catch (error) {
+					if (!isAppwrite(error, 401, 403, 404)) {
+						await new Account(
+							client(config).setSession(session.secret),
+						).deleteSession({ sessionId: "current" });
+						throw new AuthFailure("unavailable");
+					}
 				}
 			}
-		}
-		setCookie(config.cookie.name, session.secret, {
-			...config.cookie.options,
-			expires: new Date(session.expire),
-		});
-		return { authenticated: true as const };
-	});
+			setCookie(config.cookie.name, session.secret, {
+				...config.cookie.options,
+				expires: new Date(session.expire),
+			});
+			return { authenticated: true as const };
+		},
+		{ mapError: signUpReason },
+	);
 }
 export function endSession() {
 	return boundary(async () => {

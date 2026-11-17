@@ -82,7 +82,7 @@ Example values are placeholders.
 | `B2_REGION` | server | yes | `eu-central-003` | `media-storage.server.ts` |
 | `B2_ENDPOINT` | server | yes | `https://s3.eu-central-003.backblazeb2.com` | `media-storage.server.ts`; must match `B2_REGION` |
 | `START_MEDIA_PREFIX` | server | yes | `media/` | `media-storage.server.ts` (object key prefix, must end with `/`) |
-| `START_OAUTH_REDIS_URL` | server | yes | `rediss://redis:6379` | `oauth-state.server.ts` (shared rate limits for password sign-in, sign-up, recovery and Google; `rediss:` only, sign-in fails closed without it) |
+| `START_OAUTH_REDIS_URL` | server | yes | `rediss://redis:6379` | `oauth-state.server.ts` (shared rate limits for password sign-in, sign-up per client IP, recovery and Google; `rediss:` only, sign-in and sign-up fail closed without it) |
 | `START_GOOGLE_ENABLED` | server | no (`false`) | `true` | `oauth.server.ts` |
 | `START_GOOGLE_CLIENT_ID` | server | if Google enabled | `<client id>.apps.googleusercontent.com` | `oauth.server.ts` |
 | `START_GOOGLE_CLIENT_SECRET` | server | if Google enabled | `<client secret>` | `oauth.server.ts` |
@@ -115,6 +115,37 @@ from every `START_APPWRITE_*_KEY`; boot fails otherwise and Google stays unavail
 `START_OAUTH_REGISTRY_PATH` is no longer read: remove it once the import below is done.
 Start does not read Resend/SMTP variables. In-app notifications are delivered by the consumer
 running inside the same process; no extra container or variable is needed.
+
+## Sign-up rate limits
+
+Appwrite caps account creation at 10 per hour per IP (abuse limit). Requests made from the
+app server all carry the server's address, so a sign-up sent without an API key would share
+one budget between every visitor: after 10 accounts in an hour, sign-up fails for everyone.
+
+| Path | Appwrite call | IP Appwrite sees | Appwrite abuse limit |
+| --- | --- | --- | --- |
+| Password sign-up | `account.create` with `START_APPWRITE_SESSION_KEY` | app server | skipped (API key) |
+| Password sign-in | `account.createEmailPasswordSession` with the same key | app server | skipped (API key) |
+| Google sign-up | `users.create` with `START_OAUTH_PROVISIONER_KEY` | app server | skipped (API key) |
+
+Chosen approach: the app creates accounts through the account endpoint with the
+`sessions.write` key (Appwrite account policies still apply: password length, dictionary,
+personal data, user limit) and applies its own limits in Redis (`START_OAUTH_REDIS_URL`):
+
+- 30 password sign-ups per hour per client IP (`signup-source`). The client IP is the last
+  `X-Forwarded-For` value, the one Traefik appends; earlier values are client-supplied and
+  ignored. With `START_TRUST_PROXY=false` every request counts as one source (`direct`).
+- The password sign-in ceilings also apply to the sign-up request (100 per minute site-wide,
+  5 per 15 minutes per email).
+- Google sign-up is bounded by the Google start ceiling (40 per minute site-wide).
+- When the per-IP window is full, the form shows "Trop d'inscriptions depuis ce réseau.
+  Réessayez dans une heure." / "Too many sign-ups from this network. Try again in an hour."
+  A missing or unreachable Redis refuses sign-up ("Service indisponible").
+
+A club or school registering more than 30 players in an hour from one network waits for the
+next window. Check after deploy: create more than 10 accounts within an hour (for example
+test accounts, deleted afterwards); none fails, and Appwrite console → Auth → a new user's
+session shows the IP Appwrite recorded (the app server's).
 
 ## Error tracking and alerts (GlitchTip)
 
