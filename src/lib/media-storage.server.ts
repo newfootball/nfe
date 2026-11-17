@@ -1,8 +1,15 @@
 import "@tanstack/react-start/server-only";
+import { createReadStream } from "node:fs";
 import { chmod, mkdtemp, open, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+	DeleteObjectCommand,
+	GetObjectCommand,
+	ListObjectVersionsCommand,
+	PutObjectCommand,
+	S3Client,
+} from "@aws-sdk/client-s3";
 import type { Models } from "node-appwrite";
 import { z } from "zod";
 import { AuthFailure } from "./auth-context.server";
@@ -117,6 +124,7 @@ type StoredAsset = {
 	mimetype: string;
 };
 export class MediaContentError extends Error {}
+const FREE = new TextEncoder().encode("free");
 async function run(args: string[], timeout: number) {
 	const p = Bun.spawn(args, {
 		stdout: "pipe",
@@ -129,20 +137,23 @@ async function run(args: string[], timeout: number) {
 		throw new MediaContentError("Content processing failed");
 	return output;
 }
-async function assertNoMetadata(path: string, asset: StoredAsset) {
+const handleReader =
+	(handle: Awaited<ReturnType<typeof open>>) =>
+	async (offset: number, length: number) => {
+		const buffer = new Uint8Array(length);
+		const { bytesRead } = await handle.read(buffer, 0, length, offset);
+		return buffer.subarray(0, bytesRead);
+	};
+async function assertNoMetadata(path: string, kind: string, size: number) {
 	try {
-		if (asset.kind !== "video") {
+		if (kind !== "video") {
 			if (webpMetadataChunks(await Bun.file(path).bytes()).length)
 				throw new MediaContentError("Metadata present");
 			return;
 		}
 		const handle = await open(path, "r");
 		try {
-			const boxes = await mp4MetadataBoxes(async (offset, length) => {
-				const buffer = new Uint8Array(length);
-				const { bytesRead } = await handle.read(buffer, 0, length, offset);
-				return buffer.subarray(0, bytesRead);
-			}, asset.byteSize);
+			const boxes = await mp4MetadataBoxes(handleReader(handle), size);
 			if (boxes.length) throw new MediaContentError("Metadata present");
 		} finally {
 			await handle.close();
@@ -153,8 +164,141 @@ async function assertNoMetadata(path: string, asset: StoredAsset) {
 		throw e;
 	}
 }
+const ffmpegInput = (kind: string, path: string) => [
+	"-max_alloc",
+	"67108864",
+	"-nostdin",
+	"-v",
+	"error",
+	"-xerror",
+	"-threads",
+	"1",
+	"-protocol_whitelist",
+	"file",
+	"-f",
+	kind === "video" ? "mov" : "webp_pipe",
+	"-i",
+	path,
+];
+// Stream copy of the first video and first audio track only: data, subtitle and timed-metadata
+// (`mebx`) tracks, chapters, and container/stream tags never reach storage. No re-encoding.
+export function videoRemuxArgs(input: string, output: string) {
+	return [
+		"ffmpeg",
+		...ffmpegInput("video", input),
+		"-map",
+		"0:v:0",
+		"-map",
+		"0:a:0?",
+		"-c",
+		"copy",
+		"-map_metadata",
+		"-1",
+		"-map_metadata:s",
+		"-1",
+		"-map_chapters",
+		"-1",
+		"-bitexact",
+		"-fflags",
+		"+bitexact",
+		"-movflags",
+		"+faststart",
+		"-f",
+		"mp4",
+		output,
+	];
+}
+// Remuxes `input` to `output`, then turns the muxer's `udta`/`meta` stubs into zero-filled
+// `free` boxes in place, so offsets and samples stay untouched.
+export async function sanitizeVideo(
+	input: string,
+	output: string,
+	timeout: number,
+) {
+	try {
+		await run(videoRemuxArgs(input, output), timeout);
+		const size = Bun.file(output).size,
+			handle = await open(output, "r+");
+		try {
+			const boxes = await mp4MetadataBoxes(handleReader(handle), size);
+			for (const box of boxes) {
+				await handle.write(FREE, 0, 4, box.offset + 4);
+				const zeros = new Uint8Array(Math.min(box.size - box.header, 65536));
+				for (let at = box.header; at < box.size; at += zeros.byteLength)
+					await handle.write(
+						zeros,
+						0,
+						Math.min(zeros.byteLength, box.size - at),
+						box.offset + at,
+					);
+			}
+		} finally {
+			await handle.close();
+		}
+		return size;
+	} catch (e) {
+		await rm(output, { force: true });
+		if (e instanceof MediaMetadataError)
+			throw new MediaContentError("Unsupported content");
+		throw e;
+	}
+}
+async function inspect(path: string, kind: string, timeout: number) {
+	const config = storageConfig();
+	const probe = await run(
+		[
+			"ffprobe",
+			"-max_alloc",
+			"67108864",
+			"-f",
+			kind === "video" ? "mov" : "webp_pipe",
+			"-v",
+			"error",
+			"-protocol_whitelist",
+			"file",
+			"-show_entries",
+			"stream=codec_type,codec_name,pix_fmt,width,height:format=format_name,duration",
+			"-of",
+			"json",
+			path,
+		],
+		timeout,
+	);
+	let metadata: ReturnType<typeof inspectContent>;
+	try {
+		metadata = inspectContent(
+			kind,
+			JSON.parse(probe),
+			config.START_MEDIA_MAX_DURATION,
+		);
+	} catch {
+		throw new MediaContentError("Unsupported content");
+	}
+	// Decode all bounded input; probe metadata alone does not establish valid content.
+	await run(
+		[
+			"ffmpeg",
+			...ffmpegInput(kind, path),
+			"-map",
+			"0:v:0",
+			"-map",
+			"0:a?",
+			"-f",
+			"null",
+			"-",
+		],
+		timeout,
+	);
+	return metadata;
+}
+export async function sha256File(path: string) {
+	const hash = new Bun.CryptoHasher("sha256");
+	for await (const chunk of Bun.file(path).stream()) hash.update(chunk);
+	return hash.digest("hex");
+}
 export async function validateVersion(asset: StoredAsset) {
 	const { s3, config } = storage();
+	const timeout = config.START_MEDIA_PROCESS_TIMEOUT_MS;
 	let dir: string | undefined;
 	try {
 		if (
@@ -176,11 +320,7 @@ export async function validateVersion(asset: StoredAsset) {
 					Key: asset.objectKey,
 					VersionId: asset.versionId,
 				}),
-				{
-					abortSignal: AbortSignal.timeout(
-						config.START_MEDIA_PROCESS_TIMEOUT_MS,
-					),
-				},
+				{ abortSignal: AbortSignal.timeout(timeout) },
 			);
 			if (
 				object.ContentLength !== asset.byteSize ||
@@ -205,67 +345,66 @@ export async function validateVersion(asset: StoredAsset) {
 		if (size !== asset.byteSize || hash.digest("hex") !== asset.sha256)
 			throw new MediaContentError("Object hash mismatch");
 		// Location/EXIF data is never published: clients strip it, the server refuses it.
-		await assertNoMetadata(path, asset);
-		const probe = await run(
-			[
-				"ffprobe",
-				"-max_alloc",
-				"67108864",
-				"-f",
-				asset.kind === "video" ? "mov" : "webp_pipe",
-				"-v",
-				"error",
-				"-protocol_whitelist",
-				"file",
-				"-show_entries",
-				"stream=codec_type,codec_name,pix_fmt,width,height:format=format_name,duration",
-				"-of",
-				"json",
-				path,
-			],
-			config.START_MEDIA_PROCESS_TIMEOUT_MS,
-		);
-		let metadata: ReturnType<typeof inspectContent>;
-		try {
-			metadata = inspectContent(
-				asset.kind,
-				JSON.parse(probe),
-				config.START_MEDIA_MAX_DURATION,
-			);
-		} catch {
+		await assertNoMetadata(path, asset.kind, asset.byteSize);
+		if (asset.kind !== "video")
+			return {
+				metadata: await inspect(path, asset.kind, timeout),
+				versionId: asset.versionId,
+				byteSize: asset.byteSize,
+				sha256: asset.sha256,
+			};
+		// Videos are served from a sanitized remux, validated in full before it is stored.
+		const output = join(dir, "output"),
+			outputSize = await sanitizeVideo(path, output, timeout);
+		if (outputSize < 1 || outputSize > config.START_MEDIA_MAX_VIDEO_BYTES)
 			throw new MediaContentError("Unsupported content");
-		}
-		// Decode all bounded input; probe metadata alone does not establish valid content.
-		await run(
-			[
-				"ffmpeg",
-				"-max_alloc",
-				"67108864",
-				"-nostdin",
-				"-v",
-				"error",
-				"-xerror",
-				"-threads",
-				"1",
-				"-protocol_whitelist",
-				"file",
-				"-f",
-				asset.kind === "video" ? "mov" : "webp_pipe",
-				"-i",
-				path,
-				"-map",
-				"0:v:0",
-				"-map",
-				"0:a?",
-				"-f",
-				"null",
-				"-",
-			],
-			config.START_MEDIA_PROCESS_TIMEOUT_MS,
+		await assertNoMetadata(output, asset.kind, outputSize);
+		const metadata = await inspect(output, asset.kind, timeout);
+		const sha256 = await sha256File(output);
+		const stored = await s3.send(
+			new PutObjectCommand({
+				Bucket: asset.bucket,
+				Key: asset.objectKey,
+				Body: createReadStream(output),
+				ContentLength: outputSize,
+				ContentType: asset.mimetype,
+				CacheControl: "private, no-store",
+			}),
+			{ abortSignal: AbortSignal.timeout(timeout) },
 		);
-		return metadata;
+		if (!stored.VersionId) throw new Error("Unversioned media object");
+		return {
+			metadata,
+			versionId: stored.VersionId,
+			byteSize: outputSize,
+			sha256,
+		};
 	} finally {
 		if (dir) await rm(dir, { recursive: true, force: true });
+		s3.destroy();
+	}
+}
+// Removes every other version of a finalized key (the unsanitized upload, abandoned remuxes).
+export async function discardSupersededVersions(
+	ref: { Bucket: string; Key: string },
+	keep: string,
+) {
+	const { s3 } = storage();
+	try {
+		const versions = await s3.send(
+			new ListObjectVersionsCommand({
+				Bucket: ref.Bucket,
+				Prefix: ref.Key,
+				MaxKeys: 100,
+			}),
+		);
+		if (versions.IsTruncated) return;
+		for (const v of versions.Versions ?? [])
+			if (v.Key === ref.Key && v.VersionId && v.VersionId !== keep)
+				await s3.send(
+					new DeleteObjectCommand({ ...ref, VersionId: v.VersionId }),
+				);
+	} finally {
 		s3.destroy();
 	}
 }
