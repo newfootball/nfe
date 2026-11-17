@@ -41,6 +41,8 @@ import {
 	expectedPartBytes,
 	inspectParts,
 	MediaRetryError,
+	readyPatch,
+	uploadIdentity,
 	ValidationSlots,
 	withinDailyQuota,
 } from "./media-policy";
@@ -202,9 +204,10 @@ export async function allocate(input: AllocateAsset) {
 	}
 	if (!a) throw new AuthFailure("unavailable");
 	assertOwner(a, ownerId);
+	const upload = uploadIdentity(a);
 	if (
-		a.sha256 !== v.sha256 ||
-		a.byteSize !== v.byteSize ||
+		upload.sha256 !== v.sha256 ||
+		upload.byteSize !== v.byteSize ||
 		a.kind !== v.kind ||
 		a.mimetype !== v.mimetype
 	)
@@ -332,12 +335,13 @@ async function finalizeClaimed(asset: Models.DefaultRow, ownerId: string) {
 			kind: a.kind,
 			mimetype: a.mimetype,
 		});
-		const ready = await fencedPatch(a.$id, ownerId, "FINALIZING", token, {
-			state: "READY",
-			versionId: validated.versionId,
-			metadataJson: JSON.stringify(validated.metadata),
-			leaseUntil: null,
-		});
+		const ready = await fencedPatch(
+			a.$id,
+			ownerId,
+			"FINALIZING",
+			token,
+			readyPatch({ byteSize: a.byteSize, sha256: a.sha256 }, validated),
+		);
 		if (validated.versionId !== versionId)
 			// The unsanitized upload is never signed; dropping it now is best effort.
 			await discardSupersededVersions(

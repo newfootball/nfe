@@ -291,6 +291,11 @@ async function inspect(path: string, kind: string, timeout: number) {
 	);
 	return metadata;
 }
+export async function sha256File(path: string) {
+	const hash = new Bun.CryptoHasher("sha256");
+	for await (const chunk of Bun.file(path).stream()) hash.update(chunk);
+	return hash.digest("hex");
+}
 export async function validateVersion(asset: StoredAsset) {
 	const { s3, config } = storage();
 	const timeout = config.START_MEDIA_PROCESS_TIMEOUT_MS;
@@ -345,6 +350,8 @@ export async function validateVersion(asset: StoredAsset) {
 			return {
 				metadata: await inspect(path, asset.kind, timeout),
 				versionId: asset.versionId,
+				byteSize: asset.byteSize,
+				sha256: asset.sha256,
 			};
 		// Videos are served from a sanitized remux, validated in full before it is stored.
 		const output = join(dir, "output"),
@@ -353,6 +360,7 @@ export async function validateVersion(asset: StoredAsset) {
 			throw new MediaContentError("Unsupported content");
 		await assertNoMetadata(output, asset.kind, outputSize);
 		const metadata = await inspect(output, asset.kind, timeout);
+		const sha256 = await sha256File(output);
 		const stored = await s3.send(
 			new PutObjectCommand({
 				Bucket: asset.bucket,
@@ -365,7 +373,12 @@ export async function validateVersion(asset: StoredAsset) {
 			{ abortSignal: AbortSignal.timeout(timeout) },
 		);
 		if (!stored.VersionId) throw new Error("Unversioned media object");
-		return { metadata, versionId: stored.VersionId };
+		return {
+			metadata,
+			versionId: stored.VersionId,
+			byteSize: outputSize,
+			sha256,
+		};
 	} finally {
 		if (dir) await rm(dir, { recursive: true, force: true });
 		s3.destroy();
