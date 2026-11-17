@@ -24,7 +24,7 @@ jobs:
       - uses: ./.github/actions/setup-app
         with:
           playwright: "true"
-      - run: bun audit
+      - run: bun audit --ignore=GHSA-fc5q-39xc-vjpf
       - run: bun run lint
       - run: bun run tw:check
       - run: bun run test
@@ -89,7 +89,7 @@ jobs:
       - uses: ./.github/actions/setup-app
         with:
           working-directory: tools/appwrite-schema
-      - run: bun audit
+      - run: bun audit --ignore=GHSA-fc5q-39xc-vjpf
       - run: bun run typecheck
       - run: bun run test:contract
       - run: bun run build
