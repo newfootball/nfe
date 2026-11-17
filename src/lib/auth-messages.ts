@@ -22,6 +22,8 @@ export const authMessages = {
 			unavailable: "Service indisponible. Réessayez plus tard.",
 			origin: "Requête refusée. Rechargez la page.",
 			invalid: "Informations invalides.",
+			limited:
+				"Trop d’inscriptions depuis ce réseau. Réessayez dans une heure.",
 		},
 	},
 	en: {
@@ -47,6 +49,7 @@ export const authMessages = {
 			unavailable: "Service unavailable. Try again later.",
 			origin: "Request rejected. Reload the page.",
 			invalid: "Invalid details.",
+			limited: "Too many sign-ups from this network. Try again in an hour.",
 		},
 	},
 };

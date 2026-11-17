@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import nodemailer from "nodemailer";
 import { isTrustedMutation } from "./auth-policy";
+import { clientSource } from "./client-source";
 import {
 	type ContactInput,
 	type ContactResult,
@@ -111,15 +112,6 @@ export function createWindowLimit(
 
 const perSource = createWindowLimit(3, 10 * 60_000);
 const sitewide = createWindowLimit(30, 60 * 60_000);
-
-// Traefik appends the peer address last; earlier values are client-supplied.
-function clientSource(request: Request) {
-	if (process.env.START_TRUST_PROXY === "false") return "direct";
-	return (
-		request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
-		"unknown"
-	);
-}
 
 export async function sendContactMessage(
 	input: { valid: true; data: ContactInput } | { valid: false },

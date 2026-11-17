@@ -12,13 +12,21 @@ import {
 	safeReturnPath,
 	sessionCookiePolicy,
 } from "../src/lib/auth-policy";
-import { RateLimited, signInLimit } from "../src/lib/oauth-state.server";
+import { clientSource } from "../src/lib/client-source";
+import {
+	RateLimited,
+	SIGNUP_PER_SOURCE,
+	SignUpLimited,
+	signInLimit,
+	signUpLimit,
+} from "../src/lib/oauth-state.server";
 
 const refusal = async (run: () => Promise<unknown>) => {
 	try {
 		await run();
 	} catch (error) {
 		if (error instanceof AuthFailure) return error.reason;
+		if (error instanceof SignUpLimited) return "limited";
 		return "error";
 	}
 	return "accepted";
@@ -222,6 +230,85 @@ describe("password sign-in rate limit", () => {
 			);
 		} finally {
 			if (saved !== undefined) process.env.START_OAUTH_REDIS_URL = saved;
+		}
+	});
+});
+
+describe("password sign-up rate limit", () => {
+	const request = (forwarded?: string) =>
+		new Request("https://nfe.test/_serverFn", {
+			headers: forwarded ? { "x-forwarded-for": forwarded } : {},
+		});
+	// Same fixed-window semantics as the Redis script, in memory.
+	const windowed = () => {
+		const counts = new Map<string, number>();
+		return async (action: string, target: string, cap = 5) => {
+			const key = `${action}|${target}`;
+			const n = (counts.get(key) ?? 0) + 1;
+			counts.set(key, n);
+			if (n > cap) throw new RateLimited();
+		};
+	};
+	test("is keyed by the proxy-appended client address, never a global key", async () => {
+		const seen: unknown[] = [];
+		await signUpLimit(
+			clientSource(request("6.6.6.6, 203.0.113.7")),
+			async (...call) => {
+				seen.push(call);
+			},
+		);
+		expect(seen).toEqual([
+			[
+				"signup-source",
+				"203.0.113.7",
+				SIGNUP_PER_SOURCE.cap,
+				SIGNUP_PER_SOURCE.seconds,
+			],
+		]);
+		expect(SIGNUP_PER_SOURCE.cap).toBeGreaterThan(10);
+	});
+	test("one address reaching its cap leaves other addresses open", async () => {
+		const check = windowed();
+		for (let i = 0; i < SIGNUP_PER_SOURCE.cap; i++)
+			await signUpLimit("198.51.100.1", check);
+		expect(await refusal(() => signUpLimit("198.51.100.1", check))).toBe(
+			"limited",
+		);
+		expect(await refusal(() => signUpLimit("198.51.100.2", check))).toBe(
+			"accepted",
+		);
+	});
+	test("an unreachable or missing Redis fails closed", async () => {
+		expect(
+			await refusal(() =>
+				signUpLimit("198.51.100.1", async () => {
+					throw new Error("Shared authentication state unavailable");
+				}),
+			),
+		).toBe("unavailable");
+		const saved = process.env.START_OAUTH_REDIS_URL;
+		delete process.env.START_OAUTH_REDIS_URL;
+		try {
+			expect(await refusal(() => signUpLimit("198.51.100.1"))).toBe(
+				"unavailable",
+			);
+		} finally {
+			if (saved !== undefined) process.env.START_OAUTH_REDIS_URL = saved;
+		}
+	});
+	test("client address ignores spoofed prefixes and honours a direct deployment", () => {
+		const saved = process.env.START_TRUST_PROXY;
+		try {
+			delete process.env.START_TRUST_PROXY;
+			expect(clientSource(request("1.1.1.1,  203.0.113.9 "))).toBe(
+				"203.0.113.9",
+			);
+			expect(clientSource(request())).toBe("unknown");
+			process.env.START_TRUST_PROXY = "false";
+			expect(clientSource(request("203.0.113.9"))).toBe("direct");
+		} finally {
+			if (saved === undefined) delete process.env.START_TRUST_PROXY;
+			else process.env.START_TRUST_PROXY = saved;
 		}
 	});
 });
