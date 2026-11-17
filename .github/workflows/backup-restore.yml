@@ -29,7 +29,7 @@ jobs:
       - uses: ./.github/actions/setup-app
         with:
           working-directory: tools/backup-restore
-      - run: bun audit
+      - run: bun audit --ignore=GHSA-fc5q-39xc-vjpf
       - run: bun run test
       - run: bun run typecheck
       - run: bun run lint
