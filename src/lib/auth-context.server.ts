@@ -11,7 +11,7 @@ import { isTrustedMutation, sessionCookiePolicy } from "./auth-policy";
 import { requestMemo } from "./request-memo";
 import { reportUnexpected } from "./server-failure.server";
 
-type AuthError =
+export type AuthError =
 	| "credentials"
 	| "unauthorized"
 	| "forbidden"

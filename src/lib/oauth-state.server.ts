@@ -146,3 +146,31 @@ export async function signInLimit(email: string, check: typeof limit = limit) {
 		);
 	}
 }
+/**
+ * Password sign-up creates the account through the sessions.write key, which
+ * Appwrite does not rate-limit: without it every visitor would share the
+ * 10 accounts / hour / IP abuse budget of the app server. The app caps sign-up
+ * per client address instead (the proxy-appended X-Forwarded-For value), so a
+ * club or school registering players from one network keeps a usable budget
+ * and one source cannot exhaust it for others. A missing Redis fails closed.
+ */
+export const SIGNUP_PER_SOURCE = { cap: 30, seconds: 3600 } as const;
+export class SignUpLimited extends Error {
+	constructor() {
+		super("Sign-up limit reached");
+	}
+}
+export async function signUpLimit(source: string, check: typeof limit = limit) {
+	try {
+		await check(
+			"signup-source",
+			source,
+			SIGNUP_PER_SOURCE.cap,
+			SIGNUP_PER_SOURCE.seconds,
+		);
+	} catch (error) {
+		throw error instanceof RateLimited
+			? new SignUpLimited()
+			: new AuthFailure("unavailable");
+	}
+}
