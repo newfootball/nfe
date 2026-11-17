@@ -26,6 +26,7 @@ jobs:
           playwright: "true"
       - run: bun audit --ignore=GHSA-fc5q-39xc-vjpf
       - run: bun run lint
+      - run: bun run knip
       - run: bun run tw:check
       - run: bun run test
       - run: bun run build

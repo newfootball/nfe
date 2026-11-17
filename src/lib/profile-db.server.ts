@@ -12,7 +12,7 @@ import {
 } from "./auth-context.server";
 import type { Place } from "./geo-contract";
 
-export type ProfileError =
+type ProfileError =
 	| "unauthorized"
 	| "forbidden"
 	| "origin"
@@ -41,7 +41,7 @@ export function locationPermissions(id: string) {
 	return [Permission.read(Role.user(id)), Permission.read(Role.label("admin"))];
 }
 export type Point = [number, number];
-export function pointOf(value: unknown): Point | null {
+function pointOf(value: unknown): Point | null {
 	return Array.isArray(value) &&
 		typeof value[0] === "number" &&
 		typeof value[1] === "number"

@@ -100,7 +100,7 @@ export function UserRow({
 	);
 }
 
-export function RoleSelect({
+function RoleSelect({
 	u,
 	busy,
 	types,
@@ -134,7 +134,7 @@ export function RoleSelect({
 	);
 }
 
-export function SuspendForm({
+function SuspendForm({
 	t,
 	busy,
 	onSuspend,

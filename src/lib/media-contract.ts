@@ -3,7 +3,7 @@ import { FeedIdSchema } from "./feed-input";
 
 export const AssetIdSchema = FeedIdSchema;
 export const RequestIdSchema = z.uuid();
-export const AssetKindSchema = z.enum(["video", "thumbnail", "avatar"]);
+const AssetKindSchema = z.enum(["video", "thumbnail", "avatar"]);
 const AssetStateSchema = z.enum([
 	"ALLOCATED",
 	"UPLOADING",
@@ -48,7 +48,7 @@ export const PublishPostSchema = z.strictObject({
 });
 export const MEDIA_PART_BYTES = 5 * 1024 * 1024;
 export type AssetKind = z.infer<typeof AssetKindSchema>;
-export type AssetState = z.infer<typeof AssetStateSchema>;
+type AssetState = z.infer<typeof AssetStateSchema>;
 export type AllocateAsset = z.infer<typeof AllocateAssetSchema>;
 export type PublishPost = z.infer<typeof PublishPostSchema>;
 export type AssetRequest = z.infer<typeof AssetRequestSchema>;

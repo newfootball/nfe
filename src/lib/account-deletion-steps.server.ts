@@ -11,8 +11,8 @@ import {
 
 export const operations = "account_lifecycle_operations",
 	anchors = "account_lifecycle_anchors",
-	batch = 20,
 	staleUploadMs = 10 * 60_000;
+const batch = 20;
 export class AccountLeaseContention extends Error {}
 export type Progress = { operationId: string; phase: string; done: boolean };
 export function failAt(point: string) {
@@ -208,7 +208,7 @@ const anonymized = (table: string, field: string) =>
 // The Google identity, notification-v2/v3, data export, scouting-v2 and safety schemas are provisioned
 // on their own. Where one was never applied there is nothing to erase, and
 // deletion must still complete.
-export async function stageRows(
+async function stageRows(
 	db: TablesDB,
 	databaseId: string,
 	table: (typeof cleanup)[number][0],

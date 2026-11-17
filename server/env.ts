@@ -69,7 +69,7 @@ export const clientForbiddenEnvNames: readonly string[] = [
 ];
 
 /** Optional Web Push (VAPID): all three or none. */
-export const webPushRuntimeEnv = [
+const webPushRuntimeEnv = [
 	"START_WEB_PUSH_PUBLIC_KEY",
 	"START_WEB_PUSH_PRIVATE_KEY",
 	"START_WEB_PUSH_SUBJECT",

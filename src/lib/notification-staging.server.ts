@@ -20,7 +20,7 @@ import {
 } from "./notification-contract";
 import { ProfileIdSchema } from "./profile-input";
 
-export const EventSchema = z.strictObject({
+const EventSchema = z.strictObject({
 	version: z.literal(1),
 	eventId: z.string().min(1).max(128),
 	type: z.enum(NOTIFICATION_TYPES),
@@ -65,7 +65,7 @@ export async function mutedTypes(userId: string) {
 		throw e;
 	}
 }
-export let schemaV2 = false;
+let schemaV2 = false;
 // Moderation types exist only once notification-v2 extended the enum. Staging
 // them earlier would abort the moderation transaction, so they are skipped.
 export async function notificationSchemaV2() {
@@ -124,7 +124,7 @@ export function stageLegacyNotification(
 		throw new Error("Legacy fallback must have unknown actor");
 	return stageEvent(transactionId, e, "legacy");
 }
-export async function stageEvent(
+async function stageEvent(
 	transactionId: string,
 	e: NotificationEvent,
 	source: "legacy" | "business",

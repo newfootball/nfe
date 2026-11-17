@@ -8,22 +8,22 @@ const cursor = z._default(
 	null,
 );
 const InteractionTargetSchema = z.strictObject({ id });
-export const InteractionPairSchema = z.strictObject({
+const InteractionPairSchema = z.strictObject({
 	id,
 	kind: z.enum(["like", "favorite"]),
 	active: z.boolean(),
 });
-export const CommentCreateSchema = z.strictObject({
+const CommentCreateSchema = z.strictObject({
 	id,
 	requestId: z.uuid(),
 	content: z.string().check(z.trim(), z.minLength(1), z.maxLength(1000)),
 });
-export const CommentDeleteSchema = z.strictObject({ id, commentId: id });
-export const InteractionPageSchema = z.strictObject({
+const CommentDeleteSchema = z.strictObject({ id, commentId: id });
+const InteractionPageSchema = z.strictObject({
 	id,
 	cursor,
 });
-export const FavoritePageSchema = z.strictObject({ cursor });
+const FavoritePageSchema = z.strictObject({ cursor });
 export const validateInteractionTarget = (v: unknown) =>
 	validate(InteractionTargetSchema, v);
 export const validateInteractionPair = (v: unknown) =>

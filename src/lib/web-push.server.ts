@@ -21,8 +21,6 @@ export {
 	type VapidConfig,
 	type VapidKeys,
 	vapidConfig,
-	vapidKeysValid,
-	vapidSubjectValid,
 } from "../../server/web-push-env";
 
 export function generateVapidKeys(): VapidKeys {

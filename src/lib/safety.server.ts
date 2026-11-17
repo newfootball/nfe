@@ -115,9 +115,6 @@ export function blockedAmong(viewerId: string | null, ids: readonly string[]) {
 	if (!viewerId || !ids.length) return Promise.resolve(new Set<string>());
 	return blockedAmongWith(blockDB(), appwriteDatabaseId(), viewerId, ids);
 }
-export async function isBlockedPair(a: string, b: string) {
-	return (await blockedAmong(a, [b])).size > 0;
-}
 async function edgeWith(
 	db: ReadDb,
 	databaseId: string,
@@ -308,7 +305,7 @@ export async function listBlocksWith(
 	};
 }
 
-export type ReportTargetRow = { userId: string; excerpt: string | null };
+type ReportTargetRow = { userId: string; excerpt: string | null };
 export type ReportServices = {
 	checkOrigin: () => unknown;
 	viewer: () => Promise<{ id: string }>;

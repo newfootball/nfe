@@ -7,7 +7,7 @@ export type LegalBlock =
 			table: { head: readonly string[]; rows: readonly (readonly string[])[] };
 	  };
 
-export type LegalSection = {
+type LegalSection = {
 	id: string;
 	title: string;
 	blocks: readonly LegalBlock[];

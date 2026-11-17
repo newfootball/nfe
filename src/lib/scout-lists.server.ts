@@ -61,7 +61,7 @@ async function ownRows(s: Scout, tableId: string, limit: number) {
 		Query.limit(limit),
 	]);
 }
-export function shortlistRowId(scoutId: string, playerId: string) {
+function shortlistRowId(scoutId: string, playerId: string) {
 	return createHash("sha256")
 		.update(`${scoutId}:${playerId}`)
 		.digest("hex")

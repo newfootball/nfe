@@ -9,16 +9,16 @@ TanStack Start (SSR, Bun) on self-hosted Appwrite 2.6.2 with media on Backblaze 
 ```sh
 bun install --frozen-lockfile
 bun run dev        # http://localhost:3501
-bun run lint && bun run test && bun run build && bun run typecheck
+bun run lint && bun run knip && bun run test && bun run build && bun run typecheck
 ```
 
 `bun run local` starts the synthetic local runtime (Docker required).
 End-to-end suites and their commands: [docs/e2e.md](docs/e2e.md).
 
-`bunx knip@5` reports dead files and exports in `src/` and `server/`
-(`knip.json`). Its ignored dependencies are CSS-only imports (`tw-animate-css`,
-`@fontsource/barlow-condensed`) and tool-only packages (`playwright`, `bcryptjs`);
-server functions kept only as RPC probes for end-to-end suites carry `@public`.
+`bun run knip` reports dead files, exports and dependencies in `src/` and
+`server/` (`knip.jsonc`, reasons inline); CI fails on any finding or
+configuration hint. Server functions kept only as RPC probes for end-to-end
+suites carry `@public`.
 
 ### Google sign-in in the local runtime
 

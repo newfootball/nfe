@@ -4,9 +4,9 @@ import type { ContentReportStatus, ContentReportTarget } from "./safety-input";
 /** One account can block at most this many accounts. */
 export const BLOCK_LIMIT = 1000;
 /** Excerpt of the reported comment or message kept for admins. */
-export const REPORT_EXCERPT = 500;
+const REPORT_EXCERPT = 500;
 export type BlockState = { targetId: string; blocked: boolean };
-export type BlockedAccount = {
+type BlockedAccount = {
 	id: string;
 	name: string | null;
 	image: string | null;

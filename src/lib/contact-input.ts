@@ -14,7 +14,7 @@ export const contactLimits = {
 	message: 5000,
 } as const;
 
-export const contactSchema = z.strictObject({
+const contactSchema = z.strictObject({
 	name: singleLine(2, contactLimits.name),
 	email: z.email().check(z.maxLength(254)),
 	subject: singleLine(3, contactLimits.subject),
@@ -28,7 +28,7 @@ export const contactSchema = z.strictObject({
 });
 
 export type ContactInput = z.infer<typeof contactSchema>;
-export type ContactError =
+type ContactError =
 	| "invalid"
 	| "expired"
 	| "challenge"
