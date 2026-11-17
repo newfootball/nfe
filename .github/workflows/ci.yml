@@ -65,6 +65,26 @@ jobs:
       - if: always() && hashFiles('scripts/.local/compose.json') != ''
         run: bun run auth:down
 
+  safety:
+    runs-on: ubuntu-latest
+    env:
+      NFE_SAFETY_SYNTHETIC: "1"
+      NFE_SAFETY_MIN_MEMORY_GIB: "6"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: ./.github/actions/setup-app
+        with:
+          playwright: "true"
+      - run: bun run build
+      - run: bun run safety:prepare
+      - run: bun run safety:up
+      - run: bun run safety:proof
+      - if: always() && hashFiles('scripts/.safety-local/compose.json') != ''
+        run: bun run safety:down
+
   image:
     runs-on: ubuntu-latest
     steps:

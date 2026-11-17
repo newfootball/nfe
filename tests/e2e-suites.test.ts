@@ -62,6 +62,18 @@ describe("e2e suites", () => {
 		]);
 	});
 
+	test("the safety suite runs on its own stack in CI", async () => {
+		expect(e2eSuites.safety).toMatchObject({
+			testMatch: "safety.pw.ts",
+			stack: "safety",
+		});
+		expect(e2eSuites.safety.port).toBe(localStacks.safety.frontendPort);
+		const ci = await Bun.file(
+			`${import.meta.dir}/../.github/workflows/ci.yml`,
+		).text();
+		expect(ci).toContain("run: bun run safety:proof");
+	});
+
 	test("every suite matches at least one spec file", async () => {
 		const files = await Array.fromAsync(
 			new Bun.Glob("*.pw.ts").scan(`${import.meta.dir}`),

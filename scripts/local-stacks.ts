@@ -111,6 +111,14 @@ const configs = {
 		appwritePort: 18160,
 		subnet: "10.245.60.0/24",
 	},
+	safety: {
+		project: "nfe-safety-99",
+		stateDir: ".safety-local",
+		appwritePort: 18192,
+		subnet: "10.245.192.0/24",
+		frontendPort: 3592,
+		minMemoryEnv: "NFE_SAFETY_MIN_MEMORY_GIB",
+	},
 } satisfies Record<string, LocalStackConfig>;
 
 export type LocalStackName = keyof typeof configs;

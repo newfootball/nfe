@@ -146,6 +146,13 @@ const definitions = {
 		timeout: 120_000,
 		use: { actionTimeout: 10_000 },
 	},
+	safety: {
+		testMatch: "safety.pw.ts",
+		port: 3592,
+		stack: "safety",
+		timeout: 300_000,
+		use: { actionTimeout: 10_000, serviceWorkers: "block" },
+	},
 	production: { testMatch: "production.pw.ts", remote: true },
 	"production-pwa": { testMatch: "production-*.pw.ts", remote: true },
 } satisfies Record<string, E2eSuite>;

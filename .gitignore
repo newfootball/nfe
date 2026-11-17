@@ -23,6 +23,7 @@ scripts/.interactions-local/
 scripts/.post-lifecycle-local/
 scripts/.notifications-local/
 scripts/.moderation-local/
+scripts/.safety-local/
 
 # Persistent synthetic local runtime; credentials and artifacts stay private.
 .local-runtime/
