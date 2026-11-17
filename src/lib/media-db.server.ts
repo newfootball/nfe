@@ -10,7 +10,7 @@ import {
 	withTransaction,
 } from "./auth-context.server";
 import type { UploadAsset } from "./media-contract";
-import { acceptsOperationResult } from "./media-policy";
+import { acceptsOperationResult, uploadIdentity } from "./media-policy";
 
 export const assetTable = "media_assets";
 export const databaseId = appwriteDatabaseId;
@@ -88,8 +88,7 @@ export function uploadDTO(
 		id: a.$id,
 		kind: a.kind,
 		state: a.state,
-		byteSize: a.byteSize,
-		sha256: a.sha256,
+		...uploadIdentity(a),
 		partBytes: 5 * 1024 ** 2,
 		parts,
 	};

@@ -179,3 +179,39 @@ export function withinDailyQuota(
 	}
 	return bytes <= limits.bytes;
 }
+
+type UploadIdentity = { byteSize: number; sha256: string };
+// A sanitized video is stored under its own size and hash; the client upload keeps its identity.
+export function readyPatch(
+	upload: UploadIdentity,
+	stored: UploadIdentity & { versionId: string; metadata: object },
+) {
+	const replaced =
+		stored.byteSize !== upload.byteSize || stored.sha256 !== upload.sha256;
+	return {
+		state: "READY",
+		versionId: stored.versionId,
+		byteSize: stored.byteSize,
+		sha256: stored.sha256,
+		metadataJson: JSON.stringify(
+			replaced
+				? {
+						...stored.metadata,
+						upload: { byteSize: upload.byteSize, sha256: upload.sha256 },
+					}
+				: stored.metadata,
+		),
+		leaseUntil: null,
+	};
+}
+export function uploadIdentity(a: Record<string, unknown>): UploadIdentity {
+	try {
+		const upload = JSON.parse(String(a.metadataJson ?? "null"))?.upload;
+		if (
+			Number.isSafeInteger(upload?.byteSize) &&
+			/^[a-f0-9]{64}$/.test(upload?.sha256)
+		)
+			return { byteSize: upload.byteSize, sha256: upload.sha256 };
+	} catch {}
+	return { byteSize: a.byteSize as number, sha256: a.sha256 as string };
+}
