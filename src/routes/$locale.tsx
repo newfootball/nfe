@@ -91,12 +91,7 @@ function BottomBar({ locale }: { locale: Locale }) {
 				<Icon name="home" className="size-[22px]" />
 				{t.home}
 			</Link>
-			<Link
-				to="/$locale/explore"
-				params={{ locale }}
-				search={{ q: "", tab: "users" }}
-				className={tab}
-			>
+			<Link to="/$locale/explore" params={{ locale }} className={tab}>
 				<Icon name="search" className="size-[22px]" />
 				{t.search}
 			</Link>
@@ -147,12 +142,7 @@ function Layout() {
 						aria-label={messages[locale].mainNavigation}
 						className="hidden items-center gap-5 ml-4 text-[13px] sm:flex"
 					>
-						<Link
-							to="/$locale/explore"
-							params={{ locale }}
-							search={{ q: "", tab: "users" }}
-							className={topLink}
-						>
+						<Link to="/$locale/explore" params={{ locale }} className={topLink}>
 							{h.search}
 						</Link>
 						<Link

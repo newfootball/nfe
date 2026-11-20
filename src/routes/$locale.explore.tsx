@@ -143,6 +143,7 @@ function Page() {
 						to="/$locale/explore"
 						params={{ locale }}
 						search={{ ...search, tab }}
+						activeOptions={{ exact: true }}
 						aria-current={search.tab === tab ? "page" : undefined}
 						className="relative border-b-2 border-transparent py-2.5 font-label uppercase tracking-[0.16em] text-[12px] text-muted-foreground transition-colors -mb-px aria-[current=page]:border-primary hover:text-foreground aria-[current=page]:text-foreground"
 					>
@@ -204,8 +205,9 @@ function Page() {
 							params={{ locale }}
 							search={{ ...search, sort }}
 							replace
-							aria-current={search.sort === sort ? "true" : undefined}
-							className="text-[12.5px] text-muted-foreground transition-colors aria-[current=true]:font-semibold hover:text-foreground aria-[current=true]:text-foreground"
+							activeOptions={{ exact: true }}
+							aria-current={search.sort === sort ? "page" : undefined}
+							className="text-[12.5px] text-muted-foreground transition-colors aria-[current=page]:font-semibold hover:text-foreground aria-[current=page]:text-foreground"
 						>
 							{t.sorts[sort]}
 						</Link>

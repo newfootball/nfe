@@ -111,7 +111,6 @@ export function SiteFooter({
 								<Link
 									to="/$locale/explore"
 									params={{ locale }}
-									search={{ q: "", tab: "users" }}
 									className={linkClass}
 								>
 									{t.explore}
