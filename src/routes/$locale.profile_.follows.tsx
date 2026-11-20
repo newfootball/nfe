@@ -5,6 +5,7 @@ import { getSession } from "../lib/auth";
 import { ownFollowsOptions } from "../lib/follow";
 import { followMessages } from "../lib/follow-messages";
 import { messages } from "../lib/messages";
+import { titleHead } from "../lib/page-title";
 
 export const Route = createFileRoute("/$locale/profile_/follows")({
 	validateSearch: (
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/$locale/profile_/follows")({
 		),
 	staleTime: 0,
 	gcTime: 0,
+	head: ({ match, params }) => titleHead(match, params.locale, "follows"),
 	component: Page,
 });
 function Page() {

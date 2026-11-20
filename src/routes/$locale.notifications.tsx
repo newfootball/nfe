@@ -30,6 +30,7 @@ import {
 	notificationMessages,
 	notificationText,
 } from "../lib/notification-messages";
+import { titleHead } from "../lib/page-title";
 
 export const Route = createFileRoute("/$locale/notifications")({
 	beforeLoad: async ({ params }) => {
@@ -48,6 +49,7 @@ export const Route = createFileRoute("/$locale/notifications")({
 		),
 	staleTime: 0,
 	gcTime: 0,
+	head: ({ match, params }) => titleHead(match, params.locale, "notifications"),
 	component: Page,
 });
 

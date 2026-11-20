@@ -41,6 +41,7 @@ import {
 	SIGNAL_STATUSES,
 } from "../lib/moderation-input";
 import { moderationMessages } from "../lib/moderation-messages";
+import { titleHead } from "../lib/page-title";
 import {
 	decideScoutVerification,
 	getVerifications,
@@ -108,6 +109,7 @@ export const Route = createFileRoute("/$locale/admin")({
 	staleTime: 0,
 	gcTime: 0,
 	headers: () => ({ "Cache-Control": "private, no-store", Vary: "Cookie" }),
+	head: ({ match, params }) => titleHead(match, params.locale, "admin"),
 	component: Page,
 });
 

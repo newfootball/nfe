@@ -1,7 +1,8 @@
 import type { Locale } from "./messages";
+import { pageTitle, SITE_TITLE } from "./page-title";
 
 export const CANONICAL_ORIGIN = "https://nfe-foot.com";
-const SITE_NAME = "NFE — Next Football Experience";
+const SITE_NAME = SITE_TITLE;
 
 /** Only the canonical production host may be indexed; previews and local runs stay hidden. */
 export function isIndexable(origin: string) {
@@ -49,7 +50,7 @@ export function publicHead(
 	const alternates = options.alternates ?? localeAlternates(path);
 	return {
 		meta: [
-			{ title: `${title} | NFE` },
+			{ title: pageTitle(title) },
 			{ name: "description", content: description },
 			{
 				name: "robots",

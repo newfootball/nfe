@@ -17,6 +17,7 @@ import { PlatformRegistration } from "../components/platform-registration";
 import { ReplayConsent } from "../components/replay-consent";
 import { RouteError, RouteNotFound } from "../components/route-states";
 import { requestIdMeta } from "../lib/error-tracking";
+import { statusTitle } from "../lib/page-title";
 import { PlatformTheme, themeBootstrap } from "../lib/platform-theme";
 import { currentRequestId } from "../lib/request-id";
 import styles from "../styles.css?url";
@@ -31,11 +32,11 @@ const preloadFont = (href: string) => ({
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 	{
-		head: () => ({
+		head: ({ matches }) => ({
 			meta: [
 				{ charSet: "utf-8" },
 				{ name: "viewport", content: "width=device-width, initial-scale=1" },
-				{ title: "Next Football Experience" },
+				{ title: statusTitle(matches) },
 				{ name: "robots", content: "noindex, nofollow" },
 			],
 			links: [

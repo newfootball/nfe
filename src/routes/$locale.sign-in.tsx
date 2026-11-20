@@ -3,6 +3,7 @@ import { AuthForm } from "../components/auth-form";
 import { Notice } from "../components/auth-shell";
 import { accountDeletionMessages } from "../lib/account-deletion-messages";
 import { getGoogleAvailability } from "../lib/oauth-availability";
+import { titleHead } from "../lib/page-title";
 import { recoveryMessages } from "../lib/recovery-messages";
 
 const notices = [
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/$locale/sign-in")({
 	}),
 	search: { middlewares: [stripSearchParams({ oauth: "", returnTo: "" })] },
 	loader: () => getGoogleAvailability(),
+	head: ({ match, params }) => titleHead(match, params.locale, "signIn"),
 	component: AuthPage,
 });
 function AuthPage() {

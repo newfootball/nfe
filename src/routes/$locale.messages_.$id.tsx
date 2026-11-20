@@ -3,6 +3,7 @@ import { MessageThread } from "../components/messaging/messaging";
 import { RouteNotFound } from "../components/route-states";
 import { getSession } from "../lib/auth";
 import { MessagingIdSchema } from "../lib/messaging-input";
+import { titleHead } from "../lib/page-title";
 export const Route = createFileRoute("/$locale/messages_/$id")({
 	beforeLoad: async ({ params }) => {
 		if (!MessagingIdSchema.safeParse(params.id).success) throw notFound();
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/$locale/messages_/$id")({
 	staleTime: 0,
 	gcTime: 0,
 	notFoundComponent: RouteNotFound,
+	head: ({ match, params }) => titleHead(match, params.locale, "conversation"),
 	component: Page,
 });
 function Page() {

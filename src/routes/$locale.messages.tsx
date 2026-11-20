@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ConversationList } from "../components/messaging/conversation-list";
 import { getSession } from "../lib/auth";
+import { titleHead } from "../lib/page-title";
 export const Route = createFileRoute("/$locale/messages")({
 	beforeLoad: async ({ params }) => {
 		const r = await getSession();
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/$locale/messages")({
 	},
 	staleTime: 0,
 	gcTime: 0,
+	head: ({ match, params }) => titleHead(match, params.locale, "messages"),
 	component: Page,
 });
 function Page() {

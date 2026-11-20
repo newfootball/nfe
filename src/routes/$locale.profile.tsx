@@ -3,6 +3,7 @@ import { ProfileView } from "../components/profile/profile-view";
 import { ScoutStatus } from "../components/scouting/scout-status";
 import { Chevron, SettingsLinks } from "../components/settings";
 import { SignOutButton } from "../components/sign-out-button";
+import { titleHead } from "../lib/page-title";
 import { postTextMessages } from "../lib/post-text-messages";
 import { getOwnProfile } from "../lib/profile";
 import { profileMessages } from "../lib/profile-messages";
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/$locale/profile")({
 	},
 	staleTime: 0,
 	gcTime: 0,
+	head: ({ match, params }) => titleHead(match, params.locale, "profile"),
 	component: Page,
 });
 function Page() {

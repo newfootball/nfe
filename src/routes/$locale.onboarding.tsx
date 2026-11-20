@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { OnboardingForm } from "../components/profile/onboarding-form";
 import { SignOutButton } from "../components/sign-out-button";
+import { titleHead } from "../lib/page-title";
 import { getOwnProfile } from "../lib/profile";
 export const Route = createFileRoute("/$locale/onboarding")({
 	loader: async ({ params }) => {
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/$locale/onboarding")({
 	},
 	staleTime: 0,
 	gcTime: 0,
+	head: ({ match, params }) => titleHead(match, params.locale, "onboarding"),
 	component: Page,
 });
 function Page() {
