@@ -15,10 +15,12 @@ export function FollowControls({
 	id,
 	locale,
 	owner,
+	shareable = true,
 }: {
 	id: string;
 	locale: Locale;
 	owner?: ReactNode;
+	shareable?: boolean;
 }) {
 	const navigate = useNavigate();
 	const client = useQueryClient(),
@@ -112,7 +114,7 @@ export function FollowControls({
 						}}
 					/>
 				)}
-				<ShareButton locale={locale} />
+				{shareable && <ShareButton locale={locale} />}
 			</div>
 			{state.viewerId && state.viewerId !== id && (
 				<div className="flex flex-col gap-2 text-[12.5px]">

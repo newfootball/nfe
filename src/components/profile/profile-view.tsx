@@ -40,9 +40,11 @@ function PitchLines() {
 export function ProfileView({
 	profile,
 	locale,
+	hub = false,
 }: {
 	profile: PublicProfile;
 	locale: Locale;
+	hub?: boolean;
 }) {
 	const t = profileMessages[locale];
 	const role = t.types[profile.userType as keyof typeof t.types];
@@ -161,6 +163,7 @@ export function ProfileView({
 			<FollowControls
 				id={profile.id}
 				locale={locale}
+				shareable={!hub}
 				owner={
 					<>
 						<Button asChild size="lg">

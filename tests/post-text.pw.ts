@@ -368,6 +368,14 @@ test("FR/EN browser: edit, conflict retention, reload/back/list/feed/detail/prof
 		};
 		const mine = async () => {
 			await link(`/${locale}/profile`);
+			await expect(
+				page.locator(`a[href="/${locale}/profile/edit-user"]`),
+			).toHaveCount(1);
+			await expect(
+				page.getByRole("button", {
+					name: locale === "fr" ? "Partager" : "Share",
+				}),
+			).toHaveCount(0);
 			await page
 				.getByRole("link", {
 					name: locale === "fr" ? "Mes publications" : "My posts",

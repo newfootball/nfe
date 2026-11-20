@@ -54,7 +54,7 @@ export function SettingsSection({
 
 export function SettingsLinks({ children }: { children: ReactNode }) {
 	return (
-		<ul className="border-y border-hair divide-y divide-hair [&_a]:flex [&_a]:items-center [&_a]:justify-between [&_a]:gap-4 [&_a]:py-3 [&_a:hover]:text-primary [&_a]:transition-colors">
+		<ul className="border-y border-hair divide-y divide-hair [&_a]:flex [&_a]:items-center [&_a]:justify-between [&_a]:gap-4 [&_a]:py-3 [&_a]:hover:text-primary [&_a]:transition-colors">
 			{children}
 		</ul>
 	);
