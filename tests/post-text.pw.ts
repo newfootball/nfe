@@ -440,7 +440,8 @@ test("FR/EN browser: edit, conflict retention, reload/back/list/feed/detail/prof
 		await page.goBack();
 		await page.goBack();
 		await expect(page.getByLabel(title, { exact: true })).toHaveValue(value);
-		await link(`/${locale}/post/my?cursor=null`);
+		await link(`/${locale}/post/my`);
+		await expect(page).toHaveURL(`${origin}/${locale}/post/my`);
 		await link(`/${locale}/profile`);
 		await link(`/${locale}/user/owner-A`);
 		await expect(page.locator(`[data-post-id="${id}"]`)).toContainText(value);

@@ -1015,15 +1015,7 @@ async function navigateMounted(page: Page, href: string) {
 		).__TSR_ROUTER__;
 		await router.navigate({ href });
 	}, href);
-	const expected = new URL(href, origin);
-	// The own-list route validateSearch explicitly serializes its null cursor.
-	// Preserve exact path and all other search assertions for every route.
-	if (
-		/^\/(fr|en)\/post\/my$/.test(expected.pathname) &&
-		!expected.searchParams.has("cursor")
-	)
-		expected.searchParams.set("cursor", "null");
-	await expect(page).toHaveURL(expected.href);
+	await expect(page).toHaveURL(new URL(href, origin).href);
 }
 async function cachedVariants(page: Page) {
 	return page.evaluate(() => {

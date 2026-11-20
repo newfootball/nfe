@@ -24,6 +24,17 @@ const OwnCursorSchema = z.strictObject({
 	time: z.iso.datetime({ precision: 3 }),
 	id: FeedIdSchema,
 });
+export const ownPostsSearch = (
+	search: Record<string, unknown>,
+): { cursor?: string } => {
+	const result = OwnPostsSchema.safeParse({
+		limit: 10,
+		cursor: typeof search.cursor === "string" ? search.cursor : null,
+	});
+	return result.success && result.data.cursor
+		? { cursor: result.data.cursor }
+		: {};
+};
 export type OwnPostsInput = z.infer<typeof OwnPostsSchema>;
 export type EditPostTextInput = z.infer<typeof EditPostTextSchema>;
 export const validateOwnPosts = (v: unknown) => validate(OwnPostsSchema, v);

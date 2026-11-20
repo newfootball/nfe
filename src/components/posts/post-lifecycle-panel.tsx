@@ -86,7 +86,6 @@ export function PostLifecyclePanel({
 				await router.navigate({
 					to: "/$locale/post/my",
 					params: { locale },
-					search: { cursor: null },
 				});
 			}
 			await router.invalidate({ sync: true });

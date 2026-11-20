@@ -8,6 +8,7 @@ import {
 	EditPostTextSchema,
 	OwnPostsSchema,
 	ownCursor,
+	ownPostsSearch,
 	parseOwnCursor,
 } from "../src/lib/post-text-input";
 
@@ -138,5 +139,16 @@ describe("owner post text boundary", () => {
 		done("PRIVATE A");
 		await pending;
 		expect(q.getQueryData(["own-posts", "A"])).toBeUndefined();
+	});
+});
+
+describe("own posts search", () => {
+	test("omits an absent or invalid cursor so the URL stays clean", () => {
+		expect(ownPostsSearch({})).toEqual({});
+		expect(ownPostsSearch({ cursor: null })).toEqual({});
+		expect(ownPostsSearch({ cursor: "" })).toEqual({});
+		expect(ownPostsSearch({ cursor: 42 })).toEqual({});
+		expect(ownPostsSearch({ cursor: "x".repeat(2001) })).toEqual({});
+		expect(ownPostsSearch({ cursor: "abc" })).toEqual({ cursor: "abc" });
 	});
 });
