@@ -49,11 +49,7 @@ function Page() {
 				</p>
 				<SettingsLinks>
 					<li>
-						<Link
-							to="/$locale/post/my"
-							params={{ locale }}
-							search={{ cursor: null }}
-						>
+						<Link to="/$locale/post/my" params={{ locale }}>
 							{postTextMessages[locale].mine}
 							<Chevron />
 						</Link>

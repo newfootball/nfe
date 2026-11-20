@@ -33,11 +33,7 @@ function Page() {
 		<section>
 			<SettingsHeader eyebrow={t.mine} title={t.edit}>
 				<nav className="flex gap-5 mt-3 text-[13px] text-muted-foreground [&_a:hover]:text-primary [&_a]:transition-colors">
-					<Link
-						to="/$locale/post/my"
-						params={{ locale }}
-						search={{ cursor: null }}
-					>
+					<Link to="/$locale/post/my" params={{ locale }}>
 						{t.mine}
 					</Link>
 					<Link

@@ -5,24 +5,18 @@ import {
 	SettingsHeader,
 } from "../components/settings";
 import { getOwnPosts } from "../lib/post-text";
-import { OwnPostsSchema } from "../lib/post-text-input";
+import { ownPostsSearch } from "../lib/post-text-input";
 import { postTextMessages } from "../lib/post-text-messages";
 import { privatePostTextResponse } from "../lib/post-text-response";
 import { profileMessages } from "../lib/profile-messages";
 
 export const Route = createFileRoute("/$locale/post_/my")({
-	validateSearch: (search: Record<string, unknown>) => {
-		const result = OwnPostsSchema.safeParse({
-			limit: 10,
-			cursor: typeof search.cursor === "string" ? search.cursor : null,
-		});
-		return result.success ? { cursor: result.data.cursor } : { cursor: null };
-	},
+	validateSearch: ownPostsSearch,
 	loaderDeps: ({ search }) => search,
 	server: { middleware: [privatePostTextResponse] },
 	loader: async ({ params, deps }) => {
 		const result = await getOwnPosts({
-			data: { limit: 10, cursor: deps.cursor },
+			data: { limit: 10, cursor: deps.cursor ?? null },
 		});
 		if (!result.ok && result.error === "unauthorized")
 			throw redirect({
@@ -100,7 +94,7 @@ function Page() {
 								<Link
 									to="/$locale/post/my"
 									params={{ locale }}
-									search={{ cursor: null }}
+									search={{}}
 									className="transition-colors hover:text-primary"
 								>
 									{t.first}
