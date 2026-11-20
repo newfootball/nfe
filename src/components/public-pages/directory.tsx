@@ -9,7 +9,9 @@ export function DirectoryPage({ data }: { data: DirectoryPageData }) {
 	return (
 		<main>
 			<PublicPageLayout locale={locale} title={data.title}>
-				{data.users.length ? (
+				{data.unavailable ? (
+					<p role="alert">{t.unavailable}</p>
+				) : data.users.length ? (
 					<ul className="grid gap-6 sm:grid-cols-2">
 						{data.users.map((user) => (
 							<li key={user.id}>

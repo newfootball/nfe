@@ -28,7 +28,7 @@ export async function loadDirectoryPage(
 	const result = await getDirectory({
 		data: { locale: routeLocale(locale), query: input.data },
 	});
-	if (page > 1 && !result.users.length) throw notFound();
+	if (page > 1 && !result.users.length && !result.unavailable) throw notFound();
 	return {
 		...result,
 		title: directoryTitle(result.locale, input.data),
