@@ -62,8 +62,10 @@ const BLOCKS = "blocks",
 	REPORTS = "content_reports";
 
 // Blocks are server-only rows; the follow writer key already owns the social
-// graph, so it also reads and writes block edges. No new secret.
+// graph, so it also writes block edges. Visibility checks run on every signed-in
+// read and only need rows.read, which the feed reader key carries.
 const blockDB = () => roleDB("START_APPWRITE_FOLLOW_WRITER_KEY");
+const blockReader = () => roleDB("START_APPWRITE_FEED_READER_KEY");
 
 /** Accounts among `ids` that `viewerId` blocked or that blocked `viewerId`. */
 export async function blockedAmongWith(
@@ -113,7 +115,7 @@ export async function blockedAmongWith(
 }
 export function blockedAmong(viewerId: string | null, ids: readonly string[]) {
 	if (!viewerId || !ids.length) return Promise.resolve(new Set<string>());
-	return blockedAmongWith(blockDB(), appwriteDatabaseId(), viewerId, ids);
+	return blockedAmongWith(blockReader(), appwriteDatabaseId(), viewerId, ids);
 }
 async function edgeWith(
 	db: ReadDb,
@@ -142,7 +144,7 @@ async function edgeWith(
 /** True when `blockerId` blocked `blockedId` (one direction only). */
 export async function hasBlocked(blockerId: string, blockedId: string) {
 	return !!(await edgeWith(
-		blockDB(),
+		blockReader(),
 		appwriteDatabaseId(),
 		blockerId,
 		blockedId,

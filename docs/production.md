@@ -517,8 +517,10 @@ review or dismiss them in **Admin › Content reports**. Account deletion remove
 account's blocks in both directions and the reports about it; reports it filed stay in
 the queue with the reporter identity removed. The personal data export lists the
 account's blocks and the reports it filed (without the reported excerpt). No new environment variable:
-`START_APPWRITE_FOLLOW_WRITER_KEY` reads and writes `blocks`, and the moderation reader
-and writer keys read and write `content_reports`.
+`START_APPWRITE_FEED_READER_KEY` reads `blocks` for visibility checks (feed, profiles,
+comments, messages), `START_APPWRITE_FOLLOW_WRITER_KEY` writes them and needs `rows.read`
+as well for the block and unblock actions, and the moderation reader and writer keys read
+and write `content_reports`.
 
 Operator step, **before** deploying an image that contains this change: apply the
 additive `safety-v1` schema with a temporary key carrying the same scopes as
