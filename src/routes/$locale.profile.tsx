@@ -39,7 +39,7 @@ function Page() {
 		: "forbidden";
 	return (
 		<section className="space-y-8">
-			{own.profile && <ProfileView profile={own.profile} locale={locale} />}
+			{own.profile && <ProfileView profile={own.profile} locale={locale} hub />}
 			{(access === "pending" || access === "rejected") && (
 				<ScoutStatus state={access} locale={locale} />
 			)}
@@ -55,12 +55,6 @@ function Page() {
 							search={{ cursor: null }}
 						>
 							{postTextMessages[locale].mine}
-							<Chevron />
-						</Link>
-					</li>
-					<li>
-						<Link to="/$locale/profile/edit-user" params={{ locale }}>
-							{t.edit}
 							<Chevron />
 						</Link>
 					</li>
