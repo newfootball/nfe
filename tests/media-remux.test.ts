@@ -11,7 +11,11 @@ import {
 	FIXTURE_LOCATION,
 	generateTimedMetadataVideo,
 } from "../scripts/media-fixtures";
-import { mp4MetadataBoxes, stripMp4Metadata } from "../src/lib/media-metadata";
+import {
+	isHevcVideo,
+	mp4MetadataBoxes,
+	stripMp4Metadata,
+} from "../src/lib/media-metadata";
 import {
 	inspectContent,
 	readyPatch,
@@ -24,6 +28,7 @@ import {
 	validateVersion,
 	videoRemuxArgs,
 } from "../src/lib/media-storage.server";
+import { isVideoFile } from "../src/lib/media-upload";
 
 const ffmpeg = !!Bun.which("ffmpeg") && !!Bun.which("ffprobe");
 const TIMEOUT = 60000;
@@ -261,5 +266,80 @@ describe.skipIf(!ffmpeg)("stored video sanitization", () => {
 				if (v === undefined) delete process.env[k];
 				else process.env[k] = v;
 		}
+	});
+});
+
+const hevc =
+	ffmpeg &&
+	(await capture(["ffmpeg", "-hide_banner", "-encoders"])).includes("libx265");
+async function quicktime(path: string, codec: string[]) {
+	await capture([
+		"ffmpeg",
+		"-v",
+		"error",
+		"-f",
+		"lavfi",
+		"-i",
+		"testsrc=size=320x240:rate=30:duration=1",
+		"-f",
+		"lavfi",
+		"-i",
+		"sine=duration=1",
+		"-shortest",
+		...codec,
+		"-pix_fmt",
+		"yuv420p",
+		"-c:a",
+		"aac",
+		"-f",
+		"mov",
+		path,
+	]);
+	const raw = Bun.file(path);
+	return await stripMp4Metadata(
+		new File([await raw.arrayBuffer()], "IMG_0001.MOV", {
+			type: "video/quicktime",
+		}),
+	);
+}
+
+describe.skipIf(!ffmpeg)("iPhone QuickTime uploads", () => {
+	let dir: string;
+	beforeAll(async () => {
+		dir = await mkdtemp(join(tmpdir(), "nfe-mov-test-"));
+	});
+	afterAll(async () => {
+		await rm(dir, { recursive: true, force: true });
+	});
+
+	test("an H.264 .mov is accepted by the browser and stored as a valid MP4", async () => {
+		const input = join(dir, "h264.mov"),
+			output = join(dir, "h264.mp4");
+		const file = await quicktime(input, ["-c:v", "libx264"]);
+		expect(isVideoFile(file)).toBe(true);
+		expect(await isHevcVideo(file)).toBe(false);
+		await Bun.write(input, file);
+		const size = await sanitizeVideo(input, output, TIMEOUT);
+		const p = await probe(output);
+		expect(await mp4MetadataBoxes(fileReader(output), size)).toEqual([]);
+		expect(inspectContent("video", p, 180)).toMatchObject({
+			codec: "h264",
+			audio: true,
+			width: 320,
+			height: 240,
+		});
+	});
+
+	test.skipIf(!hevc)("an HEVC .mov is detected before upload", async () => {
+		const file = await quicktime(join(dir, "hevc.mov"), [
+			"-c:v",
+			"libx265",
+			"-x265-params",
+			"log-level=none",
+			"-tag:v",
+			"hvc1",
+		]);
+		expect(isVideoFile(file)).toBe(true);
+		expect(await isHevcVideo(file)).toBe(true);
 	});
 });
