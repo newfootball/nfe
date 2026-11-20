@@ -145,6 +145,11 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 		.users[0]?.$id;
 	if (!idA) throw new Error("No signed-up user");
 	expect(await page.content()).toContain(idA);
+	const about = await context.newPage();
+	await about.goto("/fr/about-us");
+	await expect(about.locator('header a[href="/fr/profile"]')).toBeVisible();
+	await expect(about.locator('header a[href="/sign-up"]')).toHaveCount(0);
+	await about.close();
 	const cookieA = (await context.cookies()).find(
 		(cookie) => cookie.name === "nfe-session-dev",
 	);

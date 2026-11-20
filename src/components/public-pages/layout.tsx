@@ -1,11 +1,15 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { authMessages } from "../../lib/auth-messages";
 import { publicEnv } from "../../lib/env-public";
+import { badgeOptions } from "../../lib/home";
+import { homeMessages } from "../../lib/home-messages";
 import { legalUi } from "../../lib/legal";
 import { localePath } from "../../lib/public-locale";
 import { publicBarMessages } from "../../lib/public-messages";
 import type { PublicPageLocale } from "../../lib/public-page-content";
 import { cn } from "../../lib/utils";
+import { Jersey } from "../home/jersey";
 import { PageContainer } from "../page-container";
 import { SiteFooter } from "../site-footer";
 import { buttonVariants } from "../ui/button";
@@ -67,6 +71,7 @@ const barLink =
 function PublicSiteBar({ locale }: PublicPageProps) {
 	const t = publicBarMessages[locale];
 	const auth = authMessages[locale];
+	const badge = useQuery(badgeOptions).data;
 	return (
 		<header className="border-b border-hair bg-background/95">
 			<PageContainer className="flex items-center gap-5 h-13">
@@ -102,15 +107,33 @@ function PublicSiteBar({ locale }: PublicPageProps) {
 					</a>
 				</nav>
 				<div className="flex items-center gap-2 ml-auto">
-					<a
-						href={`/${locale}/sign-in`}
-						className={buttonVariants({ variant: "ghost", size: "sm" })}
-					>
-						{auth.signIn}
-					</a>
-					<a href="/sign-up" className={buttonVariants({ size: "sm" })}>
-						{auth.signUp}
-					</a>
+					{badge ? (
+						<a
+							href={`/${locale}/profile`}
+							aria-label={homeMessages[locale].profile}
+							className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							<Jersey
+								number={badge.jerseyNumber}
+								name={badge.name}
+								image={badge.image}
+								size={30}
+								own
+							/>
+						</a>
+					) : (
+						<>
+							<a
+								href={`/${locale}/sign-in`}
+								className={buttonVariants({ variant: "ghost", size: "sm" })}
+							>
+								{auth.signIn}
+							</a>
+							<a href="/sign-up" className={buttonVariants({ size: "sm" })}>
+								{auth.signUp}
+							</a>
+						</>
+					)}
 				</div>
 			</PageContainer>
 		</header>
