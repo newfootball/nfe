@@ -73,14 +73,14 @@ export function FilePicker({
 				accept={accept}
 				disabled={disabled}
 				aria-describedby={describedBy}
-				className="peer sr-only"
+				className="sr-only peer"
 				onChange={onChange}
 			/>
-			<span className="flex flex-wrap items-center gap-3 w-fit rounded-md cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-60">
+			<span className="flex flex-wrap items-center gap-3 w-fit rounded-md cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-60 peer-disabled:cursor-not-allowed">
 				<span className="inline-flex items-center h-9 rounded-md border border-hair px-3 text-[13px] text-foreground transition-colors group-hover/picker:border-primary">
 					{action}
 				</span>
-				<span className="truncate max-w-full text-[13px] text-muted-foreground">
+				<span className="max-w-full truncate text-[13px] text-muted-foreground">
 					{selected ?? empty}
 				</span>
 			</span>

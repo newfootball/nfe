@@ -266,7 +266,7 @@ function Publication({
 					{frames.length > 0 ? (
 						<p
 							aria-hidden="true"
-							className="flex items-center gap-3 font-label tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground before:h-px before:flex-1 before:bg-hair after:h-px after:flex-1 after:bg-hair"
+							className="flex items-center gap-3 font-label tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground before:flex-1 after:flex-1 before:h-px after:h-px before:bg-hair after:bg-hair"
 						>
 							{t.or}
 						</p>
