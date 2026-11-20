@@ -187,19 +187,16 @@ export function ProfileView({
 				</p>
 			)}
 			{facts.length > 0 && (
-				<dl className="grid border-y border-hair divide-y divide-hair sm:grid-flow-col sm:auto-cols-fr sm:divide-y-0 sm:divide-x">
+				<dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-hair py-5 sm:grid-cols-3">
 					{facts.map((fact) => (
-						<div
-							key={fact.label}
-							className="flex items-center gap-3 py-3 sm:px-4 sm:first:pl-0"
-						>
-							<Icon name={fact.icon} className="size-5 text-muted-foreground" />
-							<div className="min-w-0">
-								<dt className="font-label tracking-[0.16em] uppercase text-[11px] text-muted-foreground">
-									{fact.label}
-								</dt>
-								<dd className="mt-0.5 truncate text-[15px]">{fact.value}</dd>
-							</div>
+						<div key={fact.label} className="min-w-0">
+							<dt className="flex items-center gap-1.5 font-label tracking-[0.16em] uppercase text-[11px] text-muted-foreground">
+								<Icon name={fact.icon} className="size-4 shrink-0" />
+								{fact.label}
+							</dt>
+							<dd className="mt-1.5 text-[15px] font-medium leading-snug break-words">
+								{fact.value}
+							</dd>
 						</div>
 					))}
 				</dl>
