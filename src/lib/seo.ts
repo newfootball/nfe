@@ -294,6 +294,7 @@ const PRIVATE_PATHS = [
 	"/sign-in",
 	"/*/sign-in",
 	"/sign-up",
+	"/*/sign-up",
 	"/change-password",
 	"/forgot-password",
 	"/reset-password",

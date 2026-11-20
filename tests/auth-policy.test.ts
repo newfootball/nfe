@@ -8,6 +8,7 @@ import {
 	validateSignup,
 } from "../src/lib/auth-input";
 import {
+	authReturnTo,
 	isTrustedMutation,
 	safeReturnPath,
 	sessionCookiePolicy,
@@ -130,6 +131,34 @@ describe("auth boundary policy", () => {
 		])
 			expect(safeReturnPath(path, "fr")).toBe(path);
 		expect(safeReturnPath("/en/user/u-1", "en")).toBe("/en/user/u-1");
+		expect(safeReturnPath("/fr", "fr")).toBe("/fr");
+		expect(safeReturnPath("/en/publish", "en")).toBe("/en/publish");
+		expect(safeReturnPath("/en", "fr")).toBe("/fr/profile");
+		expect(safeReturnPath("/fr/sign-in", "fr")).toBe("/fr/profile");
+	});
+	test("every returnTo the app emits is honored after sign-in", async () => {
+		const emitted: string[] = [];
+		for await (const file of new Bun.Glob("src/**/*.{ts,tsx}").scan()) {
+			const source = await Bun.file(file).text();
+			for (const [, template = ""] of source.matchAll(/returnTo:\s*`([^`]+)`/g))
+				emitted.push(
+					template
+						.replaceAll(/\$\{(?:params\.)?locale\}/g, "fr")
+						.replaceAll(/\$\{[^}]+\}/g, "abc123"),
+				);
+		}
+		expect(emitted).toContain("/fr");
+		expect(emitted).toContain("/fr/publish");
+		expect(emitted.length).toBeGreaterThanOrEqual(18);
+		for (const path of emitted) expect(safeReturnPath(path, "fr")).toBe(path);
+	});
+	test("an auth page never sends readers back to itself", () => {
+		expect(authReturnTo("/fr/explore", {})).toBe("/fr/explore");
+		expect(authReturnTo("/fr/sign-in", {})).toBe("");
+		expect(authReturnTo("/fr/sign-in", { returnTo: "/fr/publish" })).toBe(
+			"/fr/publish",
+		);
+		expect(authReturnTo("/en/sign-up", { returnTo: 3 })).toBe("");
 	});
 	test("identity change removes both private cache and pending prior-account writes", async () => {
 		const query = new QueryClient();

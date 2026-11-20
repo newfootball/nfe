@@ -117,7 +117,8 @@ export function JoinPanel({
 			</p>
 			<div className="flex flex-wrap items-center gap-5 border-y mt-5 py-3">
 				<Link
-					to="/sign-up"
+					to="/$locale/sign-up"
+					params={{ locale }}
 					search={{ returnTo: `/${locale}` }}
 					className={buttonVariants()}
 				>

@@ -2,18 +2,20 @@ const SLUG = "[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}";
 
 export function safeReturnPath(value: unknown, locale: "fr" | "en") {
 	const allowed = [
-		"post/my",
-		"messages",
-		"notifications",
-		"onboarding",
-		"scouting",
-		"explore",
-		"profile",
-		"profile/favorites",
-		"profile/follows",
-		"profile/edit-user",
-		"profile/account-security",
-	].map((path) => `/${locale}/${path}`);
+		"",
+		"/publish",
+		"/post/my",
+		"/messages",
+		"/notifications",
+		"/onboarding",
+		"/scouting",
+		"/explore",
+		"/profile",
+		"/profile/favorites",
+		"/profile/follows",
+		"/profile/edit-user",
+		"/profile/account-security",
+	].map((path) => `/${locale}${path}`);
 	const dynamic = [
 		`post/${SLUG}(?:/edit)?`,
 		`messages/${SLUG}`,
@@ -23,6 +25,15 @@ export function safeReturnPath(value: unknown, locale: "fr" | "en") {
 		(allowed.includes(value) || dynamic.some((pattern) => pattern.test(value)))
 		? value
 		: `/${locale}/profile`;
+}
+
+const AUTH_PAGE = /^\/(?:fr|en)\/sign-(?:in|up)$/;
+
+/** The return path an auth link carries: an auth page passes its own along. */
+export function authReturnTo(pathname: string, search: unknown) {
+	if (!AUTH_PAGE.test(pathname)) return pathname;
+	const current = (search as { returnTo?: unknown } | undefined)?.returnTo;
+	return typeof current === "string" ? current : "";
 }
 
 export function isTrustedMutation(request: Request, origin: string) {
