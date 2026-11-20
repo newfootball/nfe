@@ -191,10 +191,10 @@ export function ProfileView({
 					{facts.map((fact) => (
 						<div key={fact.label} className="min-w-0">
 							<dt className="flex items-center gap-1.5 font-label tracking-[0.16em] uppercase text-[11px] text-muted-foreground">
-								<Icon name={fact.icon} className="size-4 shrink-0" />
+								<Icon name={fact.icon} className="shrink-0 size-4" />
 								{fact.label}
 							</dt>
-							<dd className="mt-1.5 text-[15px] font-medium leading-snug break-words">
+							<dd className="mt-1.5 font-medium leading-snug text-[15px] break-words">
 								{fact.value}
 							</dd>
 						</div>
