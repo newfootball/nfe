@@ -5,7 +5,7 @@ export const publicPageContent = {
 		"about-us": {
 			title: "Découvrez les talents du football amateur",
 			description:
-				"Football Talent Network est une plateforme dédiée à la mise en relation des joueurs, entraîneurs et clubs de football amateur. Nous croyons en l'accessibilité des opportunités footballistiques pour tous, quelle que soit leur origine.",
+				"NFE est une plateforme dédiée à la mise en relation des joueurs, entraîneurs et clubs de football amateur. Nous croyons en l'accessibilité des opportunités footballistiques pour tous, quelle que soit leur origine.",
 			"mission-title": "Notre mission",
 			mission:
 				"Créer une communauté dynamique où les talents du football peuvent être découverts, développés et mis en lumière. Nous mettons en relation des joueurs passionnés avec des entraîneurs et des clubs, favorisant la croissance du football amateur.",
@@ -64,7 +64,7 @@ export const publicPageContent = {
 		"about-us": {
 			title: "Discover Amateur Football Talent",
 			description:
-				"Football Talent Network is a platform dedicated to connecting amateur football players, coaches, and clubs. We believe in making football opportunities accessible to everyone, regardless of their background.",
+				"NFE is a platform dedicated to connecting amateur football players, coaches, and clubs. We believe in making football opportunities accessible to everyone, regardless of their background.",
 			"mission-title": "Our Mission",
 			mission:
 				"To create a vibrant community where football talent can be discovered, nurtured, and given opportunities to shine. We connect passionate players with coaches and clubs, fostering the growth of amateur football.",
