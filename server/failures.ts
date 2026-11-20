@@ -7,6 +7,7 @@ import { jsonLine, redactText } from "./redact";
 const counterKey = Symbol.for("nfe.boundaryFailures");
 const maxStackFrames = 8;
 const requestIdPattern = /^[A-Za-z0-9-]{1,64}$/;
+const labelPattern = /^[a-z][a-z0-9_]{0,63}$/;
 
 type Counter = { count: number };
 type Sink = (line: string) => void;
@@ -38,8 +39,16 @@ function stackFrames(error: Error) {
 		.map((line) => redactText(line.replaceAll(root, ""), 200));
 }
 
-// Name, redacted message and stack frames only: never the error object, its
-// cause, response body or any field an SDK attached to it.
+function label(error: Error, field: "type" | "reason") {
+	const value = (error as Error & Record<string, unknown>)[field];
+	return typeof value === "string" && labelPattern.test(value)
+		? { [field]: value }
+		: {};
+}
+
+// Name, redacted message, the SDK error code and type (e.g. Appwrite's
+// general_query_invalid), a failure reason label and stack frames only: never
+// the error object, its cause, response body or any other SDK field.
 export function describeFailure(
 	module: string,
 	error: unknown,
@@ -54,6 +63,8 @@ export function describeFailure(
 		...(known && "code" in error && typeof error.code === "number"
 			? { code: error.code }
 			: {}),
+		...(known ? label(error, "type") : {}),
+		...(known ? label(error, "reason") : {}),
 		stack: known ? stackFrames(error) : [],
 	};
 }

@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { TablesDB } from "node-appwrite";
 import { AppwriteException } from "node-appwrite";
+import { describeFailure } from "../server/failures";
 import { cleanup, eraseBatch } from "../src/lib/account-deletion-steps.server";
 import { gatherExport } from "../src/lib/account-export.server";
 import { buildExportDocument } from "../src/lib/account-export-document";
 import { AuthFailure } from "../src/lib/auth-context.server";
+import { Failure, messagingReason } from "../src/lib/messaging-db.server";
 import { REPORT_QUOTA } from "../src/lib/moderation-contract";
 import {
 	type BlockServices,
@@ -232,6 +234,38 @@ describe("block relationships", () => {
 		expect([...hidden].sort()).toEqual(["B", "C"]);
 		f.drop("blocks");
 		expect((await blockedAmongWith(f.db, "db", "A", ["B"])).size).toBe(0);
+	});
+
+	test("a half-migrated blocks table fails closed and logs the Appwrite type", async () => {
+		const schema = new AppwriteException(
+			"Invalid query: Attribute not found in schema: blockerId",
+			400,
+			"general_query_invalid",
+		);
+		const db = {
+			listRows: async () => {
+				throw schema;
+			},
+		} as unknown as Pick<TablesDB, "listRows">;
+		const failure = await blockedAmongWith(db, "db", "A", ["B"]).catch(
+			(e: unknown) => e,
+		);
+		expect(failure).toBe(schema);
+		expect(describeFailure("feed", failure)).toMatchObject({
+			module: "feed",
+			name: "AppwriteException",
+			code: 400,
+			type: "general_query_invalid",
+		});
+	});
+
+	test("messaging leaves unavailable unmapped so its guard logs the cause", () => {
+		expect(messagingReason(new AuthFailure("unavailable"))).toBeUndefined();
+		expect(messagingReason(new Failure("unavailable"))).toBeUndefined();
+		expect(messagingReason(new AuthFailure("credentials"))).toBe(
+			"unauthorized",
+		);
+		expect(messagingReason(new Failure("forbidden"))).toBe("forbidden");
 	});
 
 	test("blocking removes follows both ways, is idempotent and reversible", async () => {

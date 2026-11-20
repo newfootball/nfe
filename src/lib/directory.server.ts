@@ -1,10 +1,11 @@
 import { isAccountActive } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
-import { Query } from "node-appwrite";
+import { Query, type TablesDB } from "node-appwrite";
 import { CITY_PLACE_IDS, type DirectoryCity } from "./directory-catalog";
 import type { DirectoryInput } from "./directory-input";
 import { publicReadConnection } from "./feed.server";
 import { authorDTO } from "./feed-contract";
+import { reportUnexpected } from "./server-failure.server";
 // Profiles saved before the city search keep only free-text localisation; they still
 // match on it until their owner picks a city, as the page did before cityId existed.
 export function cityFilter(city: DirectoryCity) {
@@ -13,8 +14,45 @@ export function cityFilter(city: DirectoryCity) {
 		Query.and([Query.isNull("cityId"), Query.contains("localisation", [city])]),
 	]);
 }
-export async function readDirectory(input: DirectoryInput) {
-	const c = publicReadConnection();
+export type DirectoryServices = {
+	db: Pick<TablesDB, "listRows">;
+	databaseId: string;
+	active: (userId: string) => Promise<boolean>;
+};
+export type DirectoryListing = {
+	users: ReturnType<typeof authorDTO>[];
+	hasNext: boolean;
+	unavailable: boolean;
+};
+// A failed query (e.g. a schema not yet migrated) is logged and rendered as an
+// unavailable listing, never a 500 and never a silently broader filter.
+export async function readDirectoryWith(
+	input: DirectoryInput,
+	connect: () => DirectoryServices,
+	report: (error: unknown) => void,
+): Promise<DirectoryListing> {
+	try {
+		return { ...(await list(input, connect())), unavailable: false };
+	} catch (error) {
+		report(error);
+		return { users: [], hasNext: false, unavailable: true };
+	}
+}
+export function readDirectory(input: DirectoryInput) {
+	return readDirectoryWith(
+		input,
+		() => {
+			const c = publicReadConnection();
+			return {
+				db: c.publicDB,
+				databaseId: c.databaseId,
+				active: isAccountActive,
+			};
+		},
+		(error) => reportUnexpected("directory", error),
+	);
+}
+async function list(input: DirectoryInput, s: DirectoryServices) {
 	const types = {
 		players: "PLAYER",
 		coaches: "COACH",
@@ -46,14 +84,14 @@ export async function readDirectory(input: DirectoryInput) {
 			]),
 		);
 	if (input.city) queries.push(cityFilter(input.city));
-	const result = await c.publicDB.listRows({
-		databaseId: c.databaseId,
+	const result = await s.db.listRows({
+		databaseId: s.databaseId,
 		tableId: "profiles",
 		queries,
 		total: false,
 	});
 	const active = await Promise.all(
-		result.rows.slice(0, 20).map((row) => isAccountActive(row.$id)),
+		result.rows.slice(0, 20).map((row) => s.active(row.$id)),
 	);
 	return {
 		users: result.rows

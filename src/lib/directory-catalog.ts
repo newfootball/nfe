@@ -72,6 +72,8 @@ export const directoryLabels = {
 		recruiters: "Recruteurs",
 		clubs: "Clubs",
 		empty: "Aucun profil trouvé.",
+		unavailable:
+			"L’annuaire est momentanément indisponible. Réessayez dans quelques minutes.",
 		next: "Page suivante",
 		previous: "Page précédente",
 	},
@@ -81,6 +83,8 @@ export const directoryLabels = {
 		recruiters: "Recruiters",
 		clubs: "Clubs",
 		empty: "No profiles found.",
+		unavailable:
+			"The directory is temporarily unavailable. Please try again in a few minutes.",
 		next: "Next page",
 		previous: "Previous page",
 	},

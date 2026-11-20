@@ -30,13 +30,16 @@ export class Failure extends Error {
 		super(reason);
 	}
 }
+// "unavailable" is left unmapped so the guard logs its cause (a missing role
+// key, a half-migrated table) before answering "unavailable" all the same.
+export const messagingReason = (e: unknown) => {
+	const reason = e instanceof Failure ? e.reason : viewerReason(e);
+	return reason === "unavailable" ? undefined : reason;
+};
 export const boundary = <T>(
 	run: () => Promise<T>,
 ): Promise<MessagingResult<T>> =>
-	guard(run, {
-		module: "messaging",
-		mapError: (e) => (e instanceof Failure ? e.reason : viewerReason(e)),
-	});
+	guard(run, { module: "messaging", mapError: messagingReason });
 export const databaseId = appwriteDatabaseId;
 export const writer = () =>
 	roleDB("START_APPWRITE_MESSAGING_WRITER_KEY", {

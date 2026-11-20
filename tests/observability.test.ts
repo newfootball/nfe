@@ -80,6 +80,30 @@ test("failure descriptions keep name, module, id and stack but redact secrets an
 	expect(safeRequestId("x".repeat(65))).toBeUndefined();
 });
 
+test("a failure log names the SDK error type and failure reason labels only", () => {
+	const appwrite = Object.assign(new Error("Attribute not found"), {
+		code: 400,
+		type: "general_query_invalid",
+	});
+	expect(describeFailure("feed", appwrite)).toMatchObject({
+		code: 400,
+		type: "general_query_invalid",
+	});
+	const config = Object.assign(new Error("Authentication request failed"), {
+		reason: "unavailable",
+	});
+	expect(describeFailure("messaging", config)).toMatchObject({
+		reason: "unavailable",
+	});
+	const unsafe = Object.assign(new Error("x"), {
+		type: "Bearer abc def",
+		reason: "x".repeat(80),
+	});
+	const described = describeFailure("feed", unsafe);
+	expect(described).not.toHaveProperty("type");
+	expect(described).not.toHaveProperty("reason");
+});
+
 test("each boundary failure is logged once and counted until metrics flush", () => {
 	const lines: string[] = [];
 	reportBoundaryFailure(
