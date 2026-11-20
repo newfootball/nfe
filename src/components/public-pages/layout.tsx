@@ -129,7 +129,10 @@ function PublicSiteBar({ locale }: PublicPageProps) {
 							>
 								{auth.signIn}
 							</a>
-							<a href="/sign-up" className={buttonVariants({ size: "sm" })}>
+							<a
+								href={localePath(locale, "/sign-up")}
+								className={buttonVariants({ size: "sm" })}
+							>
 								{auth.signUp}
 							</a>
 						</>

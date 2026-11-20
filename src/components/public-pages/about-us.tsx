@@ -20,7 +20,7 @@ export function AboutUsPage({ locale }: PublicPageProps) {
 				<p className="max-w-3xl">{t.mission}</p>
 				<div className="flex flex-wrap gap-3 pt-2">
 					<Button asChild className="min-h-11 h-auto py-3 whitespace-normal">
-						<a href="/sign-up">{t.join}</a>
+						<a href={localePath(locale, "/sign-up")}>{t.join}</a>
 					</Button>
 					<Button
 						asChild

@@ -1,6 +1,7 @@
 export const pageTitleMessages = {
 	fr: {
 		signIn: "Connexion",
+		signUp: "Inscription",
 		profile: "Mon profil",
 		editProfile: "Modifier le profil",
 		accountSecurity: "Sécurité du compte",
@@ -20,6 +21,7 @@ export const pageTitleMessages = {
 	},
 	en: {
 		signIn: "Sign in",
+		signUp: "Sign up",
 		profile: "My profile",
 		editProfile: "Edit profile",
 		accountSecurity: "Account security",

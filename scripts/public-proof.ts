@@ -269,8 +269,8 @@ try {
 			});
 			const page = await context.newPage();
 			await page.goto(`${base}/about-us`);
-			await page.locator('a[href="/sign-up"]').click();
-			assert.equal(page.url(), `${base}/sign-up`);
+			await page.locator(`a[href="/${locale}/sign-up"]`).first().click();
+			assert.equal(page.url(), `${base}/${locale}/sign-up`);
 			const name = `Synthetic Signup ${locale}`;
 			await page.locator('input[name="name"]').fill(name);
 			await page

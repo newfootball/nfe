@@ -14,6 +14,7 @@ import { PageContainer } from "../components/page-container";
 import { RouteNotFound } from "../components/route-states";
 import { SiteFooter } from "../components/site-footer";
 import { buttonVariants } from "../components/ui/button";
+import { authReturnTo } from "../lib/auth-policy";
 import { publicEnv } from "../lib/env-public";
 import { badgeOptions } from "../lib/home";
 import { homeMessages } from "../lib/home-messages";
@@ -35,14 +36,16 @@ const topLink = `${navLink} data-[status=active]:text-foreground`;
 function ViewerJersey({ locale }: { locale: Locale }) {
 	const query = useQuery(badgeOptions),
 		badge = query.data;
-	const pathname = useLocation({ select: (location) => location.pathname });
+	const returnTo = useLocation({
+		select: (location) => authReturnTo(location.pathname, location.search),
+	});
 	if (query.isPending) return <span className="size-[30px]" />;
 	if (!badge)
 		return (
 			<Link
 				to="/$locale/sign-in"
 				params={{ locale }}
-				search={{ returnTo: pathname }}
+				search={{ returnTo }}
 				className={buttonVariants({ variant: "link", size: "inline" })}
 			>
 				{homeMessages[locale].signInShort}

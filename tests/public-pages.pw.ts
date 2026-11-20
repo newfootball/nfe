@@ -52,7 +52,9 @@ test("historical pages expose localized content and metadata without JavaScript"
 				"href",
 				/\/(about-us|contact|legal-notice|privacy|terms|sales-terms|cookies|glossary|site-map|clubs|players)/,
 			);
-			await expect(page.locator('header a[href="/sign-up"]')).toBeVisible();
+			await expect(
+				page.locator(`header a[href="/${locale}/sign-up"]`),
+			).toBeVisible();
 		}
 		for (const legacy of ["about-us", "players/city/paris?page=2"]) {
 			const redirect = await context.request.get(`${baseURL}/${legacy}`, {
@@ -78,12 +80,13 @@ test("historical pages expose localized content and metadata without JavaScript"
 		await page.goto(`${baseURL}/${locale}/about-us`);
 		const signupResponse = page.waitForResponse(
 			(response) =>
-				response.url() === `${baseURL}/sign-up` &&
+				response.url() === `${baseURL}/${locale}/sign-up` &&
 				response.request().isNavigationRequest(),
 		);
-		await page.locator('header a[href="/sign-up"]').click();
+		await page.locator(`header a[href="/${locale}/sign-up"]`).click();
 		expect((await signupResponse).status()).toBe(200);
-		await expect(page).toHaveURL(`${baseURL}/sign-up`);
+		await expect(page).toHaveURL(`${baseURL}/${locale}/sign-up`);
+		await expect(page.locator("html")).toHaveAttribute("lang", locale);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 			locale === "fr" ? "Inscription" : "Sign up",
 		);
@@ -116,7 +119,7 @@ test("legacy splash redirects permanently; robots deny indexing", async ({
 	expect(await robots.text()).toBe("User-agent: *\nDisallow: /\n");
 });
 
-test("historical signup reuses the hydrated auth form in both languages", async ({
+test("sign-up has its own localized URL and links to sign-in", async ({
 	browser,
 	baseURL,
 }) => {
@@ -125,30 +128,49 @@ test("historical signup reuses the hydrated auth form in both languages", async 
 			locale: locale === "fr" ? "fr-FR" : "en-GB",
 			extraHTTPHeaders: { "Accept-Language": locale },
 		});
+		const legacy = await context.request.get(
+			`${baseURL}/sign-up?returnTo=/${locale}/profile`,
+			{ maxRedirects: 0 },
+		);
+		expect(legacy.status()).toBeGreaterThanOrEqual(300);
+		expect(legacy.status()).toBeLessThan(400);
+		expect(legacy.headers().location).toMatch(
+			new RegExp(`^/${locale}/sign-up\\?returnTo=.*${locale}.*profile`),
+		);
 		const page = await context.newPage();
 		await page.goto(`${baseURL}/sign-up?returnTo=/${locale}/profile`);
+		await expect(page).toHaveURL(
+			new RegExp(`/${locale}/sign-up\\?returnTo=.*${locale}.*profile`),
+		);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 			locale === "fr" ? "Inscription" : "Sign up",
 		);
 		await page
-			.getByRole("button", {
+			.getByRole("link", {
 				name: locale === "fr" ? "Connexion" : "Sign in",
 				exact: true,
 			})
+			.last()
 			.click();
+		await expect(page).toHaveURL(
+			new RegExp(`/${locale}/sign-in\\?returnTo=.*${locale}.*profile`),
+		);
 		await expect(page.locator('input[name="name"]')).toHaveCount(0);
 		await expect(page.locator('input[name="password"]')).toHaveAttribute(
 			"autocomplete",
 			"current-password",
 		);
 		await page
-			.getByRole("button", {
+			.getByRole("link", {
 				name: locale === "fr" ? "Inscription" : "Sign up",
 				exact: true,
 			})
 			.click();
+		await expect(page).toHaveURL(
+			new RegExp(`/${locale}/sign-up\\?returnTo=.*${locale}.*profile`),
+		);
+		await page.reload();
 		await expect(page.locator('input[name="name"]')).toBeVisible();
-		await expect(page).toHaveURL(new RegExp(`returnTo=.*${locale}.*profile`));
 		await page.goto(`${baseURL}/${locale}/sign-in`);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 			locale === "fr" ? "Connexion" : "Sign in",
@@ -244,6 +266,14 @@ test("legacy /private lands on the profile hub and header sign-in keeps the curr
 			"href",
 			`/${locale}/sign-in?returnTo=%2F${locale}%2Fmissing`,
 		);
+		await page.goto(`${baseURL}/${locale}/sign-in`);
+		await expect(
+			page.locator(`header a[href^="/${locale}/sign-in"]`),
+		).toHaveAttribute("href", `/${locale}/sign-in`);
+		await page.goto(`${baseURL}/${locale}/sign-in?returnTo=/${locale}`);
+		await expect(
+			page.locator(`header a[href^="/${locale}/sign-in"]`),
+		).toHaveAttribute("href", `/${locale}/sign-in?returnTo=%2F${locale}`);
 	}
 	await expect(page.locator('a[href$="/private"]')).toHaveCount(0);
 });

@@ -17,18 +17,17 @@ export function AuthForm({
 	returnTo = "",
 	oauth,
 	google = false,
-	initialSignup = false,
+	signup = false,
 }: {
 	locale: Locale;
 	queryClient: QueryClient;
 	returnTo?: string;
 	oauth?: string;
 	google?: boolean;
-	initialSignup?: boolean;
+	signup?: boolean;
 }) {
 	const router = useRouter();
 	const t = authMessages[locale];
-	const [signup, setSignup] = useState(initialSignup);
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [hydrated, setHydrated] = useState(false);
@@ -142,16 +141,14 @@ export function AuthForm({
 			</form>
 			<p className="flex items-center justify-center gap-2 border-t border-hair pt-5 text-[13px] text-muted-foreground">
 				{signup ? t.haveAccount : t.noAccount}
-				<button
-					type="button"
+				<Link
+					to={signup ? "/$locale/sign-in" : "/$locale/sign-up"}
+					params={{ locale }}
+					search={{ returnTo }}
 					className={buttonVariants({ variant: "link", size: "inline" })}
-					onClick={() => {
-						setSignup(!signup);
-						setError("");
-					}}
 				>
 					{signup ? t.signIn : t.signUp}
-				</button>
+				</Link>
 			</p>
 			<Link
 				to="/$locale/profile"

@@ -57,6 +57,7 @@ import { Route as LocalePublishRouteImport } from './routes/$locale.publish'
 import { Route as LocaleRecoveryRouteImport } from './routes/$locale.recovery'
 import { Route as LocaleScoutingRouteImport } from './routes/$locale.scouting'
 import { Route as LocaleSignInRouteImport } from './routes/$locale.sign-in'
+import { Route as LocaleSignUpRouteImport } from './routes/$locale.sign-up'
 import { Route as LocaleAboutUsRouteImport } from './routes/$locale_.about-us'
 import { Route as LocaleClubsRouteImport } from './routes/$locale_.clubs'
 import { Route as LocaleCoachesRouteImport } from './routes/$locale_.coaches'
@@ -344,6 +345,11 @@ const LocaleScoutingRoute = LocaleScoutingRouteImport.update({
 const LocaleSignInRoute = LocaleSignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleSignUpRoute = LocaleSignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
   getParentRoute: () => LocaleRoute,
 } as any)
 const LocaleAboutUsRoute = LocaleAboutUsRouteImport.update({
@@ -636,6 +642,7 @@ export interface FileRoutesByFullPath {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
+  '/$locale/sign-up': typeof LocaleSignUpRoute
   '/$locale/about-us': typeof LocaleAboutUsRoute
   '/$locale/clubs': typeof LocaleClubsRoute
   '/$locale/coaches': typeof LocaleCoachesRoute
@@ -733,6 +740,7 @@ export interface FileRoutesByTo {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
+  '/$locale/sign-up': typeof LocaleSignUpRoute
   '/$locale/about-us': typeof LocaleAboutUsRoute
   '/$locale/clubs': typeof LocaleClubsRoute
   '/$locale/coaches': typeof LocaleCoachesRoute
@@ -832,6 +840,7 @@ export interface FileRoutesById {
   '/$locale/recovery': typeof LocaleRecoveryRoute
   '/$locale/scouting': typeof LocaleScoutingRoute
   '/$locale/sign-in': typeof LocaleSignInRoute
+  '/$locale/sign-up': typeof LocaleSignUpRoute
   '/$locale_/about-us': typeof LocaleAboutUsRoute
   '/$locale_/clubs': typeof LocaleClubsRoute
   '/$locale_/coaches': typeof LocaleCoachesRoute
@@ -932,6 +941,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/scouting'
     | '/$locale/sign-in'
+    | '/$locale/sign-up'
     | '/$locale/about-us'
     | '/$locale/clubs'
     | '/$locale/coaches'
@@ -1029,6 +1039,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/scouting'
     | '/$locale/sign-in'
+    | '/$locale/sign-up'
     | '/$locale/about-us'
     | '/$locale/clubs'
     | '/$locale/coaches'
@@ -1127,6 +1138,7 @@ export interface FileRouteTypes {
     | '/$locale/recovery'
     | '/$locale/scouting'
     | '/$locale/sign-in'
+    | '/$locale/sign-up'
     | '/$locale_/about-us'
     | '/$locale_/clubs'
     | '/$locale_/coaches'
@@ -1590,6 +1602,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleSignInRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale/sign-up': {
+      id: '/$locale/sign-up'
+      path: '/sign-up'
+      fullPath: '/$locale/sign-up'
+      preLoaderRoute: typeof LocaleSignUpRouteImport
+      parentRoute: typeof LocaleRoute
+    }
     '/$locale_/about-us': {
       id: '/$locale_/about-us'
       path: '/$locale/about-us'
@@ -1943,6 +1962,7 @@ interface LocaleRouteChildren {
   LocaleRecoveryRoute: typeof LocaleRecoveryRoute
   LocaleScoutingRoute: typeof LocaleScoutingRoute
   LocaleSignInRoute: typeof LocaleSignInRoute
+  LocaleSignUpRoute: typeof LocaleSignUpRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleMessagesIdRoute: typeof LocaleMessagesIdRoute
   LocalePostIdRoute: typeof LocalePostIdRoute
@@ -1970,6 +1990,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleRecoveryRoute: LocaleRecoveryRoute,
   LocaleScoutingRoute: LocaleScoutingRoute,
   LocaleSignInRoute: LocaleSignInRoute,
+  LocaleSignUpRoute: LocaleSignUpRoute,
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleMessagesIdRoute: LocaleMessagesIdRoute,
   LocalePostIdRoute: LocalePostIdRoute,

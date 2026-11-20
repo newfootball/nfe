@@ -135,7 +135,8 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 	// A is signed up through the actual browser UI.
 	await page.goto("/fr/profile");
 	await expect(page).toHaveURL(/\/fr\/sign-in/);
-	await page.getByRole("button", { name: "Inscription", exact: true }).click();
+	await page.getByRole("link", { name: "Inscription", exact: true }).click();
+	await expect(page).toHaveURL(/\/fr\/sign-up\?returnTo=/);
 	await page.getByLabel("Nom", { exact: true }).fill("Synthetic A");
 	await page.getByLabel("Adresse e-mail").fill(emailA);
 	await page.getByLabel("Mot de passe").fill(password);
