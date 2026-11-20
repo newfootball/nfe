@@ -5,13 +5,13 @@ export const mediaMessages = {
 		intro: "Partage tes meilleurs moments sur le terrain.",
 		video: "Vidéo",
 		format:
-			"Une vidéo filmée avec votre téléphone (MP4 ou MOV d’iPhone), 3 minutes maximum.",
+			"Une vidéo filmée avec ton téléphone (MP4 ou MOV d’iPhone), 3 minutes maximum.",
 		chooseVideo: "Choisir une vidéo",
 		chooseImage: "Choisir une image",
 		noFile: "Aucun fichier choisi",
 		or: "ou",
 		coverHint:
-			"Choisissez d’abord une vidéo pour en extraire une image, ou importez la vôtre.",
+			"Choisis d’abord une vidéo pour en extraire une image, ou importe la tienne.",
 		thumbnail: "Image de couverture",
 		frames: "Choisis un moment de ta vidéo",
 		manual: "Importer une image",
