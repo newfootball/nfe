@@ -8,6 +8,7 @@ import {
 	PublishPostSchema,
 } from "../src/lib/media-contract";
 import {
+	isHevcVideo,
 	MediaMetadataError,
 	mp4MetadataBoxes,
 	stripMp4Metadata,
@@ -23,6 +24,7 @@ import {
 	ValidationSlots,
 	withinDailyQuota,
 } from "../src/lib/media-policy";
+import { isVideoFile, VIDEO_ACCEPT } from "../src/lib/media-upload";
 import {
 	androidMp4,
 	iphoneMp4,
@@ -494,6 +496,57 @@ describe("phone uploads are stripped and accepted, not refused", () => {
 		).rejects.toBeInstanceOf(MediaMetadataError);
 		await expect(
 			stripWebpMetadata(new File([ascii("RIFF0000WAVE")], "x.webp")),
+		).rejects.toBeInstanceOf(MediaMetadataError);
+	});
+});
+
+describe("iPhone video selection", () => {
+	const stsd = (entry: string) =>
+		box(
+			"trak",
+			box(
+				"mdia",
+				box(
+					"minf",
+					box(
+						"stbl",
+						box("stsd", new Uint8Array(8), box(entry, new Uint8Array(78))),
+					),
+				),
+			),
+		);
+	const movie = (...entries: string[]) =>
+		new File(
+			[
+				box("ftyp", ascii("qt  ")),
+				box("mdat", new Uint8Array(8)),
+				box("moov", ...entries.map(stsd)),
+			] as BlobPart[],
+			"IMG_0001.MOV",
+			{ type: "video/quicktime" },
+		);
+
+	test("MP4 and QuickTime files are accepted, other types are not", () => {
+		const file = (name: string, type: string) => new File([], name, { type });
+		expect(isVideoFile(file("a.mp4", "video/mp4"))).toBe(true);
+		expect(isVideoFile(file("IMG_0001.MOV", "video/quicktime"))).toBe(true);
+		expect(isVideoFile(file("IMG_0001.MOV", ""))).toBe(true);
+		expect(isVideoFile(file("clip.webm", "video/webm"))).toBe(false);
+		expect(isVideoFile(file("clip.mkv", ""))).toBe(false);
+		expect(VIDEO_ACCEPT.split(",")).toEqual([
+			"video/mp4",
+			"video/quicktime",
+			".mp4",
+			".mov",
+		]);
+	});
+
+	test("HEVC sample entries are detected, H.264 ones are not", async () => {
+		expect(await isHevcVideo(movie("avc1", "mp4a"))).toBe(false);
+		for (const entry of ["hvc1", "hev1", "dvh1"])
+			expect(await isHevcVideo(movie(entry, "mp4a"))).toBe(true);
+		await expect(
+			isHevcVideo(mp4(box("ftyp", ascii("isom")))),
 		).rejects.toBeInstanceOf(MediaMetadataError);
 	});
 });

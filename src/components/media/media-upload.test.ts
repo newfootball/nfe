@@ -343,6 +343,37 @@ describe("client media transfers", () => {
 			expect(f.finalized).toBe(1);
 		}
 	});
+	test("an iPhone .mov is uploaded and declared as a video for the MP4 remux", async () => {
+		const phone = iphoneMp4();
+		const f = fixture(
+			new File([phone], "IMG_0001.MOV", { type: "video/quicktime" }),
+		);
+		const transfer = new MediaTransfer(
+			f.file,
+			"video",
+			f.api,
+			() => {},
+			async () => {},
+		);
+		expect(await transfer.start()).toBe(f.asset.id);
+		expect(f.allocations[0]?.mimetype).toBe("video/mp4");
+	});
+	test("a video of another type is refused before allocation", async () => {
+		const f = fixture(
+			new File([iphoneMp4()], "clip.webm", { type: "video/webm" }),
+		);
+		const states: TransferSnapshot[] = [];
+		const transfer = new MediaTransfer(
+			f.file,
+			"video",
+			f.api,
+			(state) => states.push(state),
+			async () => {},
+		);
+		expect(await transfer.start()).toBeUndefined();
+		expect(states.at(-1)?.error).toBe("invalid");
+		expect(f.allocations).toHaveLength(0);
+	});
 	test("a file whose metadata cannot be removed fails with a dedicated error", async () => {
 		const f = fixture(
 			new File([new Uint8Array(16)], "broken.mp4", { type: "video/mp4" }),

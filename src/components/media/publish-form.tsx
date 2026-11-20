@@ -4,12 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { publishPost } from "../../lib/media";
 import { PublishPostSchema } from "../../lib/media-contract";
 import { mediaError, mediaMessages } from "../../lib/media-messages";
+import { isHevcVideo } from "../../lib/media-metadata";
 import { imageToWebp, videoFrames } from "../../lib/media-thumbnails";
-import { unwrapMedia } from "../../lib/media-upload";
+import { isVideoFile, unwrapMedia, VIDEO_ACCEPT } from "../../lib/media-upload";
 import type { Locale } from "../../lib/messages";
 import { fieldClass, labelClass, SettingsHeader } from "../settings";
 import { Button } from "../ui/button";
-import { FrameChoice, MatchFields, readMatch, Step } from "./publish-steps";
+import {
+	FilePicker,
+	FrameChoice,
+	MatchFields,
+	readMatch,
+	Step,
+} from "./publish-steps";
 import { TransferStatus } from "./transfer-status";
 import { useIdentityGuard, useObjectUrl, useTransfer } from "./use-transfer";
 
@@ -140,6 +147,14 @@ function Publication({
 			if (mounted.current) setChanging(false);
 		}
 	}
+	async function selectVideo(file: File) {
+		setError("");
+		if (!isVideoFile(file)) return setError(t.errors.format);
+		const hevc = await isHevcVideo(file).catch(() => false);
+		if (!mounted.current) return;
+		if (hevc) return setError(t.errors.hevc);
+		setVideo(file);
+	}
 	async function cancel(kind: "video" | "thumbnail") {
 		setChanging(true);
 		setError("");
@@ -161,8 +176,6 @@ function Publication({
 			setChanging(false);
 		}
 	}
-	const fileClass =
-		"block w-full text-[13px] text-muted-foreground file:mr-3 file:h-9 file:rounded-md file:border file:border-hair file:bg-transparent file:px-3 file:text-foreground file:transition-colors hover:file:border-primary disabled:opacity-60";
 	return (
 		<section>
 			<SettingsHeader eyebrow={t.eyebrow} title={t.publish}>
@@ -176,24 +189,21 @@ function Publication({
 				}}
 			>
 				<Step index="01" title={t.video} disabled={busy}>
-					<label className="block space-y-2">
-						<span className={labelClass}>{t.choose}</span>
-						<input
-							aria-describedby="media-format"
-							type="file"
-							accept="video/mp4,.mp4"
-							disabled={Boolean(video)}
-							className={fileClass}
-							onChange={(event) => {
-								const file = event.target.files?.[0];
-								if (file) {
-									setError("");
-									setVideo(file);
-									event.currentTarget.value = "";
-								}
-							}}
-						/>
-					</label>
+					<FilePicker
+						label={t.video}
+						action={t.chooseVideo}
+						empty={t.noFile}
+						selected={video?.name}
+						accept={VIDEO_ACCEPT}
+						disabled={Boolean(video)}
+						describedBy="media-format"
+						onChange={(event) => {
+							const input = event.currentTarget,
+								file = input.files?.[0];
+							input.value = "";
+							if (file) void selectVideo(file);
+						}}
+					/>
 					<p
 						id="media-format"
 						className="leading-relaxed text-[13px] text-muted-foreground"
@@ -213,24 +223,19 @@ function Publication({
 						</video>
 					)}
 					{video && (
-						<>
-							<p className="truncate text-[13px] text-muted-foreground">
-								{video.name}
-							</p>
-							<TransferStatus
-								locale={locale}
-								snapshot={videoUpload.snapshot}
-								onPause={videoUpload.pause}
-								onResume={() => {
-									void verify().then((ok) => {
-										if (ok) void videoUpload.start();
-									});
-								}}
-								onCancel={() => {
-									void cancel("video");
-								}}
-							/>
-						</>
+						<TransferStatus
+							locale={locale}
+							snapshot={videoUpload.snapshot}
+							onPause={videoUpload.pause}
+							onResume={() => {
+								void verify().then((ok) => {
+									if (ok) void videoUpload.start();
+								});
+							}}
+							onCancel={() => {
+								void cancel("video");
+							}}
+						/>
 					)}
 				</Step>
 				<Step index="02" title={t.thumbnail} disabled={busy || preparing}>
@@ -258,30 +263,41 @@ function Publication({
 							</div>
 						</fieldset>
 					)}
-					<label className="block space-y-2">
-						<span className={labelClass}>{t.manual}</span>
-						<input
-							type="file"
-							accept="image/*"
-							className={fileClass}
-							onChange={async (event) => {
-								const file = event.target.files?.[0];
-								if (!file) return;
-								const version = ++generation.current;
-								setChanging(true);
-								try {
-									const converted = await imageToWebp(file);
-									if (mounted.current && generation.current === version)
-										await changeCover(converted);
-								} catch {
-									if (mounted.current) setError(t.errors.invalid);
-								} finally {
-									if (mounted.current) setChanging(false);
-								}
-								event.target.value = "";
-							}}
-						/>
-					</label>
+					{frames.length > 0 ? (
+						<p
+							aria-hidden="true"
+							className="flex items-center gap-3 font-label tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground before:h-px before:flex-1 before:bg-hair after:h-px after:flex-1 after:bg-hair"
+						>
+							{t.or}
+						</p>
+					) : (
+						!video && (
+							<p className="text-[13px] text-muted-foreground">{t.coverHint}</p>
+						)
+					)}
+					<FilePicker
+						label={t.manual}
+						action={t.chooseImage}
+						empty={t.noFile}
+						accept="image/*"
+						onChange={async (event) => {
+							const input = event.currentTarget,
+								file = input.files?.[0];
+							input.value = "";
+							if (!file) return;
+							const version = ++generation.current;
+							setChanging(true);
+							try {
+								const converted = await imageToWebp(file);
+								if (mounted.current && generation.current === version)
+									await changeCover(converted);
+							} catch {
+								if (mounted.current) setError(t.errors.invalid);
+							} finally {
+								if (mounted.current) setChanging(false);
+							}
+						}}
+					/>
 					{coverUrl && (
 						<img
 							src={coverUrl}

@@ -42,6 +42,14 @@ export type TransferSnapshot = {
 	assetId?: string;
 };
 class MediaUploadError extends Error {}
+// QuickTime (iPhone .mov) shares the MP4 box layout; the server remuxes every video to MP4.
+export const VIDEO_ACCEPT = "video/mp4,video/quicktime,.mp4,.mov";
+export function isVideoFile(file: File) {
+	return (
+		["video/mp4", "video/quicktime"].includes(file.type) ||
+		(file.type === "" && /\.(mp4|mov)$/i.test(file.name))
+	);
+}
 export function unwrapMedia<T>(result: MediaResult<T>): T {
 	if (!result.ok) throw new MediaUploadError(result.error);
 	return result.value;
@@ -155,7 +163,9 @@ export class MediaTransfer {
 		if (
 			!this.file.size ||
 			this.file.size > 512 * 1024 * 1024 ||
-			this.file.type !== (this.kind === "video" ? "video/mp4" : "image/webp")
+			!(this.kind === "video"
+				? isVideoFile(this.file)
+				: this.file.type === "image/webp")
 		)
 			throw new MediaUploadError("invalid");
 		this.emit("hashing");

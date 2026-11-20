@@ -146,6 +146,45 @@ const blobReader =
 	async (offset, length) =>
 		new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
 
+const SAMPLE_PATH = ["trak", "mdia", "minf", "stbl", "stsd"];
+const HEVC_ENTRIES = new Set(["hvc1", "hev1", "dvh1", "dvhe"]);
+function sampleEntries(b: Uint8Array, depth: number, found: string[]) {
+	let at = 0,
+		count = 0;
+	while (at < b.byteLength) {
+		if (++count > MAX_BOXES) fail();
+		const box = boxHeader(b, at, b.byteLength, false);
+		if (box.size < box.header || at + box.size > b.byteLength) fail();
+		const body = b.subarray(at + box.header, at + box.size);
+		if (box.type === SAMPLE_PATH[depth]) {
+			if (depth < SAMPLE_PATH.length - 1) sampleEntries(body, depth + 1, found);
+			else if (body.byteLength >= 16) found.push(fourcc(body, 12));
+		}
+		at += box.size;
+	}
+}
+// Reads the sample entry of every track (`stsd`) to tell HEVC apart before any upload.
+export async function isHevcVideo(file: Blob) {
+	const read = blobReader(file),
+		size = file.size;
+	let at = 0,
+		count = 0;
+	while (at < size) {
+		if (++count > MAX_BOXES) fail();
+		const head = await read(at, Math.min(16, size - at));
+		const box = boxHeader(head, 0, head.byteLength, true);
+		const length = topLength(box, at, size);
+		if (box.type === "moov") {
+			if (length > MAX_MOOV_BYTES) fail();
+			const found: string[] = [];
+			sampleEntries(await read(at + box.header, length - box.header), 0, found);
+			return found.some((entry) => HEVC_ENTRIES.has(entry));
+		}
+		at += length;
+	}
+	return fail();
+}
+
 // Turns metadata boxes into zero-filled `free` boxes: offsets, sizes and media samples are unchanged.
 export async function stripMp4Metadata(file: File): Promise<File> {
 	const boxes = await mp4MetadataBoxes(blobReader(file), file.size);

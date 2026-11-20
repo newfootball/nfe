@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import { type ChangeEvent, type ReactNode, type RefObject, useId } from "react";
 import { mediaMessages } from "../../lib/media-messages";
 import { FRAME_FRACTIONS } from "../../lib/media-thumbnails";
 import type { Locale } from "../../lib/messages";
@@ -41,6 +41,48 @@ export function FrameChoice({
 			>
 				{(FRAME_FRACTIONS[index] ?? 0) * 100}%
 				{checked ? ` · ${t.selected}` : ""}
+			</span>
+		</label>
+	);
+}
+// Keeps the labelled native input reachable and replaces only the browser's "Choose file" face.
+export function FilePicker({
+	label,
+	action,
+	empty,
+	selected,
+	accept,
+	disabled,
+	describedBy,
+	onChange,
+}: {
+	label: string;
+	action: string;
+	empty: string;
+	selected?: string;
+	accept: string;
+	disabled?: boolean;
+	describedBy?: string;
+	onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+}) {
+	return (
+		<label className="block space-y-2 group/picker">
+			<span className={labelClass}>{label}</span>
+			<input
+				type="file"
+				accept={accept}
+				disabled={disabled}
+				aria-describedby={describedBy}
+				className="peer sr-only"
+				onChange={onChange}
+			/>
+			<span className="flex flex-wrap items-center gap-3 w-fit rounded-md cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-60">
+				<span className="inline-flex items-center h-9 rounded-md border border-hair px-3 text-[13px] text-foreground transition-colors group-hover/picker:border-primary">
+					{action}
+				</span>
+				<span className="truncate max-w-full text-[13px] text-muted-foreground">
+					{selected ?? empty}
+				</span>
 			</span>
 		</label>
 	);
@@ -110,48 +152,64 @@ export function MatchFields({
 				</span>
 			</summary>
 			<fieldset ref={fieldset} className="grid grid-cols-4 gap-3 mt-4">
-				<label className="block col-span-4 space-y-2">
-					<span className={labelClass}>{t.opponent}</span>
-					<input
-						className={`${fieldClass} h-11`}
-						name="matchOpponent"
-						maxLength={64}
-					/>
-				</label>
-				<label className="block space-y-2">
-					<span className={labelClass}>{t.scoreFor}</span>
-					<input
-						className={`${fieldClass} h-11 tabular-nums`}
-						name="matchScoreFor"
-						type="number"
-						min={0}
-						max={99}
-						inputMode="numeric"
-					/>
-				</label>
-				<label className="block space-y-2">
-					<span className={labelClass}>{t.scoreAgainst}</span>
-					<input
-						className={`${fieldClass} h-11 tabular-nums`}
-						name="matchScoreAgainst"
-						type="number"
-						min={0}
-						max={99}
-						inputMode="numeric"
-					/>
-				</label>
-				<label className="block col-span-2 space-y-2">
-					<span className={labelClass}>{t.minute}</span>
-					<input
-						className={`${fieldClass} h-11 tabular-nums`}
-						name="matchMinute"
-						type="number"
-						min={0}
-						max={130}
-						inputMode="numeric"
-					/>
-				</label>
+				<legend className="sr-only">{t.match}</legend>
+				<MatchInput
+					className="col-span-4"
+					label={t.opponent}
+					name="matchOpponent"
+					maxLength={64}
+				/>
+				<MatchInput
+					className="col-span-2 sm:col-span-1"
+					label={t.scoreFor}
+					name="matchScoreFor"
+					max={99}
+				/>
+				<MatchInput
+					className="col-span-2 sm:col-span-1"
+					label={t.scoreAgainst}
+					name="matchScoreAgainst"
+					max={99}
+				/>
+				<MatchInput
+					className="col-span-4 sm:col-span-2"
+					label={t.minute}
+					name="matchMinute"
+					max={130}
+				/>
 			</fieldset>
 		</details>
+	);
+}
+function MatchInput({
+	className,
+	label,
+	name,
+	max,
+	maxLength,
+}: {
+	className: string;
+	label: string;
+	name: string;
+	max?: number;
+	maxLength?: number;
+}) {
+	const id = useId();
+	const numeric = max !== undefined;
+	return (
+		<div className={`space-y-2 ${className}`}>
+			<label htmlFor={id} className={`block ${labelClass}`}>
+				{label}
+			</label>
+			<input
+				id={id}
+				name={name}
+				aria-label={label}
+				className={`${fieldClass} h-11${numeric ? " tabular-nums" : ""}`}
+				{...(numeric
+					? { type: "number", min: 0, max, inputMode: "numeric" as const }
+					: { maxLength })}
+			/>
+		</div>
 	);
 }
