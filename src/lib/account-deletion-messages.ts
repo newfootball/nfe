@@ -2,21 +2,21 @@ export const accountDeletionMessages = {
 	fr: {
 		title: "Supprimer mon compte",
 		description:
-			"Cette action est irréversible. Vos publications, fichiers et relations seront supprimés, ainsi que tous vos messages privés envoyés et reçus, y compris chez vos correspondants.",
+			"Cette action est irréversible. Tes publications, fichiers et relations seront supprimés, ainsi que tous tes messages privés envoyés et reçus, y compris chez tes correspondants.",
 		confirmation:
 			"Je confirme la suppression définitive de mon compte et de tous ces messages.",
 		password: "Mot de passe actuel",
 		googleReauth:
-			"Pour confirmer, reconnectez-vous avec Google : la suppression n’est acceptée que dans les 10 minutes qui suivent une connexion.",
+			"Pour confirmer, reconnecte-toi avec Google : la suppression n’est acceptée que dans les 10 minutes qui suivent une connexion.",
 		wrongPassword: "Mot de passe incorrect.",
 		staleSession:
-			"Connexion trop ancienne. Déconnectez-vous, reconnectez-vous avec Google, puis réessayez dans les 10 minutes.",
+			"Connexion trop ancienne. Déconnecte-toi, reconnecte-toi avec Google, puis réessaie dans les 10 minutes.",
 		submit: "Supprimer définitivement mon compte",
 		pending: "Enregistrement de la demande…",
 		error:
-			"La suppression n’a pas pu être confirmée. Réessayez avec la même demande.",
+			"La suppression n’a pas pu être confirmée. Réessaie avec la même demande.",
 		accepted:
-			"Votre demande de suppression est enregistrée. Vous êtes déconnecté ; la suppression des données se poursuit.",
+			"Ta demande de suppression est enregistrée. Tu es déconnecté ; la suppression des données se poursuit.",
 		recovery: "Reprendre une suppression de compte",
 		operation: "Identifiant de la demande",
 		resume: "Reprendre",

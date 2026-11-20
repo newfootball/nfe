@@ -2,19 +2,19 @@ export const accountExportMessages = {
 	fr: {
 		title: "Mes données",
 		description:
-			"Téléchargez une copie de vos données au format JSON : profil, publications (métadonnées), liens vers vos médias, commentaires, mentions j’aime, favoris, abonnements et messages privés. Le fichier est préparé en arrière-plan puis reste disponible 7 jours.",
+			"Télécharge une copie de tes données au format JSON : profil, publications (métadonnées), liens vers tes médias, commentaires, mentions j’aime, favoris, abonnements et messages privés. Le fichier est préparé en arrière-plan puis reste disponible 7 jours.",
 		request: "Demander une copie de mes données",
 		pending: "Envoi de la demande…",
 		queued:
-			"Votre copie est en cours de préparation. Cette page se met à jour automatiquement.",
-		ready: "Votre copie est prête.",
+			"Ta copie est en cours de préparation. Cette page se met à jour automatiquement.",
+		ready: "Ta copie est prête.",
 		download: "Télécharger mes données",
 		availableUntil: "Disponible jusqu’au",
-		failed: "La préparation de votre copie a échoué.",
-		expired: "Votre dernière copie a expiré.",
+		failed: "La préparation de ta copie a échoué.",
+		expired: "Ta dernière copie a expiré.",
 		nextAllowed: "Une nouvelle demande est possible à partir du",
 		limited: "Une seule demande est possible toutes les 24 heures.",
-		error: "La demande n’a pas pu être enregistrée. Réessayez plus tard.",
+		error: "La demande n’a pas pu être enregistrée. Réessaie plus tard.",
 	},
 	en: {
 		title: "My data",

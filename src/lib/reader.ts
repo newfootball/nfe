@@ -8,7 +8,7 @@ const getReader = createServerFn({ method: "GET" }).handler(() => {
 	getServerEnv();
 	setResponseHeader("Cache-Control", "private, no-store");
 	const value = getCookie("nfe-shell-reader");
-	return value && /^[a-zA-Z0-9_-]{1,40}$/.test(value) ? value : "visitor";
+	return value && /^[a-zA-Z0-9_-]{1,40}$/.test(value) ? value : "";
 });
 export const readerOptions = queryOptions({
 	queryKey: ["shell-reader"],

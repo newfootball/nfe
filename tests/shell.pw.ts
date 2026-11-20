@@ -31,6 +31,9 @@ test("SSR renders both languages and isolates concurrent readers", async ({
 		for (let other = 0; other < 8; other++)
 			if (other !== index) expect(html).not.toContain(`reader-${other}`);
 	}
+	const anonymous = await (await request.get("/fr")).text();
+	expect(anonymous).not.toContain("visitor");
+	expect(anonymous).not.toContain('data-testid="reader"');
 	const missing = await request.get("/fr/missing");
 	expect(missing.status()).toBe(404);
 	expect(await missing.text()).toContain("Page introuvable");

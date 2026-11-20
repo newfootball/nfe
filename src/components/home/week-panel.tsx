@@ -132,9 +132,11 @@ export function JoinPanel({
 					{t.signIn}
 				</Link>
 			</div>
-			<p data-testid="reader" className="sr-only">
-				{reader}
-			</p>
+			{reader && (
+				<p data-testid="reader" className="sr-only">
+					{reader}
+				</p>
+			)}
 		</section>
 	);
 }

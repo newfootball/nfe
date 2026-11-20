@@ -6,7 +6,7 @@ export const scoutingMessages = {
 		anyPosition: "Tous les postes",
 		anyLevel: "Tous les niveaux",
 		openOnly: "Ouverts aux opportunités uniquement",
-		pickCity: "Choisissez une ville pour lancer la recherche.",
+		pickCity: "Choisis une ville pour lancer la recherche.",
 		empty: "Aucun joueur dans cette zone.",
 		error: "Recherche indisponible.",
 		previous: "Précédent",
@@ -18,7 +18,7 @@ export const scoutingMessages = {
 		anyAge: "Indifférent",
 		ageHint: "Seuls les joueurs affichant leur âge apparaissent.",
 		shortlist: "Ma shortlist",
-		shortlistEmpty: "Aucun joueur dans votre shortlist.",
+		shortlistEmpty: "Aucun joueur dans ta shortlist.",
 		shortlistAdd: "Ajouter à la shortlist",
 		shortlistRemove: "Retirer de la shortlist",
 		searches: "Recherches sauvegardées",
@@ -26,8 +26,8 @@ export const scoutingMessages = {
 		searchName: "Nom de la recherche",
 		saveSearch: "Sauvegarder",
 		deleteSearch: "Supprimer",
-		full: "Limite atteinte : supprimez un élément pour en ajouter un.",
-		actionError: "Action impossible, réessayez.",
+		full: "Limite atteinte : supprime un élément pour en ajouter un.",
+		actionError: "Action impossible, réessaie.",
 	},
 	en: {
 		title: "Player search",
@@ -65,11 +65,11 @@ export const scoutStatusMessages = {
 	fr: {
 		pending: {
 			title: "Vérification en cours",
-			body: "Votre compte recruteur ou club est en cours de vérification par notre équipe. La recherche de joueurs sera disponible dès sa validation.",
+			body: "Ton compte recruteur ou club est en cours de vérification par notre équipe. La recherche de joueurs sera disponible dès sa validation.",
 		},
 		rejected: {
 			title: "Vérification refusée",
-			body: "Votre compte n'a pas pu être vérifié, la recherche de joueurs reste fermée. Contactez-nous pour en savoir plus.",
+			body: "Ton compte n'a pas pu être vérifié, la recherche de joueurs reste fermée. Contacte-nous pour en savoir plus.",
 		},
 		contact: "Nous contacter",
 	},

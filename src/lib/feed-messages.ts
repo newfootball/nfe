@@ -8,7 +8,7 @@ export const feedMessages = {
 		top: "Tout",
 		empty: "Aucun résultat",
 		more: "Voir plus",
-		end: "Vous avez tout vu",
+		end: "Tu as tout vu",
 		error: "Les publications sont indisponibles",
 		preview: "Aperçu public de démonstration",
 		likes: "J’aime",

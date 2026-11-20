@@ -344,9 +344,9 @@ test("atomic producers, crash/replay, SDK/RPC privacy, pagination, FR/EN, read b
 	await expect(
 		page
 			.getByTestId("notification-item")
-			.filter({ hasText: "vous suit" })
+			.filter({ hasText: "te suit" })
 			.first(),
-	).toContainText("vous suit");
+	).toContainText("te suit");
 	await page
 		.getByRole("button", { name: "Tout marquer comme lu", exact: true })
 		.click();
@@ -944,7 +944,7 @@ test("accepted MESSAGE producer rolls back staging failure and delivers one priv
 		await expect(messageItem).toHaveCount(1);
 		await expect(messageItem).toContainText(
 			locale === "fr"
-				? "Public notifications-a vous a envoyé un message"
+				? "Public notifications-a t’a envoyé un message"
 				: "Public notifications-a sent you a message",
 		);
 		await expect(messageItem.getByRole("link")).toHaveAttribute(
@@ -1099,7 +1099,7 @@ test("legacy unknown target, FR/EN distinct timezone hydration, delayed SPA A-B-
 				.filter({
 					hasText:
 						locale === "fr"
-							? "Quelqu’un vous suit"
+							? "Quelqu’un te suit"
 							: "Someone started following you",
 				})
 				.locator("time"),

@@ -1,8 +1,8 @@
 export const mediaMessages = {
 	fr: {
 		publish: "Publier une vidéo",
-		eyebrow: "Votre jeu, votre histoire",
-		intro: "Partagez vos meilleurs moments sur le terrain.",
+		eyebrow: "Ton jeu, ton histoire",
+		intro: "Partage tes meilleurs moments sur le terrain.",
 		video: "Vidéo",
 		format:
 			"Une vidéo filmée avec votre téléphone (MP4 ou MOV d’iPhone), 3 minutes maximum.",
@@ -13,7 +13,7 @@ export const mediaMessages = {
 		coverHint:
 			"Choisissez d’abord une vidéo pour en extraire une image, ou importez la vôtre.",
 		thumbnail: "Image de couverture",
-		frames: "Choisissez un moment de votre vidéo",
+		frames: "Choisis un moment de ta vidéo",
 		manual: "Importer une image",
 		frame: "Image à",
 		title: "Titre",
@@ -35,14 +35,14 @@ export const mediaMessages = {
 		upload: "Envoyer",
 		play: "Lire la vidéo",
 		loading: "Chargement de la vidéo…",
-		playbackError: "La vidéo est indisponible. Réessayez dans un instant.",
+		playbackError: "La vidéo est indisponible. Réessaie dans un instant.",
 		choose: "Choisir un fichier",
 		saved: "Photo de profil mise à jour.",
 		preparing: "Préparation des images…",
 		selected: "Sélectionnée",
 		publishing: "Publication en cours…",
 		cancelled: "Envoi annulé.",
-		identity: "Votre session a changé. Reconnectez-vous pour continuer.",
+		identity: "Ta session a changé. Reconnecte-toi pour continuer.",
 		phases: {
 			idle: "Prêt à envoyer",
 			hashing: "Préparation du fichier…",
@@ -54,22 +54,21 @@ export const mediaMessages = {
 			error: "L’envoi a échoué",
 		},
 		errors: {
-			unauthorized: "Connectez-vous pour continuer.",
-			forbidden: "Vous ne pouvez pas utiliser ce fichier.",
+			unauthorized: "Connecte-toi pour continuer.",
+			forbidden: "Tu ne peux pas utiliser ce fichier.",
 			invalid:
-				"Ce fichier ne peut pas être utilisé. Choisissez une vidéo MP4 ou MOV de 3 minutes maximum, ou une image.",
+				"Ce fichier ne peut pas être utilisé. Choisis une vidéo MP4 ou MOV de 3 minutes maximum, ou une image.",
 			format:
-				"Ce type de fichier n’est pas accepté. Choisissez une vidéo MP4 ou MOV (iPhone).",
-			hevc: "Cette vidéo est enregistrée en HEVC (« Haute efficacité »), un format pas encore accepté. Sur iPhone, choisissez Réglages › Appareil photo › Formats › « Le plus compatible », puis filmez à nouveau, ou exportez la vidéo en MP4.",
-			origin: "Actualisez la page avant de réessayer.",
-			unavailable: "Le service est indisponible. Réessayez dans un instant.",
-			conflict:
-				"Ce fichier ne peut plus être utilisé. Choisissez-le à nouveau.",
-			busy: "La vérification d’un autre de vos fichiers est en cours ou le serveur est occupé. Réessayez dans quelques secondes.",
+				"Ce type de fichier n’est pas accepté. Choisis une vidéo MP4 ou MOV (iPhone).",
+			hevc: "Cette vidéo est enregistrée en HEVC (« Haute efficacité »), un format pas encore accepté. Sur iPhone, va dans Réglages › Appareil photo › Formats › « Le plus compatible », puis filme à nouveau, ou exporte la vidéo en MP4.",
+			origin: "Actualise la page avant de réessayer.",
+			unavailable: "Le service est indisponible. Réessaie dans un instant.",
+			conflict: "Ce fichier ne peut plus être utilisé. Choisis-le à nouveau.",
+			busy: "La vérification d’un autre de tes fichiers est en cours ou le serveur est occupé. Réessaie dans quelques secondes.",
 			limit:
-				"Vous avez atteint la limite d’envois. Réessayez plus tard ou finalisez vos envois en cours.",
+				"Tu as atteint la limite d’envois. Réessaie plus tard ou finalise tes envois en cours.",
 			metadata:
-				"Impossible de retirer la localisation et les métadonnées de ce fichier. Exportez-le à nouveau depuis votre galerie, puis réessayez.",
+				"Impossible de retirer la localisation et les métadonnées de ce fichier. Exporte-le à nouveau depuis ta galerie, puis réessaie.",
 		},
 	},
 	en: {

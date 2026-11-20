@@ -8,7 +8,7 @@ export const messages = {
 		missing: "Page introuvable",
 		missingText: "Cette page n'existe pas ou n'est plus disponible.",
 		error: "Une erreur est survenue",
-		errorText: "Le contenu n'a pas pu être chargé. Réessayez dans un instant.",
+		errorText: "Le contenu n'a pas pu être chargé. Réessaie dans un instant.",
 		retry: "Réessayer",
 		backHome: "Retour à l'accueil",
 		loading: "Chargement…",

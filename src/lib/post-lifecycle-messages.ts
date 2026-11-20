@@ -16,7 +16,7 @@ export const lifecycleMessages = {
 		busy: "Traitement…",
 		privateArchive:
 			"Une archive reste consultable par son propriétaire. La suppression coupe aussi ses accès média privés.",
-		unavailable: "Impossible de terminer. Rechargez ou reprenez le nettoyage.",
+		unavailable: "Impossible de terminer. Recharge ou reprends le nettoyage.",
 	},
 	en: {
 		publish: "Publish draft",

@@ -1,5 +1,5 @@
 // Version this name whenever the offline document or precached assets change.
-export const PLATFORM_CACHE = "nfe-start-public-v4";
+export const PLATFORM_CACHE = "nfe-start-public-v5";
 const PUBLIC_ASSETS = [
 	"/offline.html",
 	"/logo.svg",
@@ -12,8 +12,8 @@ export const offlineDocument = `<!doctype html>
 <html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Hors connexion / Offline · NFE</title>
 <style>body{font:1.125rem system-ui,sans-serif;max-width:40rem;margin:10vh auto;padding:1.5rem;line-height:1.6;color:#171717;background:#fff}a{color:#174497}a:focus-visible{outline:3px solid #174497;outline-offset:4px}@media(prefers-color-scheme:dark){body{background:#171717;color:#fafafa}a{color:#a8c7ff}}</style>
-<main><img src="/icons/192.png" width="72" height="72" alt=""><h1>Vous êtes hors connexion</h1>
-<p>Reconnectez-vous pour consulter NFE. Aucune donnée de compte n’est disponible hors ligne.</p>
+<main><img src="/icons/192.png" width="72" height="72" alt=""><h1>Tu es hors connexion</h1>
+<p>Reconnecte-toi pour consulter NFE. Aucune donnée de compte n’est disponible hors ligne.</p>
 <p><a href="/fr">Réessayer en français</a></p>
 <section lang="en"><h2>You are offline</h2><p>Reconnect to use NFE. Account data is unavailable offline.</p>
 <p><a href="/en">Retry in English</a></p></section></main></html>`;

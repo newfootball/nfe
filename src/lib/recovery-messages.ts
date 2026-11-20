@@ -11,21 +11,21 @@ export const recoveryMessages = {
 		password: "Nouveau mot de passe",
 		oldPassword: "Mot de passe actuel",
 		requested:
-			"Si ce compte est éligible, un lien sera envoyé. Consultez votre boîte de réception.",
-		updated: "Modification effectuée. Reconnectez-vous après une récupération.",
+			"Si ce compte est éligible, un lien sera envoyé. Consulte ta boîte de réception.",
+		updated: "Modification effectuée. Reconnecte-toi après une récupération.",
 		failed:
-			"Impossible de terminer cette demande. Demandez un nouveau lien si nécessaire.",
+			"Impossible de terminer cette demande. Demande un nouveau lien si nécessaire.",
 		verified: "Email vérifié",
 		unverified: "Email non vérifié",
 		google: "Continuer avec Google",
 		challenge:
-			"Pour un compte sans mot de passe, utilisez le lien de récupération reçu par email.",
+			"Pour un compte sans mot de passe, utilise le lien de récupération reçu par email.",
 		signIn: "Se connecter",
 		googleSignUp: "S’inscrire avec Google",
 		googleExists:
-			"Un compte existe déjà avec cet email. Connectez-vous, puis associez Google depuis la sécurité du compte.",
+			"Un compte existe déjà avec cet email. Connecte-toi, puis associe Google depuis la sécurité du compte.",
 		googleNoAccount:
-			"Aucun compte n’est associé à ce compte Google. Inscrivez-vous avec Google, ou connectez-vous puis associez Google depuis la sécurité du compte.",
+			"Aucun compte n’est associé à ce compte Google. Inscris-toi avec Google, ou connecte-toi puis associe Google depuis la sécurité du compte.",
 		googleTitle: "Connexion avec Google",
 		googleLinked: "Un compte Google est associé à ce compte.",
 		googleNotLinked: "Aucun compte Google n’est associé à ce compte.",
@@ -35,17 +35,17 @@ export const recoveryMessages = {
 		googleUnlinkDone: "Compte Google dissocié.",
 		googleTaken: "Ce compte Google est déjà associé à un autre compte.",
 		googleOccupied:
-			"Un autre compte Google est déjà associé. Dissociez-le avant d’en associer un nouveau.",
+			"Un autre compte Google est déjà associé. Dissocie-le avant d’en associer un nouveau.",
 		googleLinkFailed:
-			"Impossible d’associer Google. Vérifiez votre mot de passe et réessayez.",
+			"Impossible d’associer Google. Vérifie ton mot de passe et réessaie.",
 		googleLinkPassword: "Mot de passe actuel",
 		googleLinkPasswordHint:
-			"Confirmez votre mot de passe pour associer un compte Google.",
+			"Confirme ton mot de passe pour associer un compte Google.",
 		googleLinkNeedsPassword:
-			"Définissez d’abord un mot de passe avec le lien « Mot de passe oublié » pour pouvoir associer Google.",
-		googleUnlinkFailed: "Impossible de dissocier Google. Réessayez.",
+			"Définis d’abord un mot de passe avec le lien « Mot de passe oublié » pour pouvoir associer Google.",
+		googleUnlinkFailed: "Impossible de dissocier Google. Réessaie.",
 		googleNeedsPassword:
-			"Google est votre seul moyen de connexion. Définissez d’abord un mot de passe avec le lien « Mot de passe oublié » pour pouvoir le dissocier.",
+			"Google est ton seul moyen de connexion. Définis d’abord un mot de passe avec le lien « Mot de passe oublié » pour pouvoir le dissocier.",
 	},
 	en: {
 		title: "Account access",

@@ -113,7 +113,7 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 	await page.reload();
 	await expect
 		.poll(() => page.evaluate(() => caches.keys()).catch(() => []))
-		.toEqual(["nfe-start-public-v4"]);
+		.toEqual(["nfe-start-public-v5"]);
 	await expect
 		.poll(() =>
 			page.evaluate(
@@ -137,7 +137,7 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 			await fetch(path).catch(() => null);
 	});
 	const cached = await page.evaluate(async () => {
-		const cache = await caches.open("nfe-start-public-v4");
+		const cache = await caches.open("nfe-start-public-v5");
 		return (await cache.keys())
 			.map((request) => new URL(request.url).pathname)
 			.sort();
@@ -163,7 +163,7 @@ test("same-URL legacy upgrade purges cached Next/private data; offline never rep
 		const response = await page.goto(path);
 		expect(response?.status()).toBe(503);
 		await expect(
-			page.getByRole("heading", { name: "Vous êtes hors connexion" }),
+			page.getByRole("heading", { name: "Tu es hors connexion" }),
 		).toBeVisible();
 		await expect(
 			page.getByRole("heading", { name: "You are offline" }),

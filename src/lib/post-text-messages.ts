@@ -23,14 +23,14 @@ export const postTextMessages = {
 			legacy: "Statut historique",
 		},
 		errors: {
-			unauthorized: "Connectez-vous pour continuer.",
+			unauthorized: "Connecte-toi pour continuer.",
 			forbidden: "Accès refusé.",
 			origin: "Origine de la requête refusée.",
 			invalid:
 				"Titre requis (200 caractères maximum), description de 10 000 caractères maximum.",
-			unavailable: "Service indisponible. Réessayez.",
+			unavailable: "Service indisponible. Réessaie.",
 			conflict:
-				"Cette publication a changé. Copiez votre texte puis rechargez la version actuelle.",
+				"Cette publication a changé. Copie ton texte puis recharge la version actuelle.",
 			notFound: "Publication introuvable.",
 		},
 	},
