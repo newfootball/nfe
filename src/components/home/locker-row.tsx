@@ -27,7 +27,6 @@ export function LockerRow({
 					<Link
 						to="/$locale/explore"
 						params={{ locale }}
-						search={{ q: "", tab: "users" }}
 						className={sectionLink}
 					>
 						{t.lockerFresh}
@@ -49,7 +48,6 @@ export function LockerRow({
 					<Link
 						to="/$locale/explore"
 						params={{ locale }}
-						search={{ q: "", tab: "users" }}
 						className={cn(
 							buttonVariants({ variant: "link", size: "inline" }),
 							"shrink-0",

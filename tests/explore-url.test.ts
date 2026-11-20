@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createMemoryHistory } from "@tanstack/react-router";
+import { createMemoryHistory, deepEqual } from "@tanstack/react-router";
 import { getRouter } from "../src/router";
 
 function routerAt(path: string) {
@@ -63,4 +63,41 @@ test("sign-in keeps a real returnTo", () => {
 		_includeValidateSearch: true,
 	} as never);
 	expect(location.href).toBe("/fr/sign-in?returnTo=%2Ffr%2Fprofile");
+});
+
+const tabs = ["top", "users", "posts"] as const;
+function activeTabs(path: string) {
+	const history = createMemoryHistory({ initialEntries: [path] });
+	const router = getRouter();
+	router.update({ ...router.options, history });
+	const current = router.parseLocation(history.location).search;
+	const search = { q: "", tab: "top", sort: "for-you", ...current };
+	return tabs.filter((tab) => {
+		const next = router.buildLocation({
+			to: "/$locale/explore",
+			params: { locale: "fr" },
+			search: { ...search, tab },
+		} as never);
+		return deepEqual(current, next.search, false);
+	});
+}
+
+for (const [path, tab] of [
+	["/fr/explore", "top"],
+	["/fr/explore?tab=users", "users"],
+	["/fr/explore?q=messi&tab=posts", "posts"],
+	["/fr/explore?sort=popular", "top"],
+] as const) {
+	test(`${path} marks only the ${tab} tab active with exact matching`, () => {
+		expect(activeTabs(path)).toEqual([tab]);
+	});
+}
+
+test("default explore entry point opens the All tab", () => {
+	const router = routerAt("/fr");
+	const location = router.buildLocation({
+		to: "/$locale/explore",
+		params: { locale: "fr" },
+	} as never);
+	expect(location.href).toBe("/fr/explore");
 });
