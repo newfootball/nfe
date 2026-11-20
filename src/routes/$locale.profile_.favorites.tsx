@@ -6,6 +6,7 @@ import { getSession } from "../lib/auth";
 import { favoritesOptions } from "../lib/interactions";
 import { interactionMessages } from "../lib/interactions-messages";
 import { messages } from "../lib/messages";
+import { titleHead } from "../lib/page-title";
 export const Route = createFileRoute("/$locale/profile_/favorites")({
 	beforeLoad: async ({ params }) => {
 		const r = await getSession();
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/$locale/profile_/favorites")({
 				search: { returnTo: `/${params.locale}/profile/favorites` },
 			});
 	},
+	head: ({ match, params }) => titleHead(match, params.locale, "favorites"),
 	component: Page,
 });
 function Page() {

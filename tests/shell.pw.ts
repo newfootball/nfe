@@ -34,6 +34,9 @@ test("SSR renders both languages and isolates concurrent readers", async ({
 	const missing = await request.get("/fr/missing");
 	expect(missing.status()).toBe(404);
 	expect(await missing.text()).toContain("Page introuvable");
+	expect(await missing.text()).toContain(
+		"<title>Page introuvable | NFE</title>",
+	);
 	const invalid = await request.get("/es");
 	expect(invalid.status()).toBe(404);
 	expect(await invalid.text()).toContain("Page introuvable");

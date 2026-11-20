@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ProfileForm } from "../components/profile/profile-form";
+import { titleHead } from "../lib/page-title";
 import { getOwnProfile } from "../lib/profile";
 export const Route = createFileRoute("/$locale/profile_/edit-user")({
 	loader: async ({ params }) => {
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/$locale/profile_/edit-user")({
 	},
 	staleTime: 0,
 	gcTime: 0,
+	head: ({ match, params }) => titleHead(match, params.locale, "editProfile"),
 	component: Page,
 });
 function Page() {

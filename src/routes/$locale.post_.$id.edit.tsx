@@ -3,6 +3,7 @@ import { PostLifecyclePanel } from "../components/posts/post-lifecycle-panel";
 import { PostTextForm } from "../components/posts/post-text-form";
 import { SettingsHeader } from "../components/settings";
 import { otherLocale } from "../lib/messages";
+import { titleHead } from "../lib/page-title";
 import { getOwnPost } from "../lib/post-text";
 import { postTextMessages } from "../lib/post-text-messages";
 import { privatePostTextResponse } from "../lib/post-text-response";
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/$locale/post_/$id/edit")({
 	staleTime: 0,
 	gcTime: 0,
 	preload: false,
+	head: ({ match, params }) => titleHead(match, params.locale, "editPost"),
 	component: Page,
 });
 function Page() {

@@ -4,6 +4,7 @@ import { AuthShell, Field, Notice } from "../components/auth-shell";
 import { buttonVariants } from "../components/ui/button";
 import { clearIdentityCache } from "../lib/auth-cache";
 import { authMessages } from "../lib/auth-messages";
+import { titleHead } from "../lib/page-title";
 import {
 	forgotPassword,
 	getVerification,
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/$locale/recovery")({
 			: "forgot",
 	}),
 	loader: () => getVerification(),
+	head: ({ match, params }) => titleHead(match, params.locale, "recovery"),
 	component: RecoveryPage,
 });
 function RecoveryPage() {

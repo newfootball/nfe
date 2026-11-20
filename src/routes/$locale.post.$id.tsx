@@ -9,6 +9,7 @@ import { ReportForm } from "../components/moderation/report-form";
 import { RouteNotFound } from "../components/route-states";
 import { postOptions } from "../lib/feed";
 import { postMediaPath } from "../lib/media-contract";
+import { pageTitleMessages } from "../lib/page-title-messages";
 import { getLocalePageContext } from "../lib/public-pages";
 import { publicHead, videoJsonLd } from "../lib/seo";
 export const Route = createFileRoute("/$locale/post/$id")({
@@ -25,13 +26,14 @@ export const Route = createFileRoute("/$locale/post/$id")({
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
 		const { post, seo } = loaderData;
+		const title = post.title || pageTitleMessages[seo.locale].post;
 		const path = `/${seo.locale}/post/${encodeURIComponent(post.id)}`;
 		return publicHead(
 			seo.origin,
 			path,
 			seo.locale,
-			post.title,
-			post.description || post.title,
+			title,
+			post.description || title,
 			{
 				type: "video.other",
 				image: { url: post.mediaPreview, alt: post.title, large: true },

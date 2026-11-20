@@ -8,6 +8,7 @@ import { PublishForm } from "../components/media/publish-form";
 import { Button } from "../components/ui/button";
 import { mediaMessages } from "../lib/media-messages";
 import { messages } from "../lib/messages";
+import { titleHead } from "../lib/page-title";
 import { getOwnProfile } from "../lib/profile";
 export const Route = createFileRoute("/$locale/publish")({
 	loader: async ({ params }) => {
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/$locale/publish")({
 	headers: () => ({ "Cache-Control": "private, no-store" }),
 	pendingComponent: Pending,
 	errorComponent: Failure,
+	head: ({ match, params }) => titleHead(match, params.locale, "publish"),
 	component: Page,
 });
 function Page() {

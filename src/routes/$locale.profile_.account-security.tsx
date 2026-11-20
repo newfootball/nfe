@@ -13,6 +13,7 @@ import {
 import { getSession } from "../lib/auth";
 import { notificationMessages } from "../lib/notification-messages";
 import { getGoogleLink } from "../lib/oauth-link";
+import { titleHead } from "../lib/page-title";
 import { profileMessages } from "../lib/profile-messages";
 import { getVerification } from "../lib/recovery";
 import { recoveryMessages } from "../lib/recovery-messages";
@@ -50,6 +51,8 @@ export const Route = createFileRoute("/$locale/profile_/account-security")({
 	},
 	staleTime: 0,
 	gcTime: 0,
+	head: ({ match, params }) =>
+		titleHead(match, params.locale, "accountSecurity"),
 	component: Page,
 });
 function Page() {

@@ -4,6 +4,7 @@ import {
 	PostStatusLabel,
 	SettingsHeader,
 } from "../components/settings";
+import { titleHead } from "../lib/page-title";
 import { getOwnPosts } from "../lib/post-text";
 import { ownPostsSearch } from "../lib/post-text-input";
 import { postTextMessages } from "../lib/post-text-messages";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/$locale/post_/my")({
 	staleTime: 0,
 	gcTime: 0,
 	preload: false,
+	head: ({ match, params }) => titleHead(match, params.locale, "myPosts"),
 	component: Page,
 });
 function Page() {

@@ -15,6 +15,7 @@ import { Button } from "../components/ui/button";
 import { type Place, PlaceIdSchema, SCOUTING_RADII } from "../lib/geo-contract";
 import { geoMessages } from "../lib/geo-messages";
 import { messages } from "../lib/messages";
+import { titleHead } from "../lib/page-title";
 import { getOwnProfile } from "../lib/profile";
 import { LEVELS, POSITIONS } from "../lib/profile-contract";
 import { positionMessages, profileMessages } from "../lib/profile-messages";
@@ -122,6 +123,7 @@ export const Route = createFileRoute("/$locale/scouting")({
 	},
 	headers: () => ({ "Cache-Control": "private, no-store" }),
 	staleTime: 0,
+	head: ({ match, params }) => titleHead(match, params.locale, "scouting"),
 	component: Page,
 });
 const control =
