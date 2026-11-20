@@ -5,6 +5,7 @@ import type { Locale } from "../../lib/messages";
 import { hasLevel, type PublicProfile } from "../../lib/profile-contract";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
 import { ageOf } from "../../lib/profile-visibility";
+import { cn } from "../../lib/utils";
 import { FollowControls } from "../follow/follow-controls";
 import { Icon, type IconName } from "../home/icon";
 import { Button } from "../ui/button";
@@ -60,12 +61,10 @@ export function ProfileView({
 			{
 				icon: "ball",
 				label: t.position,
-				value: profile.position
-					.map(
-						(v) =>
-							positionMessages[locale][v as keyof typeof positionMessages.fr],
-					)
-					.join(" · "),
+				value: profile.position.map(
+					(v) =>
+						positionMessages[locale][v as keyof typeof positionMessages.fr],
+				),
 			},
 			{
 				icon: "boot",
@@ -98,8 +97,8 @@ export function ProfileView({
 				value: profile.jerseyNumber === null ? "" : `#${profile.jerseyNumber}`,
 			},
 			{ icon: "location", label: t.city, value: profile.localisation ?? "" },
-		] satisfies { icon: IconName; label: string; value: string }[]
-	).filter((fact) => fact.value);
+		] satisfies { icon: IconName; label: string; value: string | string[] }[]
+	).filter((fact) => fact.value.length > 0);
 	return (
 		<article className="space-y-6">
 			<header className="relative flex items-center gap-5 sm:gap-6">
@@ -189,14 +188,33 @@ export function ProfileView({
 			{facts.length > 0 && (
 				<dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-hair py-5 sm:grid-cols-3">
 					{facts.map((fact) => (
-						<div key={fact.label} className="min-w-0">
+						<div
+							key={fact.label}
+							className={cn(
+								"min-w-0",
+								Array.isArray(fact.value) && "col-span-full",
+							)}
+						>
 							<dt className="flex items-center gap-1.5 font-label tracking-[0.16em] uppercase text-[11px] text-muted-foreground">
 								<Icon name={fact.icon} className="shrink-0 size-4" />
 								{fact.label}
 							</dt>
-							<dd className="mt-1.5 font-medium leading-snug text-[15px] break-words">
-								{fact.value}
-							</dd>
+							{Array.isArray(fact.value) ? (
+								<dd className="flex flex-wrap gap-1.5 mt-2">
+									{fact.value.map((item) => (
+										<span
+											key={item}
+											className="border border-hair px-2.5 py-1 font-medium leading-none text-[13px]"
+										>
+											{item}
+										</span>
+									))}
+								</dd>
+							) : (
+								<dd className="mt-1.5 font-medium leading-snug text-[15px] break-words">
+									{fact.value}
+								</dd>
+							)}
 						</div>
 					))}
 				</dl>
