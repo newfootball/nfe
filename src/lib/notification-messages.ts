@@ -19,15 +19,14 @@ export const notificationMessages = {
 		emptyHint:
 			"Les mentions j’aime, commentaires, abonnements, messages et décisions de modération apparaîtront ici.",
 		preferences: "Préférences",
-		preferencesHint:
-			"Choisissez les notifications que vous souhaitez recevoir.",
+		preferencesHint: "Choisis les notifications que tu souhaites recevoir.",
 		preferencesUnavailable: "Préférences bientôt disponibles.",
 		preferencesSaved: "Préférences enregistrées",
 		inApp: "Dans l’app",
 		push: "Push",
 		pushTitle: "Notifications push",
 		pushHint:
-			"Recevez les notifications sur cet appareil, même quand NFE est fermé. Les décisions de modération sont toujours envoyées.",
+			"Reçois les notifications sur cet appareil, même quand NFE est fermé. Les décisions de modération sont toujours envoyées.",
 		pushEnable: "Activer sur cet appareil",
 		pushDisable: "Désactiver sur cet appareil",
 		pushOn: "Activées sur cet appareil",
@@ -38,8 +37,8 @@ export const notificationMessages = {
 		pushUnavailable: "Notifications push bientôt disponibles.",
 		pushError: "Impossible de modifier les notifications push",
 		types: {
-			LIKE: "J’aime sur vos publications",
-			COMMENT: "Commentaires sur vos publications",
+			LIKE: "J’aime sur tes publications",
+			COMMENT: "Commentaires sur tes publications",
 			FOLLOW: "Nouveaux abonnés",
 			MESSAGE: "Messages privés",
 		},
@@ -91,13 +90,13 @@ const actions: Record<
 	Record<NotificationType, (name: string) => string>
 > = {
 	fr: {
-		LIKE: (n) => `${n} a aimé votre publication`,
-		COMMENT: (n) => `${n} a commenté votre publication`,
-		FOLLOW: (n) => `${n} vous suit`,
-		MESSAGE: (n) => `${n} vous a envoyé un message`,
-		POST_REJECTED: () => "Votre publication a été retirée par la modération",
-		POST_RESTORED: () => "Votre publication a été rétablie par la modération",
-		REPORT_REVIEWED: () => "Votre signalement a été traité, merci",
+		LIKE: (n) => `${n} a aimé ta publication`,
+		COMMENT: (n) => `${n} a commenté ta publication`,
+		FOLLOW: (n) => `${n} te suit`,
+		MESSAGE: (n) => `${n} t’a envoyé un message`,
+		POST_REJECTED: () => "Ta publication a été retirée par la modération",
+		POST_RESTORED: () => "Ta publication a été rétablie par la modération",
+		REPORT_REVIEWED: () => "Ton signalement a été traité, merci",
 	},
 	en: {
 		LIKE: (n) => `${n} liked your post`,

@@ -97,7 +97,7 @@ test("reader locale and enum drive display, arbitrary actor names are never pars
 			type: "LIKE",
 			actor: { id: null, name: null, image: null },
 		}),
-	).toBe("Quelqu’un a aimé votre publication");
+	).toBe("Quelqu’un a aimé ta publication");
 	expect(
 		notificationText("en", {
 			type: "MESSAGE",

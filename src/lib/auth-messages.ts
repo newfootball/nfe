@@ -16,14 +16,13 @@ export const authMessages = {
 		noAccount: "Pas encore de compte ?",
 		haveAccount: "Déjà un compte ?",
 		errors: {
-			credentials: "Impossible de vous authentifier avec ces informations.",
-			unauthorized: "Veuillez vous reconnecter.",
+			credentials: "Impossible de t’authentifier avec ces informations.",
+			unauthorized: "Reconnecte-toi.",
 			forbidden: "Accès refusé.",
-			unavailable: "Service indisponible. Réessayez plus tard.",
-			origin: "Requête refusée. Rechargez la page.",
+			unavailable: "Service indisponible. Réessaie plus tard.",
+			origin: "Requête refusée. Recharge la page.",
 			invalid: "Informations invalides.",
-			limited:
-				"Trop d’inscriptions depuis ce réseau. Réessayez dans une heure.",
+			limited: "Trop d’inscriptions depuis ce réseau. Réessaie dans une heure.",
 		},
 	},
 	en: {

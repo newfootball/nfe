@@ -4,9 +4,9 @@ export const geoMessages = {
 		loading: "Recherche…",
 		empty: "Aucune ville trouvée.",
 		error: "Recherche de villes indisponible.",
-		pick: "Choisissez une ville dans la liste.",
+		pick: "Choisis une ville dans la liste.",
 		legacy:
-			"Ville non localisée : choisissez-la dans la liste pour apparaître dans les recherches.",
+			"Ville non localisée : choisis-la dans la liste pour apparaître dans les recherches.",
 		clear: "Effacer la ville",
 		anyCity: "Toutes les villes",
 		city: "Ville",

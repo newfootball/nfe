@@ -20,7 +20,7 @@ export const glossary: Localized<Glossary> = {
 		description:
 			"Postes, catégories, compétitions, recrutement et vidéo : le glossaire NFE explique simplement les termes du football amateur.",
 		intro:
-			"Joueur, parent, entraîneur ou recruteur : retrouvez les définitions des mots les plus utilisés dans le football amateur et sur NFE.",
+			"Joueur, parent, entraîneur ou recruteur : retrouve les définitions des mots les plus utilisés dans le football amateur et sur NFE.",
 		groups: [
 			{
 				title: "Postes",
@@ -179,7 +179,7 @@ export const glossary: Localized<Glossary> = {
 						id: "highlights",
 						term: "Vidéo de temps forts (highlights)",
 						definition:
-							"Montage court de vos meilleures actions : buts, passes décisives, arrêts, dribbles. C'est le format le plus regardé par les recruteurs.",
+							"Montage court de tes meilleures actions : buts, passes décisives, arrêts, dribbles. C'est le format le plus regardé par les recruteurs.",
 					},
 					{
 						id: "match-complet",
@@ -198,19 +198,19 @@ export const glossary: Localized<Glossary> = {
 						id: "maillot",
 						term: "Maillot",
 						definition:
-							"Avatar NFE affichant votre numéro et votre nom, qui vous identifie dans le fil et les commentaires.",
+							"Avatar NFE affichant ton numéro et ton nom, qui t'identifie dans le fil et les commentaires.",
 					},
 					{
 						id: "vestiaire",
 						term: "Vestiaire",
 						definition:
-							"Rangée des publications récentes des membres que vous suivez, en haut de la page d'accueil.",
+							"Rangée des publications récentes des membres que tu suis, en haut de la page d'accueil.",
 					},
 					{
 						id: "fil",
 						term: "Fil d'actualité",
 						definition:
-							"Flux des vidéos et photos publiées par la communauté, classées pour vous faire découvrir de nouveaux talents.",
+							"Flux des vidéos et photos publiées par la communauté, classées pour te faire découvrir de nouveaux talents.",
 					},
 				],
 			},

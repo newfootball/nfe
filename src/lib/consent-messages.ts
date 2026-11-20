@@ -2,7 +2,7 @@ export const consentMessages = {
 	fr: {
 		manage: "Préférences cookies",
 		title: "Enregistrement des sessions",
-		body: "Avec votre accord, nous enregistrons anonymement votre navigation (clics, défilement, pages vues) pour corriger les bugs et améliorer NFE. Aucun cookie publicitaire.",
+		body: "Avec ton accord, nous enregistrons anonymement ta navigation (clics, défilement, pages vues) pour corriger les bugs et améliorer NFE. Aucun cookie publicitaire.",
 		accept: "Accepter",
 		refuse: "Refuser",
 		more: "En savoir plus",

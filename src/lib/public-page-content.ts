@@ -3,7 +3,7 @@
 export const publicPageContent = {
 	fr: {
 		"about-us": {
-			title: "Découvrez les talents du football amateur",
+			title: "Découvre les talents du football amateur",
 			description:
 				"NFE est une plateforme dédiée à la mise en relation des joueurs, entraîneurs et clubs de football amateur. Nous croyons en l'accessibilité des opportunités footballistiques pour tous, quelle que soit leur origine.",
 			"mission-title": "Notre mission",
@@ -13,13 +13,13 @@ export const publicPageContent = {
 			contact: "Nous contacter",
 			"for-players-title": "Pour les joueurs",
 			"for-players":
-				"Créez votre profil, mettez en valeur vos compétences et faites-vous découvrir par des clubs et des entraîneurs. Partagez votre parcours et connectez-vous avec d'autres joueurs.",
+				"Crée ton profil, mets en valeur tes compétences et fais-toi découvrir par des clubs et des entraîneurs. Partage ton parcours et connecte-toi avec d'autres joueurs.",
 			"for-coaches-title": "Pour les entraîneurs",
 			"for-coaches":
-				"Trouvez des talents prometteurs, partagez votre expertise et développez votre réputation dans la communauté du football amateur.",
+				"Trouve des talents prometteurs, partage ton expertise et développe ta réputation dans la communauté du football amateur.",
 			"for-clubs-title": "Pour les clubs",
 			"for-clubs":
-				"Découvrez des joueurs talentueux, connectez-vous avec des entraîneurs qualifiés et développez la présence de votre club dans le football amateur.",
+				"Découvre des joueurs talentueux, connecte-toi avec des entraîneurs qualifiés et développe la présence de ton club dans le football amateur.",
 			"values-title": "Nos valeurs",
 			"value-community": "Communauté",
 			"value-community-desc":
@@ -38,8 +38,8 @@ export const publicPageContent = {
 			title: "Nous contacter",
 			"email-label": "Email",
 			description:
-				"Une question ou un retour ? Écrivez-nous, nous vous répondrons rapidement.",
-			"social-title": "Suivez-nous",
+				"Une question ou un retour ? Écris-nous, nous te répondrons rapidement.",
+			"social-title": "Suis-nous",
 			"form-name": "Nom",
 			"form-email": "Email",
 			"form-subject": "Sujet",
@@ -48,16 +48,16 @@ export const publicPageContent = {
 			"form-submit": "Envoyer",
 			"form-pending": "Envoi…",
 			"form-privacy":
-				"Vos informations servent uniquement à répondre à votre message.",
-			"form-success": "Merci, votre message a bien été envoyé.",
+				"Tes informations servent uniquement à répondre à ton message.",
+			"form-success": "Merci, ton message a bien été envoyé.",
 			"form-again": "Envoyer un autre message",
-			"form-invalid": "Vérifiez les champs du formulaire.",
-			"form-expired": "La page a expiré. Rechargez-la puis réessayez.",
-			"form-challenge": "La vérification anti-robot a échoué. Réessayez.",
-			"form-rate": "Trop d'envois récents. Réessayez dans quelques minutes.",
+			"form-invalid": "Vérifie les champs du formulaire.",
+			"form-expired": "La page a expiré. Recharge-la puis réessaie.",
+			"form-challenge": "La vérification anti-robot a échoué. Réessaie.",
+			"form-rate": "Trop d'envois récents. Réessaie dans quelques minutes.",
 			"form-unavailable":
-				"L'envoi est indisponible pour le moment. Écrivez-nous directement par email.",
-			"direct-label": "Ou écrivez-nous directement",
+				"L'envoi est indisponible pour le moment. Écris-nous directement par email.",
+			"direct-label": "Ou écris-nous directement",
 		},
 	},
 	en: {

@@ -40,7 +40,7 @@ export const profileMessages = {
 		verified: "Vérifié",
 		password: "Mot de passe",
 		emailReadonly:
-			"Votre adresse e-mail est en lecture seule. Le changement sécurisé sera disponible avec le parcours de vérification du compte.",
+			"Ton adresse e-mail est en lecture seule. Le changement sécurisé sera disponible avec le parcours de vérification du compte.",
 		privateNotice:
 			"Ces informations restent privées : date de naissance, nom complet, licence, effectif et fonction dans le club.",
 		publicFields: "Visible sur mon profil public",
@@ -84,13 +84,13 @@ export const profileMessages = {
 		},
 		feet: { LEFT: "Gauche", RIGHT: "Droit", BOTH: "Les deux" },
 		errors: {
-			unauthorized: "Connectez-vous pour continuer.",
+			unauthorized: "Connecte-toi pour continuer.",
 			forbidden: "Accès refusé.",
 			origin: "Origine de la requête refusée.",
-			invalid: "Vérifiez les champs saisis.",
-			unavailable: "Service indisponible. Réessayez.",
+			invalid: "Vérifie les champs saisis.",
+			unavailable: "Service indisponible. Réessaie.",
 			conflict:
-				"Ce nom est déjà pris ou le profil a changé. Rechargez et réessayez.",
+				"Ce nom est déjà pris ou le profil a changé. Recharge et réessaie.",
 			notFound: "Profil introuvable.",
 		},
 	},

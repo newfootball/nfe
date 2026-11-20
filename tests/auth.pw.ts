@@ -409,7 +409,7 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 			});
 			await expect(page.getByRole("alert")).toHaveText(
 				locale === "fr"
-					? "Impossible de vous authentifier avec ces informations."
+					? "Impossible de t’authentifier avec ces informations."
 					: "Unable to authenticate with these details.",
 			);
 		}
