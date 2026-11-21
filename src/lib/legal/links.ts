@@ -1,7 +1,7 @@
 import type { Locale } from "../messages";
+import { sellsOffers } from "./entity";
 
-/** Footer and site-map order; every path is served under /fr and /en. */
-export const legalLinks = {
+const allLegalLinks = {
 	fr: [
 		{ path: "/legal-notice", label: "Mentions légales" },
 		{ path: "/terms", label: "CGU" },
@@ -23,3 +23,16 @@ export const legalLinks = {
 		{ path: "/contact", label: "Contact" },
 	],
 } as const satisfies Record<Locale, readonly { path: string; label: string }[]>;
+
+/** Footer and site-map order; every path is served under /fr and /en. Terms of sale only once offers are sold. */
+export const legalLinks: Record<
+	Locale,
+	readonly { path: string; label: string }[]
+> = {
+	fr: allLegalLinks.fr.filter(
+		(link) => sellsOffers() || link.path !== "/sales-terms",
+	),
+	en: allLegalLinks.en.filter(
+		(link) => sellsOffers() || link.path !== "/sales-terms",
+	),
+};

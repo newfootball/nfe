@@ -1,21 +1,26 @@
-import { legalEntity } from "./entity";
+import { legalEntity, sellsOffers } from "./entity";
 import type { LegalDocument, Localized } from "./types";
 
 const e = legalEntity.fr;
 const n = legalEntity.en;
+const company = sellsOffers();
+const controllerFr = company ? e.companyName : "l'éditeur de NFE";
+const controllerEn = company ? n.companyName : "the publisher of NFE";
 
 export const privacy: Localized<LegalDocument> = {
 	fr: {
 		title: "Politique de confidentialité",
 		description:
 			"Comment NFE collecte, utilise et protège vos données personnelles : finalités, bases légales, durées de conservation, destinataires et droits RGPD.",
-		intro: `Cette politique explique comment ${e.companyName} (« NFE », « nous »), responsable de traitement, traite les données personnelles des utilisateurs de ${e.site} et de l'application NFE, conformément au règlement (UE) 2016/679 (RGPD) et à la loi « Informatique et Libertés » du 6 janvier 1978 modifiée.`,
+		intro: `Cette politique explique comment ${controllerFr} (« NFE », « nous »), responsable de traitement, traite les données personnelles des utilisateurs de ${e.site} et de l'application NFE, conformément au règlement (UE) 2016/679 (RGPD) et à la loi « Informatique et Libertés » du 6 janvier 1978 modifiée.`,
 		sections: [
 			{
 				id: "responsable",
 				title: "1. Responsable de traitement",
 				blocks: [
-					`${e.companyName}, ${e.address}. Pour toute question relative à vos données : ${e.privacyEmail}.`,
+					company
+						? `${e.companyName}, ${e.address}. Pour toute question relative à vos données : ${e.privacyEmail}.`
+						: `L'éditeur du site, personne physique agissant à titre non professionnel (voir les mentions légales). Pour toute question relative à vos données : ${e.privacyEmail}.`,
 				],
 			},
 			{
@@ -162,13 +167,15 @@ export const privacy: Localized<LegalDocument> = {
 		title: "Privacy policy",
 		description:
 			"How NFE collects, uses and protects your personal data: purposes, legal bases, retention periods, recipients and your GDPR rights.",
-		intro: `This policy explains how ${n.companyName} ("NFE", "we"), as data controller, processes the personal data of users of ${n.site} and the NFE application, in accordance with Regulation (EU) 2016/679 (GDPR) and the amended French Data Protection Act of 6 January 1978.`,
+		intro: `This policy explains how ${controllerEn} ("NFE", "we"), as data controller, processes the personal data of users of ${n.site} and the NFE application, in accordance with Regulation (EU) 2016/679 (GDPR) and the amended French Data Protection Act of 6 January 1978.`,
 		sections: [
 			{
 				id: "controller",
 				title: "1. Data controller",
 				blocks: [
-					`${n.companyName}, ${n.address}. For any question about your data: ${n.privacyEmail}.`,
+					company
+						? `${n.companyName}, ${n.address}. For any question about your data: ${n.privacyEmail}.`
+						: `The site publisher, a private individual acting on a non-professional basis (see the legal notice). For any question about your data: ${n.privacyEmail}.`,
 				],
 			},
 			{

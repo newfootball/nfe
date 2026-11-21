@@ -1,8 +1,58 @@
-import { legalEntity } from "./entity";
-import type { LegalDocument, Localized } from "./types";
+import { legalEntity, sellsOffers } from "./entity";
+import type { LegalBlock, LegalDocument, Localized } from "./types";
 
 const e = legalEntity.fr;
 const n = legalEntity.en;
+const company = sellsOffers();
+
+const publisherFr: LegalBlock[] = company
+	? [
+			`Le site ${e.site} et l'application NFE sont édités par :`,
+			{
+				list: [
+					`Dénomination : ${e.companyName}`,
+					`Forme juridique : ${e.legalForm}`,
+					`Capital social : ${e.shareCapital}`,
+					`Immatriculation : ${e.registration}`,
+					`TVA intracommunautaire : ${e.vatNumber}`,
+					`Siège social : ${e.address}`,
+					`Adresse électronique : ${e.email}`,
+				],
+			},
+		]
+	: [
+			`Le site ${e.site} et l'application NFE sont édités par une personne physique, à titre non professionnel.`,
+			`Conformément à l'article 6-III-2 de la loi n° 2004-575 du 21 juin 2004 (LCEN), l'éditeur a choisi de préserver son anonymat : ses éléments d'identification personnels ont été communiqués à l'hébergeur mentionné ci-dessous.`,
+			`Contact de l'éditeur : ${e.email}.`,
+		];
+
+const publisherEn: LegalBlock[] = company
+	? [
+			`The website ${n.site} and the NFE application are published by:`,
+			{
+				list: [
+					`Name: ${n.companyName}`,
+					`Legal form: ${n.legalForm}`,
+					`Share capital: ${n.shareCapital}`,
+					`Registration: ${n.registration}`,
+					`EU VAT number: ${n.vatNumber}`,
+					`Registered office: ${n.address}`,
+					`Email: ${n.email}`,
+				],
+			},
+		]
+	: [
+			`The website ${n.site} and the NFE application are published by a private individual, on a non-professional basis.`,
+			`In accordance with article 6-III-2 of French law no. 2004-575 of 21 June 2004 (LCEN), the publisher has chosen to remain anonymous: their personal identification details have been provided to the host named below.`,
+			`Publisher contact: ${n.email}.`,
+		];
+
+const directorFr = company
+	? `Le directeur de la publication est ${e.publicationDirector}, joignable à l'adresse ${e.email}.`
+	: `Le directeur de la publication est l'éditeur du site, joignable à l'adresse ${e.email}.`;
+const directorEn = company
+	? `The publication director is ${n.publicationDirector}, reachable at ${n.email}.`
+	: `The publication director is the site publisher, reachable at ${n.email}.`;
 
 export const legalNotice: Localized<LegalDocument> = {
 	fr: {
@@ -15,27 +65,12 @@ export const legalNotice: Localized<LegalDocument> = {
 			{
 				id: "editeur",
 				title: "1. Éditeur du site",
-				blocks: [
-					`Le site ${e.site} et l'application NFE sont édités par :`,
-					{
-						list: [
-							`Dénomination : ${e.companyName}`,
-							`Forme juridique : ${e.legalForm}`,
-							`Capital social : ${e.shareCapital}`,
-							`Immatriculation : ${e.registration}`,
-							`TVA intracommunautaire : ${e.vatNumber}`,
-							`Siège social : ${e.address}`,
-							`Adresse électronique : ${e.email}`,
-						],
-					},
-				],
+				blocks: publisherFr,
 			},
 			{
 				id: "directeur-publication",
 				title: "2. Directeur de la publication",
-				blocks: [
-					`Le directeur de la publication est ${e.publicationDirector}, joignable à l'adresse ${e.email}.`,
-				],
+				blocks: [directorFr],
 			},
 			{
 				id: "hebergement",
@@ -99,27 +134,12 @@ export const legalNotice: Localized<LegalDocument> = {
 			{
 				id: "publisher",
 				title: "1. Publisher",
-				blocks: [
-					`The website ${n.site} and the NFE application are published by:`,
-					{
-						list: [
-							`Name: ${n.companyName}`,
-							`Legal form: ${n.legalForm}`,
-							`Share capital: ${n.shareCapital}`,
-							`Registration: ${n.registration}`,
-							`EU VAT number: ${n.vatNumber}`,
-							`Registered office: ${n.address}`,
-							`Email: ${n.email}`,
-						],
-					},
-				],
+				blocks: publisherEn,
 			},
 			{
 				id: "publication-director",
 				title: "2. Publication director",
-				blocks: [
-					`The publication director is ${n.publicationDirector}, reachable at ${n.email}.`,
-				],
+				blocks: [directorEn],
 			},
 			{
 				id: "hosting",
