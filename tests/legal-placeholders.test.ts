@@ -43,7 +43,16 @@ describe("legal entity config", () => {
 		).toContain("host.name");
 	});
 
-	test.todo("is complete: the owner must supply the publisher, host and mediator data (issue #108)", () => {
+	test("an individual publisher needs no company field", () => {
+		expect(
+			missingLegalFields({ ...legalEntityConfig, publisher: "individual" }),
+		).not.toContain("companyName");
+		expect(
+			missingLegalFields({ ...legalEntityConfig, publisher: "company" }),
+		).toContain("companyName");
+	});
+
+	test.todo("is complete: the owner must supply the session replay retention (issue #108)", () => {
 		expect(missingLegalFields()).toEqual([]);
 	});
 });

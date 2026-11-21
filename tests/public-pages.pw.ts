@@ -17,7 +17,6 @@ test("historical pages expose localized content and metadata without JavaScript"
 			"legal-notice",
 			"privacy",
 			"terms",
-			"sales-terms",
 			"cookies",
 			"glossary",
 			locale === "fr" ? "glossary/gardien" : "glossary/goalkeeper",

@@ -1,15 +1,16 @@
-import { legalEntity } from "./entity";
+import { legalEntity, sellsOffers } from "./entity";
 import type { LegalDocument, Localized } from "./types";
 
 const e = legalEntity.fr;
 const n = legalEntity.en;
+const company = sellsOffers();
 
 export const terms: Localized<LegalDocument> = {
 	fr: {
 		title: "Conditions générales d'utilisation",
 		description:
 			"Conditions générales d'utilisation de NFE : inscription, profils, publication de vidéos, règles de la communauté, modération et responsabilités.",
-		intro: `Les présentes conditions générales d'utilisation (« CGU ») régissent l'accès et l'utilisation du site ${e.site} et de l'application NFE (le « Service »), édités par ${e.companyName}. Elles constituent un contrat entre vous et NFE.`,
+		intro: `Les présentes conditions générales d'utilisation (« CGU ») régissent l'accès et l'utilisation du site ${e.site} et de l'application NFE (le « Service »), édités par ${company ? e.companyName : "un particulier (voir les mentions légales)"}. Elles constituent un contrat entre vous et NFE.`,
 		sections: [
 			{
 				id: "objet",
@@ -84,7 +85,9 @@ export const terms: Localized<LegalDocument> = {
 				id: "offres-payantes",
 				title: "8. Offres payantes",
 				blocks: [
-					"Certaines fonctionnalités peuvent être proposées contre paiement. Leur souscription est régie par les conditions générales de vente (CGV), qui complètent les présentes CGU.",
+					company
+						? "Certaines fonctionnalités peuvent être proposées contre paiement. Leur souscription est régie par les conditions générales de vente (CGV), qui complètent les présentes CGU."
+						: "Le Service est actuellement entièrement gratuit. Si des fonctionnalités payantes sont proposées à l'avenir, leur souscription sera régie par des conditions générales de vente publiées au préalable.",
 				],
 			},
 			{
@@ -119,7 +122,7 @@ export const terms: Localized<LegalDocument> = {
 				id: "droit-applicable",
 				title: "13. Droit applicable et litiges",
 				blocks: [
-					"Les présentes CGU sont soumises au droit français. En cas de litige, une solution amiable sera recherchée avant toute action. Le consommateur peut recourir gratuitement à un médiateur de la consommation (voir CGV). À défaut, les tribunaux français compétents seront saisis, sous réserve des règles d'ordre public protectrices du consommateur.",
+					`Les présentes CGU sont soumises au droit français. En cas de litige, une solution amiable sera recherchée avant toute action.${company ? " Le consommateur peut recourir gratuitement à un médiateur de la consommation (voir CGV)." : ""} À défaut, les tribunaux français compétents seront saisis, sous réserve des règles d'ordre public protectrices du consommateur.`,
 				],
 			},
 			{
@@ -133,7 +136,7 @@ export const terms: Localized<LegalDocument> = {
 		title: "Terms of use",
 		description:
 			"NFE terms of use: sign-up, profiles, video posting, community rules, moderation and liability.",
-		intro: `These terms of use ("Terms") govern access to and use of ${n.site} and the NFE application (the "Service"), published by ${n.companyName}. They form a contract between you and NFE.`,
+		intro: `These terms of use ("Terms") govern access to and use of ${n.site} and the NFE application (the "Service"), published by ${company ? n.companyName : "a private individual (see the legal notice)"}. They form a contract between you and NFE.`,
 		sections: [
 			{
 				id: "purpose",
@@ -208,7 +211,9 @@ export const terms: Localized<LegalDocument> = {
 				id: "paid-offers",
 				title: "8. Paid offers",
 				blocks: [
-					"Some features may be offered for a fee. Subscriptions are governed by the terms of sale, which supplement these Terms.",
+					company
+						? "Some features may be offered for a fee. Subscriptions are governed by the terms of sale, which supplement these Terms."
+						: "The Service is currently entirely free. If paid features are offered in the future, subscribing to them will be governed by terms of sale published beforehand.",
 				],
 			},
 			{
@@ -243,7 +248,7 @@ export const terms: Localized<LegalDocument> = {
 				id: "governing-law",
 				title: "13. Governing law and disputes",
 				blocks: [
-					"These Terms are governed by French law. In case of dispute, an amicable solution will be sought first. Consumers may use a consumer mediator free of charge (see Terms of sale). Failing that, the competent French courts have jurisdiction, subject to mandatory consumer protection rules.",
+					`These Terms are governed by French law. In case of dispute, an amicable solution will be sought first.${company ? " Consumers may use a consumer mediator free of charge (see Terms of sale)." : ""} Failing that, the competent French courts have jurisdiction, subject to mandatory consumer protection rules.`,
 				],
 			},
 			{

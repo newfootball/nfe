@@ -8,6 +8,7 @@ import {
 } from "./directory-input";
 import { publicReadConnection } from "./feed.server";
 import { glossaryTermIds } from "./legal";
+import { sellsOffers } from "./legal/entity";
 import { excludeHidden } from "./listing-visibility.server";
 import { isIndexable, type LocaleAlternates } from "./seo";
 
@@ -91,7 +92,7 @@ export function publicPageEntries(): SitemapEntry[] {
 			"/contact",
 			"/legal-notice",
 			"/terms",
-			"/sales-terms",
+			...(sellsOffers() ? ["/sales-terms"] : []),
 			"/privacy",
 			"/cookies",
 			"/glossary",

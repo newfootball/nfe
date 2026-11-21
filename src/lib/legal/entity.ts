@@ -4,7 +4,14 @@ export const LEGAL_UPDATED = "2026-11-16";
 
 type Pending = string | null;
 
+type PublisherKind = "individual" | "company";
+
 type LegalEntityConfig = {
+	/**
+	 * `individual`: non-professional publisher, identity given to the host only (LCEN art. 6-III-2).
+	 * The company fields, the mediator and the terms of sale apply only to `company`.
+	 */
+	publisher: PublisherKind;
 	brand: string;
 	site: string;
 	email: string;
@@ -29,6 +36,7 @@ type LegalEntityConfig = {
  * `null` marks a value the owner has not supplied yet; never put a template placeholder here.
  */
 export const legalEntityConfig: LegalEntityConfig = {
+	publisher: "individual",
 	brand: "NFE — Next Football Experience",
 	site: "https://nfe-foot.com",
 	email: "contact@nfe-foot.com",
@@ -40,7 +48,11 @@ export const legalEntityConfig: LegalEntityConfig = {
 	vatNumber: null,
 	address: null,
 	publicationDirector: null,
-	host: { name: null, address: null, contact: null },
+	host: {
+		name: "Hostinger International Ltd",
+		address: "61 Lordou Vironos str., 6023 Larnaca, Chypre",
+		contact: "https://www.hostinger.fr/contact",
+	},
 	mediaHost: {
 		name: "Backblaze, Inc.",
 		address: "201 Baldwin Ave, San Mateo, CA 94401, USA",
@@ -52,15 +64,34 @@ export const legalEntityConfig: LegalEntityConfig = {
 	offerName: null,
 };
 
+const companyOnly = new Set([
+	"companyName",
+	"legalForm",
+	"shareCapital",
+	"registration",
+	"vatNumber",
+	"address",
+	"publicationDirector",
+	"mediator",
+	"offerName",
+]);
+
+export function sellsOffers(config: LegalEntityConfig = legalEntityConfig) {
+	return config.publisher === "company";
+}
+
 export function missingLegalFields(
 	config: LegalEntityConfig = legalEntityConfig,
 ): string[] {
 	const missing: string[] = [];
+	const required = (name: string) =>
+		config.publisher === "company" || !companyOnly.has(name);
 	const walk = (value: object, path: string) => {
 		for (const [key, field] of Object.entries(value)) {
 			const name = path ? `${path}.${key}` : key;
-			if (field === null) missing.push(name);
-			else if (typeof field === "object") walk(field, name);
+			if (field === null) {
+				if (required(name)) missing.push(name);
+			} else if (typeof field === "object") walk(field, name);
 		}
 	};
 	walk(config, "");
