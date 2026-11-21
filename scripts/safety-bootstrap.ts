@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chmod } from "node:fs/promises";
 import { localStacks } from "./local-stacks";
+import { assertNotProduction } from "./seed-guard";
 
 const { endpoint, state } = localStacks.safety;
 export const project = "nfe-safety";
@@ -26,6 +27,7 @@ export function assertSynthetic() {
 }
 
 export async function bootstrap(): Promise<Credentials> {
+	assertNotProduction(endpoint);
 	assertSynthetic();
 	if (!(await Bun.file(`${state}/compose.json`).exists()))
 		throw new Error("Run safety:prepare and safety:up first");

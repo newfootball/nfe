@@ -13,6 +13,7 @@ import {
 	readPrivate,
 	state,
 } from "./local-runtime-state";
+import { assertNotProduction } from "./seed-guard";
 
 const scopes = {
 	provision: [
@@ -114,6 +115,7 @@ export async function ensureConsoleResource(
 	return await request(path, body);
 }
 export async function bootstrap() {
+	assertNotProduction(endpoint);
 	const consoleAccount = await loadOrCreate(`${state}/console.json`, () => ({
 		id: "local-console",
 		email: "local-console@example.test",

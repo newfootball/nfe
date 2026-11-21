@@ -34,7 +34,9 @@ bun run prod:smoke:pwa                 # manifest, service worker, offline shell
 
 `prod:smoke` exits `1` on a failed check and `2` when a check could not run (for example no
 public media on the home page; set `SMOKE_MEDIA_PATH`). It never prints cookies, signed URLs or
-bodies. `prod:smoke:login` skips without its two variables; never use a real user's account.
+bodies. `prod:smoke:login` skips without its two variables; never use a real user's account. Once
+the smoke account is in `START_HIDDEN_ACCOUNT_IDS` its media no longer shows on the home page:
+pass `SMOKE_MEDIA_PATH` to `prod:smoke` and `SMOKE_VIDEO_POST_ID` to `prod:smoke:media`.
 
 Manual checks: `https://nfe-foot.com/healthz` (200), `https://nfe-foot.com/readyz` (200),
 `https://www.nfe-foot.com/fr` (308 → apex).

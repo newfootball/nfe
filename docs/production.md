@@ -82,6 +82,7 @@ Example values are placeholders.
 | `B2_REGION` | server | yes | `eu-central-003` | `media-storage.server.ts` |
 | `B2_ENDPOINT` | server | yes | `https://s3.eu-central-003.backblazeb2.com` | `media-storage.server.ts`; must match `B2_REGION` |
 | `START_MEDIA_PREFIX` | server | yes | `media/` | `media-storage.server.ts` (object key prefix, must end with `/`) |
+| `START_HIDDEN_ACCOUNT_IDS` | server | no (empty) | `<smoke user id>` | `listing-visibility.server.ts` (comma-separated Appwrite user ids kept out of the feed, explore, home, directories, scouting and sitemap; their profile and posts still open by URL; a malformed value refuses to boot) |
 | `START_OAUTH_REDIS_URL` | server | yes | `rediss://redis:6379` | `oauth-state.server.ts` (shared rate limits for password sign-in, sign-up per client IP, recovery and Google; `rediss:` only, sign-in and sign-up fail closed without it) |
 | `START_GOOGLE_ENABLED` | server | no (`false`) | `true` | `oauth.server.ts` |
 | `START_GOOGLE_CLIENT_ID` | server | if Google enabled | `<client id>.apps.googleusercontent.com` | `oauth.server.ts` |
@@ -534,6 +535,35 @@ NFE_SAFETY_SCHEMA_KEY=<temporary key> bun run safety:schema
 Until it is applied, block and report actions fail with a generic error, reads treat a
 missing `blocks` table as "no block" and the admin queue shows no content report. Delete
 the key afterwards.
+
+## Smoke account and legacy seed data (#111)
+
+Set `START_HIDDEN_ACCOUNT_IDS` to the production smoke account id so it and its test media
+never show in public listings. The smoke run keeps working: give `prod:smoke:media` the video
+post id with `SMOKE_VIDEO_POST_ID` once the account is hidden from the home page.
+
+Local seed and fixture scripts refuse to run unless the Appwrite endpoint is a loopback stack
+and no production marker is set (`NODE_ENV=production`, a production
+`START_APPWRITE_ENDPOINT`, `COOLIFY_*`).
+
+`seed:purge` removes the Faker accounts the legacy Prisma seed created, with their content.
+A seed account must carry two marks: it owns a post dated before the account itself (Faker
+`date.past()`), and its account was created in the same burst as the other seed accounts.
+Admin-labelled Auth users, Auth users with a password and the profile named
+`Hatem Ben Arfa` are never candidates; any account carrying a single mark, or a count other
+than `--expect` (default 20), blocks `--apply`. Key scopes: `users.read`, `users.write`,
+`rows.read`, `rows.write`.
+
+```sh
+export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+NFE_SEED_PURGE_KEY=<temporary key> bun run seed:purge --plan seed-plan.json           # dry run
+NFE_SEED_PURGE_KEY=<temporary key> bun run seed:purge --apply --plan seed-plan.json   # after review
+```
+
+The dry run prints the target, the accounts, counts and sample ids per table, and writes the
+plan only when no check blocks. `--apply` re-checks the plan against the live rows and is safe
+to re-run after an interruption. B2 objects are not deleted: the run lists the asset ids left
+for a manual purge. Delete the key afterwards.
 
 ## Promotion and rollback
 

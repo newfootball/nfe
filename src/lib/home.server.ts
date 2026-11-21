@@ -31,6 +31,7 @@ import {
 	type WeekStats,
 	weekWindow,
 } from "./home-contract";
+import { listable } from "./listing-visibility.server";
 import type { Validated } from "./profile-input";
 import { isScoutingRole } from "./scouting-input";
 
@@ -217,7 +218,7 @@ async function featured(c: Connection): Promise<Featured | null> {
 			: ranked;
 	// Hidden, withdrawn or deleted posts drop out; the next best candidate takes the slot.
 	const [post] = candidates.length
-		? await publishedById(candidates.slice(0, 10))
+		? listable(await publishedById(candidates.slice(0, 10)), (p) => p.userId)
 		: await latestPublished(1);
 	if (!post) return null;
 	return {

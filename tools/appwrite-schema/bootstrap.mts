@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { assertNotProduction } from "../../scripts/seed-guard.ts";
 import { endpoint, state } from "./local.mts";
 export async function bootstrap(): Promise<{
 	project: string;
 	key: string;
 	version: string;
 }> {
+	assertNotProduction(endpoint);
 	if (process.env.NFE_SCHEMA_LOCAL !== "1")
 		throw new Error(
 			"Set NFE_SCHEMA_LOCAL=1 to opt in to synthetic local writes",
