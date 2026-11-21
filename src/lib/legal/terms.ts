@@ -1,5 +1,8 @@
-import { legalEntity as e } from "./entity";
+import { legalEntity } from "./entity";
 import type { LegalDocument, Localized } from "./types";
+
+const e = legalEntity.fr;
+const n = legalEntity.en;
 
 export const terms: Localized<LegalDocument> = {
 	fr: {
@@ -130,7 +133,7 @@ export const terms: Localized<LegalDocument> = {
 		title: "Terms of use",
 		description:
 			"NFE terms of use: sign-up, profiles, video posting, community rules, moderation and liability.",
-		intro: `These terms of use ("Terms") govern access to and use of ${e.site} and the NFE application (the "Service"), published by ${e.companyName}. They form a contract between you and NFE.`,
+		intro: `These terms of use ("Terms") govern access to and use of ${n.site} and the NFE application (the "Service"), published by ${n.companyName}. They form a contract between you and NFE.`,
 		sections: [
 			{
 				id: "purpose",
@@ -191,7 +194,7 @@ export const terms: Localized<LegalDocument> = {
 				id: "moderation",
 				title: "6. Reporting and moderation",
 				blocks: [
-					`Any member can report a post through the "Report" feature, and any content or account by email to ${e.email}. NFE reviews reports diligently and may, depending on severity, remove content, limit its visibility, suspend or delete an account. Decisions are reasoned and you may appeal by replying to the notification or writing to ${e.email}, in accordance with Regulation (EU) 2022/2065 (DSA).`,
+					`Any member can report a post through the "Report" feature, and any content or account by email to ${n.email}. NFE reviews reports diligently and may, depending on severity, remove content, limit its visibility, suspend or delete an account. Decisions are reasoned and you may appeal by replying to the notification or writing to ${n.email}, in accordance with Regulation (EU) 2022/2065 (DSA).`,
 				],
 			},
 			{
@@ -246,7 +249,7 @@ export const terms: Localized<LegalDocument> = {
 			{
 				id: "contact",
 				title: "14. Contact",
-				blocks: [`For any question about these Terms: ${e.email}.`],
+				blocks: [`For any question about these Terms: ${n.email}.`],
 			},
 		],
 	},
