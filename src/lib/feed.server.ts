@@ -43,6 +43,7 @@ import {
 	encodePeopleCursor,
 	type FeedRequest,
 } from "./feed-input";
+import { excludeHidden } from "./listing-visibility.server";
 
 const boundary = <T>(run: () => Promise<T>): Promise<FeedResult<T>> =>
 	guard<T, "unavailable">(run, { module: "feed", mapError: () => undefined });
@@ -56,7 +57,9 @@ async function feed(c: Connection, input: FeedRequest): Promise<FeedPage> {
 		Query.limit(input.limit + 1),
 		Query.select(fields),
 	];
+	// An author's own page still lists their posts; every other listing hides them.
 	if (input.authorId) queries.push(Query.equal("userId", input.authorId));
+	else queries.push(...excludeHidden("userId"));
 	if (input.q)
 		queries.push(
 			Query.or([
@@ -158,6 +161,7 @@ async function users(
 				: start;
 			if (after) query.push(seek("createdAt", after.time, after.id));
 			if (viewer) query.push(Query.notEqual("$id", viewer.viewer.id));
+			query.push(...excludeHidden("$id"));
 			return list(c, c.publicDB, "profiles", query);
 		},
 		keep: async (rows) => {
@@ -265,6 +269,7 @@ export async function publishedByAuthors(
 	const rows = await list(c, c.publicDB, "posts", [
 		Query.equal("status", "PUBLISHED"),
 		Query.equal("userId", authorIds),
+		...excludeHidden("userId"),
 		Query.greaterThanEqual("createdAt", since),
 		Query.orderDesc("createdAt"),
 		Query.orderDesc("$id"),
@@ -291,6 +296,7 @@ export async function latestPublished(limit: number, excludeAuthor?: string) {
 	const rows = await list(c, c.publicDB, "posts", [
 		Query.equal("status", "PUBLISHED"),
 		...(excludeAuthor ? [Query.notEqual("userId", excludeAuthor)] : []),
+		...excludeHidden("userId"),
 		Query.orderDesc("createdAt"),
 		Query.orderDesc("$id"),
 		Query.limit(limit),

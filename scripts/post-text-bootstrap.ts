@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { chmod } from "node:fs/promises";
 import { localStacks } from "./local-stacks";
+import { assertNotProduction } from "./seed-guard";
 
 const { endpoint, state } = localStacks["post-text"];
 
 export async function bootstrap() {
+	assertNotProduction(endpoint);
 	if (
 		process.env.NFE_POST_TEXT_SYNTHETIC !== "1" ||
 		!(await Bun.file(`${state}/compose.json`).exists())

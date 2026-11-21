@@ -8,6 +8,7 @@ import {
 } from "./directory-input";
 import { publicReadConnection } from "./feed.server";
 import { glossaryTermIds } from "./legal";
+import { excludeHidden } from "./listing-visibility.server";
 import { isIndexable, type LocaleAlternates } from "./seo";
 
 function escapeXml(value: string) {
@@ -118,6 +119,7 @@ async function loadSitemapEntries(): Promise<SitemapEntry[]> {
 			total: false,
 			queries: [
 				Query.equal("isOnboarded", true),
+				...excludeHidden("$id"),
 				Query.orderDesc("updatedAt"),
 				Query.orderDesc("$id"),
 				Query.select(["$id", "updatedAt"]),
@@ -130,6 +132,7 @@ async function loadSitemapEntries(): Promise<SitemapEntry[]> {
 			total: false,
 			queries: [
 				Query.equal("status", "PUBLISHED"),
+				...excludeHidden("userId"),
 				Query.orderDesc("updatedAt"),
 				Query.orderDesc("$id"),
 				Query.select(["$id", "userId", "updatedAt"]),

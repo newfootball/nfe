@@ -14,6 +14,7 @@ import {
 	publicReadConnection,
 } from "./feed.server";
 import { authorDTO, type ExploreUser } from "./feed-contract";
+import { excludeHidden } from "./listing-visibility.server";
 import { birthYearRange } from "./profile-visibility";
 import {
 	SCOUTING_PAGE_SIZE,
@@ -65,6 +66,7 @@ export async function scoutedPlayerIds(
 			true,
 		),
 		Query.notEqual("$id", viewer.id),
+		...excludeHidden("$id"),
 		Query.orderDesc("createdAt"),
 		Query.orderDesc("$id"),
 		Query.limit(SCOUTING_PAGE_SIZE + 1),

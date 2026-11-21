@@ -5,6 +5,7 @@ import { CITY_PLACE_IDS, type DirectoryCity } from "./directory-catalog";
 import type { DirectoryInput } from "./directory-input";
 import { publicReadConnection } from "./feed.server";
 import { authorDTO } from "./feed-contract";
+import { excludeHidden, hiddenAccounts } from "./listing-visibility.server";
 import { reportUnexpected } from "./server-failure.server";
 // Profiles saved before the city search keep only free-text localisation; they still
 // match on it until their owner picks a city, as the page did before cityId existed.
@@ -18,6 +19,7 @@ export type DirectoryServices = {
 	db: Pick<TablesDB, "listRows">;
 	databaseId: string;
 	active: (userId: string) => Promise<boolean>;
+	hidden?: string[];
 };
 export type DirectoryListing = {
 	users: ReturnType<typeof authorDTO>[];
@@ -47,6 +49,7 @@ export function readDirectory(input: DirectoryInput) {
 				db: c.publicDB,
 				databaseId: c.databaseId,
 				active: isAccountActive,
+				hidden: hiddenAccounts(),
 			};
 		},
 		(error) => reportUnexpected("directory", error),
@@ -66,6 +69,7 @@ async function list(input: DirectoryInput, s: DirectoryServices) {
 		Query.orderDesc("$id"),
 		Query.limit(21),
 		Query.offset((input.page - 1) * 20),
+		...excludeHidden("$id", s.hidden ?? []),
 		Query.select([
 			"$id",
 			"name",

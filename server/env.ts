@@ -2,6 +2,7 @@
 // Every check here reports variable NAMES only; values never reach logs or responses.
 // Keep this list aligned with the `process.env` reads in `src/lib/*.server.ts`.
 import { isGlitchtipDsn, isTrackingLabel } from "./error-tracking";
+import { hiddenAccountsEnv, parseHiddenAccounts } from "./hidden-accounts";
 import { vapidConfig } from "./web-push-env";
 
 /** Required at boot: the server refuses to listen when any of these is missing. */
@@ -184,6 +185,10 @@ function collectInvalid(env: Env) {
 		[
 			"START_WEB_PUSH_* (all three set, valid VAPID key pair, mailto: or https: subject)",
 			webPushRuntimeEnv.some((name) => present(env[name])) && !vapidConfig(env),
+		],
+		[
+			`${hiddenAccountsEnv} (comma-separated Appwrite user ids)`,
+			parseHiddenAccounts(env[hiddenAccountsEnv]) === null,
 		],
 		[
 			"START_MEDIA_PREFIX (path prefix ending with /)",
