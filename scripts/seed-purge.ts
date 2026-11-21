@@ -224,7 +224,6 @@ export const ownedRows = [
 	["content_reports", "userId"],
 	["post_views", "viewerId"],
 	["post_views", "authorId"],
-	["post_lifecycle_locks", "ownerId"],
 	["post_lifecycle_operations", "ownerId"],
 	["verification_events", "userId"],
 	["account_suspension_events", "userId"],
@@ -377,22 +376,9 @@ async function count(c: Db, tableId: string, field: string, ids: string[]) {
 const keyed = (c: Db, tableId: string, ids: string[]) =>
 	count(c, tableId, "$id", ids);
 async function inventory(c: Db, ids: string[]) {
-	const posts = (
-		await Promise.all(
-			chunks(ids).map((part) =>
-				c.db.listRows({
-					databaseId: c.databaseId,
-					tableId: "posts",
-					queries: [
-						Query.equal("userId", part),
-						Query.select(["$id"]),
-						Query.limit(5000),
-					],
-					total: false,
-				}),
-			),
-		)
-	).flatMap((p) => p.rows.map((r) => r.$id));
+	const posts: string[] = [];
+	for (const id of ids)
+		posts.push(...(await idsWhere(c, "posts", "userId", id)));
 	const lines: [string, { total: number; samples: string[] } | null][] = [];
 	lines.push([
 		"posts.userId",
