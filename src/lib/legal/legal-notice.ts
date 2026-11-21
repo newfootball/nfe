@@ -1,5 +1,8 @@
-import { legalEntity as e } from "./entity";
+import { legalEntity } from "./entity";
 import type { LegalDocument, Localized } from "./types";
+
+const e = legalEntity.fr;
+const n = legalEntity.en;
 
 export const legalNotice: Localized<LegalDocument> = {
 	fr: {
@@ -97,16 +100,16 @@ export const legalNotice: Localized<LegalDocument> = {
 				id: "publisher",
 				title: "1. Publisher",
 				blocks: [
-					`The website ${e.site} and the NFE application are published by:`,
+					`The website ${n.site} and the NFE application are published by:`,
 					{
 						list: [
-							`Name: ${e.companyName}`,
-							`Legal form: ${e.legalForm}`,
-							`Share capital: ${e.shareCapital}`,
-							`Registration: ${e.registration}`,
-							`EU VAT number: ${e.vatNumber}`,
-							`Registered office: ${e.address}`,
-							`Email: ${e.email}`,
+							`Name: ${n.companyName}`,
+							`Legal form: ${n.legalForm}`,
+							`Share capital: ${n.shareCapital}`,
+							`Registration: ${n.registration}`,
+							`EU VAT number: ${n.vatNumber}`,
+							`Registered office: ${n.address}`,
+							`Email: ${n.email}`,
 						],
 					},
 				],
@@ -115,7 +118,7 @@ export const legalNotice: Localized<LegalDocument> = {
 				id: "publication-director",
 				title: "2. Publication director",
 				blocks: [
-					`The publication director is ${e.publicationDirector}, reachable at ${e.email}.`,
+					`The publication director is ${n.publicationDirector}, reachable at ${n.email}.`,
 				],
 			},
 			{
@@ -125,8 +128,8 @@ export const legalNotice: Localized<LegalDocument> = {
 					"The site and its data are hosted by:",
 					{
 						list: [
-							`Application and database: ${e.host.name}, ${e.host.address} — ${e.host.contact}`,
-							`Media files (photos and videos): ${e.mediaHost.name}, ${e.mediaHost.address}, data centre ${e.mediaHost.region}`,
+							`Application and database: ${n.host.name}, ${n.host.address} — ${n.host.contact}`,
+							`Media files (photos and videos): ${n.mediaHost.name}, ${n.mediaHost.address}, data centre ${n.mediaHost.region}`,
 						],
 					},
 				],
@@ -151,7 +154,7 @@ export const legalNotice: Localized<LegalDocument> = {
 				id: "reporting",
 				title: "6. Reporting unlawful content",
 				blocks: [
-					`Unlawful content can be reported through the "Report" feature of the platform or by email to ${e.email}, stating the date of the notice, the identity of the notifier, a description and the URL of the content, and the reasons why it should be removed, in accordance with article 6-I-5 of the LCEN and Regulation (EU) 2022/2065 (Digital Services Act).`,
+					`Unlawful content can be reported through the "Report" feature of the platform or by email to ${n.email}, stating the date of the notice, the identity of the notifier, a description and the URL of the content, and the reasons why it should be removed, in accordance with article 6-I-5 of the LCEN and Regulation (EU) 2022/2065 (Digital Services Act).`,
 				],
 			},
 			{

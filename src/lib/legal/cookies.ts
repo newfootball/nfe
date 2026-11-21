@@ -1,5 +1,8 @@
-import { legalEntity as e } from "./entity";
+import { legalEntity } from "./entity";
 import type { LegalDocument, Localized } from "./types";
+
+const e = legalEntity.fr;
+const n = legalEntity.en;
 
 export const cookies: Localized<LegalDocument> = {
 	fr: {
@@ -121,14 +124,14 @@ export const cookies: Localized<LegalDocument> = {
 				id: "analytics",
 				title: "3. Cookieless audience measurement",
 				blocks: [
-					`We measure traffic with ${e.analytics}. It sets no cookie, does not track visitors across sites, does not use full IP addresses and only produces aggregated, anonymous statistics (page views, referrer, device type, country). The data is neither combined with other processing nor shared with third parties. Under CNIL guidance, this measurement is strictly limited to running the site and exempt from consent.`,
+					`We measure traffic with ${n.analytics}. It sets no cookie, does not track visitors across sites, does not use full IP addresses and only produces aggregated, anonymous statistics (page views, referrer, device type, country). The data is neither combined with other processing nor shared with third parties. Under CNIL guidance, this measurement is strictly limited to running the site and exempt from consent.`,
 				],
 			},
 			{
 				id: "session-recording",
 				title: "4. Session recording (with your consent)",
 				blocks: [
-					`If you accept, we record your browsing (clicks, scrolling, movements, pages viewed) with the session recording tool of ${e.analytics}. Recordings are only used to find bugs and improve usability; they are never sold or used for advertising. Retention period: ${e.replayRetention}.`,
+					`If you accept, we record your browsing (clicks, scrolling, movements, pages viewed) with the session recording tool of ${n.analytics}. Recordings are only used to find bugs and improve usability; they are never sold or used for advertising. Retention period: ${n.replayRetention}.`,
 					'Your choice (accepted or refused) is stored for 6 months in your browser\'s local storage (key "nfe-replay-consent"), then asked again. Refusing is as easy as accepting and has no effect on your access to the Service.',
 					'You can withdraw or change your consent at any time using the "Cookie preferences" link at the bottom of the page.',
 				],
@@ -150,7 +153,7 @@ export const cookies: Localized<LegalDocument> = {
 			{
 				id: "contact",
 				title: "7. Contact",
-				blocks: [`For any question: ${e.privacyEmail}.`],
+				blocks: [`For any question: ${n.privacyEmail}.`],
 			},
 		],
 	},

@@ -1,5 +1,8 @@
-import { legalEntity as e } from "./entity";
+import { legalEntity } from "./entity";
 import type { LegalDocument, Localized } from "./types";
+
+const e = legalEntity.fr;
+const n = legalEntity.en;
 
 export const salesTerms: Localized<LegalDocument> = {
 	fr: {
@@ -62,7 +65,9 @@ export const salesTerms: Localized<LegalDocument> = {
 						e.companyName +
 						", " +
 						e.email +
-						". Je vous notifie par la présente ma rétractation du contrat portant sur l'Offre ci-dessous : [nom de l'Offre], souscrite le [date], nom du consommateur, adresse e-mail du compte, date. »",
+						". Je vous notifie par la présente ma rétractation du contrat portant sur l'Offre ci-dessous : " +
+						e.offerName +
+						", souscrite le : ……, nom du consommateur, adresse e-mail du compte, date. »",
 				],
 			},
 			{
@@ -115,13 +120,13 @@ export const salesTerms: Localized<LegalDocument> = {
 		title: "Terms of sale",
 		description:
 			"Terms of sale for NFE paid offers: prices, payment, duration, renewal, right of withdrawal, cancellation and mediation.",
-		intro: `These terms of sale ("Terms of sale") apply to any subscription to a paid offer ("Offer") provided by ${e.companyName} on ${e.site} and the NFE application. They supplement the terms of use.`,
+		intro: `These terms of sale ("Terms of sale") apply to any subscription to a paid offer ("Offer") provided by ${n.companyName} on ${n.site} and the NFE application. They supplement the terms of use.`,
 		sections: [
 			{
 				id: "seller",
 				title: "1. Seller",
 				blocks: [
-					`${e.companyName}, ${e.legalForm}, ${e.registration}, registered office: ${e.address}, VAT: ${e.vatNumber}, contact: ${e.email}.`,
+					`${n.companyName}, ${n.legalForm}, ${n.registration}, registered office: ${n.address}, VAT: ${n.vatNumber}, contact: ${n.email}.`,
 				],
 			},
 			{
@@ -164,14 +169,16 @@ export const salesTerms: Localized<LegalDocument> = {
 				title: "7. Right of withdrawal",
 				blocks: [
 					"Consumers have 14 days from subscription to withdraw, without reason or penalty (article L.221-18 of the French Consumer Code), by sending an unambiguous statement to " +
-						e.email +
+						n.email +
 						" or using the model form below. Refunds are made within 14 days using the same payment method.",
 					"If you expressly ask for the service to start before the end of the withdrawal period, you will owe an amount proportional to the service provided until withdrawal (article L.221-25). If you asked for immediate access to digital content not supplied on a tangible medium and expressly waived your right of withdrawal, it can no longer be exercised (article L.221-28, 13°).",
 					'Model form: "To ' +
-						e.companyName +
+						n.companyName +
 						", " +
-						e.email +
-						'. I hereby give notice that I withdraw from the contract for the following Offer: [Offer name], subscribed on [date], consumer name, account email, date."',
+						n.email +
+						". I hereby give notice that I withdraw from the contract for the following Offer: " +
+						n.offerName +
+						', subscribed on: ……, consumer name, account email, date."',
 				],
 			},
 			{
@@ -186,7 +193,7 @@ export const salesTerms: Localized<LegalDocument> = {
 				title: "9. Legal warranties",
 				blocks: [
 					"Consumers benefit from the legal warranty of conformity for digital content and services (articles L.224-25-1 et seq. of the French Consumer Code): in case of non-conformity, NFE brings the service into conformity or, failing that, reduces the price or terminates the contract. Claims should be sent to " +
-						e.email +
+						n.email +
 						".",
 				],
 			},
@@ -208,7 +215,7 @@ export const salesTerms: Localized<LegalDocument> = {
 				id: "mediation",
 				title: "12. Complaints and mediation",
 				blocks: [
-					`Complaints must first be sent to customer service: ${e.email}. If no solution is found within 2 months, consumers may refer the matter free of charge to the consumer mediator: ${e.mediator} (articles L.612-1 et seq. of the French Consumer Code).`,
+					`Complaints must first be sent to customer service: ${n.email}. If no solution is found within 2 months, consumers may refer the matter free of charge to the consumer mediator: ${n.mediator} (articles L.612-1 et seq. of the French Consumer Code).`,
 				],
 			},
 			{

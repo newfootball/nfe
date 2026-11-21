@@ -1,5 +1,8 @@
-import { legalEntity as e } from "./entity";
+import { legalEntity } from "./entity";
 import type { LegalDocument, Localized } from "./types";
+
+const e = legalEntity.fr;
+const n = legalEntity.en;
 
 export const privacy: Localized<LegalDocument> = {
 	fr: {
@@ -159,13 +162,13 @@ export const privacy: Localized<LegalDocument> = {
 		title: "Privacy policy",
 		description:
 			"How NFE collects, uses and protects your personal data: purposes, legal bases, retention periods, recipients and your GDPR rights.",
-		intro: `This policy explains how ${e.companyName} ("NFE", "we"), as data controller, processes the personal data of users of ${e.site} and the NFE application, in accordance with Regulation (EU) 2016/679 (GDPR) and the amended French Data Protection Act of 6 January 1978.`,
+		intro: `This policy explains how ${n.companyName} ("NFE", "we"), as data controller, processes the personal data of users of ${n.site} and the NFE application, in accordance with Regulation (EU) 2016/679 (GDPR) and the amended French Data Protection Act of 6 January 1978.`,
 		sections: [
 			{
 				id: "controller",
 				title: "1. Data controller",
 				blocks: [
-					`${e.companyName}, ${e.address}. For any question about your data: ${e.privacyEmail}.`,
+					`${n.companyName}, ${n.address}. For any question about your data: ${n.privacyEmail}.`,
 				],
 			},
 			{
@@ -242,9 +245,9 @@ export const privacy: Localized<LegalDocument> = {
 					"Your data is only accessible to authorised NFE staff and to our processors, who are contractually bound to confidentiality:",
 					{
 						list: [
-							`Application and database hosting: ${e.host.name}.`,
-							`Media storage: ${e.mediaHost.name}, data centre ${e.mediaHost.region}.`,
-							`Audience measurement and, with your consent, session recording: ${e.analytics}.`,
+							`Application and database hosting: ${n.host.name}.`,
+							`Media storage: ${n.mediaHost.name}, data centre ${n.mediaHost.region}.`,
+							`Audience measurement and, with your consent, session recording: ${n.analytics}.`,
 							"Sign in with Google (optional): Google Ireland Limited, only if you choose this sign-in method.",
 							"Payments (paid offers): our PCI-DSS certified payment provider.",
 						],
@@ -281,7 +284,7 @@ export const privacy: Localized<LegalDocument> = {
 				blocks: [
 					"You have the right to access, rectify, erase, restrict, port and object to the processing of your data, and to set instructions for what happens to your data after your death.",
 					'From "Profile › Account security", you can download a copy of your data as JSON (profile, post metadata, links to your media, comments, likes, favorites, follows and private messages). The copy is prepared in the background, stays available for 7 days through a short-lived download link tied to your session, and is then deleted; you can request one copy every 24 hours.',
-					`You can delete your account directly from "Profile › Account security", or exercise your rights by email to ${e.privacyEmail}. We answer within one month. Proof of identity may be requested in case of reasonable doubt.`,
+					`You can delete your account directly from "Profile › Account security", or exercise your rights by email to ${n.privacyEmail}. We answer within one month. Proof of identity may be requested in case of reasonable doubt.`,
 					"If you believe your rights are not respected, you may lodge a complaint with the CNIL (www.cnil.fr, 3 place de Fontenoy, 75007 Paris, France) or your local supervisory authority.",
 				],
 			},

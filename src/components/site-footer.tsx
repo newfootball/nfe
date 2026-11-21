@@ -9,7 +9,7 @@ import {
 	directoryLabels,
 	directoryTitle,
 } from "../lib/directory-catalog";
-import { legalEntity } from "../lib/legal/entity";
+import { legalEntityConfig } from "../lib/legal/entity";
 import { legalLinks } from "../lib/legal/links";
 import { type Locale, messages, otherLocale } from "../lib/messages";
 import { usePlatformTheme } from "../lib/platform-theme";
@@ -101,8 +101,8 @@ export function SiteFooter({
 						<p className="leading-relaxed text-muted-foreground">
 							{messages[locale].intro}
 						</p>
-						<a href={`mailto:${legalEntity.email}`} className={linkClass}>
-							{legalEntity.email}
+						<a href={`mailto:${legalEntityConfig.email}`} className={linkClass}>
+							{legalEntityConfig.email}
 						</a>
 					</div>
 					<div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
@@ -203,7 +203,7 @@ export function SiteFooter({
 				</div>
 				<div className="flex flex-col-reverse gap-4 border-t border-hair mt-12 pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
 					<p className="text-muted-foreground">
-						© {new Date().getFullYear()} {legalEntity.brand}. {t.rights}
+						© {new Date().getFullYear()} {legalEntityConfig.brand}. {t.rights}
 					</p>
 					<div className="flex flex-wrap items-center gap-x-5 gap-y-2">
 						{languageSwitch ? (
