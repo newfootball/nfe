@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
+import { type AdminAccountRef, accountLabel } from "../../lib/admin-names";
 import type { Locale } from "../../lib/messages";
 import type {
+	AdminContentReportDTO,
 	AdminDashboard,
 	AdminPostDTO,
 	ReportDTO,
 } from "../../lib/moderation-contract";
 import type { AdminViewInput } from "../../lib/moderation-input";
 import { profileMessages } from "../../lib/profile-messages";
-import type { ContentReportDTO } from "../../lib/safety-contract";
 import { safetyMessages } from "../../lib/safety-messages";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
@@ -72,7 +73,7 @@ export function AdminTabs({
 	return (
 		<nav
 			aria-label={t.admin}
-			className="overflow-x-auto flex gap-6 border-b border-hair"
+			className="overflow-x-auto overflow-y-hidden flex gap-6 border-b border-hair scrollbar-none"
 		>
 			{tabs.map(([kind, status]) => (
 				<Link
@@ -92,6 +93,36 @@ export function AdminTabs({
 				</Link>
 			))}
 		</nav>
+	);
+}
+
+function AccountLink({
+	label,
+	account,
+	locale,
+	t,
+}: {
+	label: string;
+	account: AdminAccountRef;
+	locale: Locale;
+	t: T;
+}) {
+	const name = accountLabel(account, t.incomplete);
+	return (
+		<span>
+			{label}{" "}
+			{account.found ? (
+				<Link
+					to="/$locale/user/$id"
+					params={{ locale, id: account.id }}
+					className="text-foreground underline-offset-2 hover:underline"
+				>
+					{name}
+				</Link>
+			) : (
+				<span className={mono}>{name}</span>
+			)}
+		</span>
 	);
 }
 
@@ -162,13 +193,20 @@ export function ReportRow({
 					<p className="flex flex-wrap items-center gap-x-3 gap-y-1">
 						<Badge hot={r.status === "PENDING"}>{t.reasons[r.reason]}</Badge>
 						<time dateTime={r.createdAt}>{day(r.createdAt, locale)}</time>
-						<Link
-							to="/$locale/user/$id"
-							params={{ locale, id: r.userId }}
-							className="underline-offset-2 hover:underline"
-						>
-							{t.reporter}
-						</Link>
+						<AccountLink
+							label={t.reporter}
+							account={r.reporter}
+							locale={locale}
+							t={t}
+						/>
+						{r.post && (
+							<AccountLink
+								label={t.author}
+								account={r.post.author}
+								locale={locale}
+								t={t}
+							/>
+						)}
 					</p>
 					<p className={mono}>
 						{r.postId} · {r.userId}
@@ -213,7 +251,7 @@ export function ContentReportRow({
 	busy,
 	onDecide,
 }: {
-	r: ContentReportDTO;
+	r: AdminContentReportDTO;
 	locale: Locale;
 	t: T;
 	busy: boolean;
@@ -223,27 +261,30 @@ export function ContentReportRow({
 	return (
 		<Row
 			title={
-				<Link
-					to="/$locale/user/$id"
-					params={{ locale, id: r.targetUserId }}
-					className="hover:text-primary"
-				>
-					{s.targets[r.targetType]} · {s.reportedAccount}
-				</Link>
+				r.target.found ? (
+					<Link
+						to="/$locale/user/$id"
+						params={{ locale, id: r.target.id }}
+						className="hover:text-primary"
+					>
+						{s.targets[r.targetType]} · {accountLabel(r.target, t.incomplete)}
+					</Link>
+				) : (
+					`${s.targets[r.targetType]} · ${accountLabel(r.target, t.incomplete)}`
+				)
 			}
 			meta={
 				<>
 					<p className="flex flex-wrap items-center gap-x-3 gap-y-1">
 						<Badge hot={r.status === "PENDING"}>{t.reasons[r.reason]}</Badge>
 						<time dateTime={r.createdAt}>{day(r.createdAt, locale)}</time>
-						{r.userId && (
-							<Link
-								to="/$locale/user/$id"
-								params={{ locale, id: r.userId }}
-								className="underline-offset-2 hover:underline"
-							>
-								{t.reporter}
-							</Link>
+						{r.reporter && (
+							<AccountLink
+								label={t.reporter}
+								account={r.reporter}
+								locale={locale}
+								t={t}
+							/>
 						)}
 					</p>
 					<p className={mono}>
@@ -322,13 +363,12 @@ export function PostRow({
 						<span>
 							{t.created} {day(p.createdAt, locale)}
 						</span>
-						<Link
-							to="/$locale/user/$id"
-							params={{ locale, id: p.userId }}
-							className="underline-offset-2 hover:underline"
-						>
-							{t.author}
-						</Link>
+						<AccountLink
+							label={t.author}
+							account={p.author}
+							locale={locale}
+							t={t}
+						/>
 					</p>
 					<p className={mono}>
 						{p.id} · {p.userId}

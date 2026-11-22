@@ -279,7 +279,7 @@ function Page() {
 						)}
 						<form
 							key={search.kind}
-							className="flex items-end gap-2 sm:ml-auto"
+							className="flex items-end gap-2 w-full sm:w-auto sm:ml-auto"
 							onSubmit={(e) => {
 								e.preventDefault();
 								void router.navigate({
@@ -289,7 +289,7 @@ function Page() {
 								});
 							}}
 						>
-							<label className="block text-[12px] text-muted-foreground">
+							<label className="block flex-1 min-w-0 text-[12px] text-muted-foreground">
 								{search.kind === "users"
 									? t.userSearch
 									: search.kind === "posts"
@@ -298,7 +298,7 @@ function Page() {
 											? safetyMessages[locale].contentSearch
 											: t.reportSearch}
 								<input
-									className={`${fieldClass} h-9 w-60 mt-1 text-foreground`}
+									className={`${fieldClass} h-9 w-full mt-1 text-foreground sm:w-60`}
 									value={q}
 									maxLength={search.kind === "users" ? 128 : 36}
 									onChange={(e) => setQ(e.target.value)}

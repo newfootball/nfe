@@ -1,8 +1,10 @@
 import { accountSuspensions } from "./account-suspension.server";
 import "@tanstack/react-start/server-only";
 import { type Models, Query } from "node-appwrite";
+import { accountIds, accountNames, accountRef } from "./admin-names";
 import { AuthFailure, boundary, isAppwrite } from "./auth-context.server";
 import type {
+	AdminContentReportDTO,
 	AdminDashboard,
 	AdminPage,
 	AdminPostDTO,
@@ -11,7 +13,6 @@ import type {
 import { admin, connection, get } from "./moderation-db.server";
 import type { AdminPageInput } from "./moderation-input";
 import type { Validated } from "./profile-input";
-import type { ContentReportDTO } from "./safety-contract";
 
 export function dashboard() {
 	return boundary(async (): Promise<AdminDashboard> => {
@@ -149,51 +150,97 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 			r = { total: 0, rows: [] };
 		}
 		const rows = r.rows.slice(0, 20);
-		const contentReports: ContentReportDTO[] =
-			kind === "content"
-				? rows.map((s) => ({
-						id: s.$id,
-						targetType: s.targetType,
-						targetId: String(s.targetId),
-						targetUserId: String(s.targetUserId),
-						userId: typeof s.userId === "string" ? s.userId : null,
-						reason: s.reason,
-						details: typeof s.details === "string" ? s.details : null,
-						excerpt: typeof s.excerpt === "string" ? s.excerpt : null,
-						status: s.status,
-						createdAt: String(s.createdAt),
-						version: s.$updatedAt,
-					}))
-				: [];
-		const reports: ReportDTO[] =
+		const reportPosts =
 			kind === "reports"
 				? await Promise.all(
 						rows.map(async (s) => {
-							let p: Models.DefaultRow | null = null;
 							try {
-								p = await get("posts", String(s.postId));
+								return await get("posts", String(s.postId));
 							} catch (e) {
 								if (!isAppwrite(e, 404)) throw e;
+								return null;
 							}
-							return {
-								id: s.$id,
-								postId: String(s.postId),
-								userId: String(s.userId),
-								reason: s.reason,
-								details: typeof s.details === "string" ? s.details : null,
-								status: s.status,
-								createdAt: String(s.createdAt),
-								version: s.$updatedAt,
-								post: p
-									? {
-											title: String(p.title),
-											status: p.status ?? null,
-											version: p.$updatedAt,
-										}
-									: null,
-							};
 						}),
 					)
+				: [];
+		const ids =
+			kind === "reports"
+				? accountIds([
+						...rows.map((s) => String(s.userId)),
+						...reportPosts.map((p) => (p ? String(p.userId) : null)),
+					])
+				: kind === "content"
+					? accountIds(
+							rows.flatMap((s) => [
+								String(s.targetUserId),
+								typeof s.userId === "string" ? s.userId : null,
+							]),
+						)
+					: kind === "posts"
+						? accountIds(rows.map((p) => String(p.userId)))
+						: [];
+		// Admin views show every account by name; deleted profiles fall back to their ID.
+		const names = ids.length
+			? accountNames(
+					(
+						await c.db.listRows({
+							databaseId: c.databaseId,
+							tableId: "profiles",
+							queries: [
+								Query.equal("$id", ids),
+								Query.select(["$id", "name"]),
+								Query.limit(ids.length),
+							],
+							total: false,
+						})
+					).rows,
+				)
+			: new Map<string, string | null>();
+		const contentReports: AdminContentReportDTO[] =
+			kind === "content"
+				? rows.map((s) => {
+						const userId = typeof s.userId === "string" ? s.userId : null;
+						return {
+							id: s.$id,
+							targetType: s.targetType,
+							targetId: String(s.targetId),
+							targetUserId: String(s.targetUserId),
+							userId,
+							reason: s.reason,
+							details: typeof s.details === "string" ? s.details : null,
+							excerpt: typeof s.excerpt === "string" ? s.excerpt : null,
+							status: s.status,
+							createdAt: String(s.createdAt),
+							version: s.$updatedAt,
+							reporter: userId ? accountRef(names, userId) : null,
+							target: accountRef(names, String(s.targetUserId)),
+						};
+					})
+				: [];
+		const reports: ReportDTO[] =
+			kind === "reports"
+				? rows.map((s, i) => {
+						const p = reportPosts[i];
+						return {
+							id: s.$id,
+							postId: String(s.postId),
+							userId: String(s.userId),
+							reason: s.reason,
+							details: typeof s.details === "string" ? s.details : null,
+							status: s.status,
+							createdAt: String(s.createdAt),
+							version: s.$updatedAt,
+							reporter: accountRef(names, String(s.userId)),
+							post: p
+								? {
+										title: String(p.title),
+										status: p.status ?? null,
+										version: p.$updatedAt,
+										author: accountRef(names, String(p.userId)),
+									}
+								: null,
+						};
+					})
 				: [];
 		const suspensions =
 			kind === "users"
@@ -227,6 +274,7 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 					publishedAt: typeof p.publishedAt === "string" ? p.publishedAt : null,
 					spamScore: s === "SUSPECT" || s === "SPAM" ? s : "NONE",
 					version: p.$updatedAt,
+					author: accountRef(names, String(p.userId)),
 				};
 			});
 		}

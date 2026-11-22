@@ -6,6 +6,7 @@ import {
 	Outlet,
 	rootRouteId,
 	useLocation,
+	useMatches,
 } from "@tanstack/react-router";
 import { Icon } from "../components/home/icon";
 import { Jersey } from "../components/home/jersey";
@@ -117,13 +118,20 @@ function BottomBar({ locale }: { locale: Locale }) {
 		</nav>
 	);
 }
+const wideRoutes = new Set<string>(["/$locale/admin"]);
 function Layout() {
 	const { locale } = Route.useRouteContext();
 	const h = homeMessages[locale];
+	const wide = useMatches({
+		select: (matches) => matches.some((m) => wideRoutes.has(m.routeId)),
+	});
 	return (
 		<div className="min-h-screen">
 			<header className="sticky top-0 z-30 border-b border-hair bg-background/95 backdrop-blur">
-				<PageContainer className="flex items-center gap-5 h-13">
+				<PageContainer
+					size={wide ? "wide" : "default"}
+					className="flex items-center gap-5 h-13"
+				>
 					<Link
 						to="/$locale"
 						params={{ locale }}
@@ -174,7 +182,11 @@ function Layout() {
 					</div>
 				</PageContainer>
 			</header>
-			<PageContainer as="main" size="content" className="pt-8 pb-12 sm:pt-12">
+			<PageContainer
+				as="main"
+				size={wide ? "wide" : "content"}
+				className="pt-8 pb-12 sm:pt-12"
+			>
 				<Outlet />
 			</PageContainer>
 			<SiteFooter

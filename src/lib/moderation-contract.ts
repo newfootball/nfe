@@ -1,4 +1,5 @@
 import type { AccountSuspensionDTO } from "./account-suspension-contract";
+import type { AdminAccountRef } from "./admin-names";
 import type {
 	POST_STATUSES,
 	SIGNAL_REASONS,
@@ -14,7 +15,17 @@ export type ReportDTO = {
 	status: (typeof SIGNAL_STATUSES)[number];
 	createdAt: string;
 	version: string;
-	post: { title: string; status: string | null; version: string } | null;
+	reporter: AdminAccountRef;
+	post: {
+		title: string;
+		status: string | null;
+		version: string;
+		author: AdminAccountRef;
+	} | null;
+};
+export type AdminContentReportDTO = ContentReportDTO & {
+	reporter: AdminAccountRef | null;
+	target: AdminAccountRef;
 };
 export type AdminUserDTO = {
 	id: string;
@@ -33,13 +44,14 @@ export type AdminPostDTO = {
 	publishedAt: string | null;
 	spamScore: "NONE" | "SUSPECT" | "SPAM";
 	version: string;
+	author: AdminAccountRef;
 };
 export type AdminPage = {
 	viewerId: string;
 	reports: ReportDTO[];
 	posts: AdminPostDTO[];
 	users: AdminUserDTO[];
-	contentReports: ContentReportDTO[];
+	contentReports: AdminContentReportDTO[];
 	nextCursor: string | null;
 };
 export type AdminDashboard = {
