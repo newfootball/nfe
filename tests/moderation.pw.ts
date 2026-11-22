@@ -216,12 +216,15 @@ test("isolated moderation: SSR/RPC guards, spoof, unique reports, thresholds, bo
 		).toBe(false);
 	await cookie(a.secret);
 	await page.goto(`/en/post/${postId}`);
-	await page.getByText("Report this post", { exact: true }).click();
-	await page
+	const postReport = page.getByTestId("report-post");
+	await postReport
+		.getByRole("button", { name: "Report this post", exact: true })
+		.click();
+	await postReport
 		.getByRole("combobox", { name: "Reason", exact: true })
 		.selectOption("SPAM");
-	await page.getByLabel("Details (optional)").fill("Synthetic detail");
-	await page.getByRole("button", { name: "Submit", exact: true }).click();
+	await postReport.getByLabel("Details (optional)").fill("Synthetic detail");
+	await postReport.getByRole("button", { name: "Submit", exact: true }).click();
 	await expect(
 		page.getByRole("status").filter({ hasText: "Report recorded" }),
 	).toBeVisible();

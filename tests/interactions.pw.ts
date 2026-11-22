@@ -607,7 +607,8 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 		(r) =>
 			r.method() === "GET" &&
 			r.url().includes("/_serverFn/") &&
-			decodeURIComponent(r.url()).includes('"cursor"'),
+			decodeURIComponent(r.url()).includes('"cursor"') &&
+			decodeURIComponent(r.url()).includes(id),
 	);
 	await page.goto(`/en/post/${id}`);
 	const commentListUrl = (await commentsRead).url();
