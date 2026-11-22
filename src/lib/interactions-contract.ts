@@ -32,7 +32,7 @@ type PublicComment = {
 	id: string;
 	content: string;
 	createdAt: string;
-	author: { id: string; name: string | null };
+	author: { id: string; name: string | null; image: string | null };
 	canDelete: boolean;
 };
 export type CommentPage = {
@@ -56,4 +56,35 @@ export function optimisticInteraction(
 		liked: active,
 		likes: Math.max(0, state.likes + Number(active) - Number(state.liked)),
 	};
+}
+const RELATIVE_UNITS = [
+	["day", 86_400_000],
+	["hour", 3_600_000],
+	["minute", 60_000],
+] as const;
+export function commentAge(iso: string, locale: string, now = Date.now()) {
+	const elapsed = Math.max(0, now - Date.parse(iso)),
+		at = new Date(iso);
+	if (elapsed >= 7 * 86_400_000)
+		return new Intl.DateTimeFormat(locale, {
+			day: "numeric",
+			month: "short",
+			...(at.getFullYear() === new Date(now).getFullYear()
+				? {}
+				: { year: "numeric" }),
+		}).format(at);
+	const format = new Intl.RelativeTimeFormat(locale, {
+		numeric: "auto",
+		style: "short",
+	});
+	if (elapsed < 60_000) return format.format(0, "second");
+	const [unit, size] =
+		RELATIVE_UNITS.find(([, ms]) => elapsed >= ms) ?? RELATIVE_UNITS[2];
+	return format.format(-Math.floor(elapsed / size), unit);
+}
+export function commentFullDate(iso: string, locale: string) {
+	return new Intl.DateTimeFormat(locale, {
+		dateStyle: "long",
+		timeStyle: "short",
+	}).format(new Date(iso));
 }

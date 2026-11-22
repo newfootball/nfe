@@ -7,6 +7,7 @@ import {
 	isAppwrite,
 	mutation,
 } from "./auth-context.server";
+import { safeImage } from "./feed-contract";
 import { InteractionRevisionConflict } from "./interactions-concurrency";
 import type {
 	CommentPage,
@@ -241,16 +242,19 @@ export function readComments(input: Validated<PageInput>) {
 			page
 				.filter((row) => !hidden.has(String(row.userId)))
 				.map(async (row) => {
-					let name: string | null = null;
+					let name: string | null = null,
+						image: string | null = null;
 					try {
 						const p = await c.publicDB.getRow({
 							databaseId: c.databaseId,
 							tableId: "profiles",
 							rowId: String(row.userId),
-							queries: [Query.select(["name", "isOnboarded"])],
+							queries: [Query.select(["name", "image", "isOnboarded"])],
 						});
-						if (p.isOnboarded)
+						if (p.isOnboarded) {
 							name = typeof p.name === "string" ? p.name : null;
+							image = safeImage(typeof p.image === "string" ? p.image : null);
+						}
 					} catch (e) {
 						if (!isAppwrite(e, 401, 403, 404)) throw e;
 					}
@@ -258,7 +262,7 @@ export function readComments(input: Validated<PageInput>) {
 						id: row.$id,
 						content: String(row.content),
 						createdAt: new Date(String(row.createdAt)).toISOString(),
-						author: { id: String(row.userId), name },
+						author: { id: String(row.userId), name, image },
 						canDelete:
 							!!viewer && (viewer.id === row.userId || viewer.role === "admin"),
 					};

@@ -16,12 +16,15 @@ import {
 } from "../../lib/interactions";
 import {
 	type CommentPage,
+	commentAge,
+	commentFullDate,
 	type InteractionChange,
 	optimisticInteraction,
 } from "../../lib/interactions-contract";
 import { interactionMessages } from "../../lib/interactions-messages";
 import { type Locale, messages } from "../../lib/messages";
 import { Icon } from "../home/icon";
+import { Jersey } from "../home/jersey";
 import { ReportForm } from "../moderation/report-form";
 import { Button } from "../ui/button";
 import { ShareButton } from "./share-button";
@@ -45,7 +48,8 @@ export function SocialInteractions({
 		t = interactionMessages[locale],
 		options = interactionOptions(id),
 		query = useQuery(options);
-	const [expanded, setExpanded] = useState(false),
+	const [expanded, setExpanded] = useState(detail),
+		[now] = useState(() => Date.now()),
 		[content, setContent] = useState(""),
 		requestId = useRef<string | null>(null);
 	const co = commentsOptions(id),
@@ -118,7 +122,11 @@ export function SocialInteractions({
 															id: `pending-${v.requestId}`,
 															content: v.content,
 															createdAt: new Date().toISOString(),
-															author: { id: state.viewerId ?? "", name: null },
+															author: {
+																id: state.viewerId ?? "",
+																name: null,
+																image: null,
+															},
 															canDelete: false,
 														},
 													],
@@ -288,117 +296,148 @@ export function SocialInteractions({
 				</span>
 			</div>
 			<div className="mt-2.5">{children}</div>
-			{expanded && (
-				<div className="border-t mt-4 pt-3 text-sm">
-					{comments.isPending && (
-						<p role="status" className="text-muted-foreground">
-							{t.loading}
-						</p>
-					)}
-					{comments.isError && (
-						<p role="alert" className="flex items-center gap-3">
-							{t.error}{" "}
+			{expanded &&
+				(s.viewerId ||
+					list.length > 0 ||
+					comments.isPending ||
+					comments.isError ||
+					comments.hasNextPage) && (
+					<div className="border-t mt-4 pt-3 text-sm">
+						{comments.isPending && (
+							<p role="status" className="text-muted-foreground">
+								{t.loading}
+							</p>
+						)}
+						{comments.isError && (
+							<p role="alert" className="flex items-center gap-3">
+								{t.error}{" "}
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={() => comments.refetch()}
+								>
+									{messages[locale].retry}
+								</Button>
+							</p>
+						)}
+						{list.length > 0 && (
+							<ul className="divide-y">
+								{list.map((c) => (
+									<li key={c.id}>
+										<article
+											data-comment-id={c.id}
+											className="flex items-start gap-3 py-2.5"
+										>
+											<Jersey
+												number={null}
+												name={c.author.name}
+												image={c.author.image}
+												size={32}
+											/>
+											<div className="flex-1 min-w-0">
+												<p className="flex items-baseline gap-2 text-[13px]">
+													{c.author.name ? (
+														<Link
+															to="/$locale/user/$id"
+															params={{ locale, id: c.author.id }}
+															className="truncate font-semibold underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary hover:underline"
+														>
+															{c.author.name}
+														</Link>
+													) : (
+														<span className="truncate font-semibold">
+															{t.anonymous}
+														</span>
+													)}
+													<time
+														dateTime={c.createdAt}
+														title={commentFullDate(c.createdAt, locale)}
+														suppressHydrationWarning
+														className="shrink-0 text-[11.5px] text-muted-foreground/70 tabular-nums"
+													>
+														{commentAge(c.createdAt, locale, now)}
+													</time>
+												</p>
+												<p className="whitespace-pre-wrap text-muted-foreground break-words">
+													{c.content}
+												</p>
+												{s.viewerId &&
+													c.author.id !== s.viewerId &&
+													!c.id.startsWith("pending-") && (
+														<ReportForm
+															compact
+															locale={locale}
+															target={{ type: "COMMENT", id: c.id }}
+														/>
+													)}
+											</div>
+											{c.canDelete && (
+												<Button
+													variant="ghost"
+													size="sm"
+													disabled={change.isPending}
+													onClick={() =>
+														change.mutate({ kind: "delete", commentId: c.id })
+													}
+													className="text-muted-foreground"
+												>
+													{t.delete}
+												</Button>
+											)}
+										</article>
+									</li>
+								))}
+							</ul>
+						)}
+						{comments.hasNextPage && (
 							<Button
-								variant="outline"
+								variant="ghost"
 								size="sm"
-								onClick={() => comments.refetch()}
+								disabled={comments.isFetchingNextPage}
+								onClick={() => comments.fetchNextPage()}
+								className="-ml-3"
 							>
-								{messages[locale].retry}
+								{t.more}
 							</Button>
-						</p>
-					)}
-					{list.length > 0 && (
-						<ul className="divide-y">
-							{list.map((c) => (
-								<li key={c.id}>
-									<article
-										data-comment-id={c.id}
-										className="flex items-start gap-3 py-2.5"
-									>
-										<div className="flex-1 min-w-0">
-											<p className="font-semibold text-[13px]">
-												{c.author.name ?? t.anonymous}
-											</p>
-											<p className="whitespace-pre-wrap text-muted-foreground break-words">
-												{c.content}
-											</p>
-											{s.viewerId &&
-												c.author.id !== s.viewerId &&
-												!c.id.startsWith("pending-") && (
-													<ReportForm
-														compact
-														locale={locale}
-														target={{ type: "COMMENT", id: c.id }}
-													/>
-												)}
-										</div>
-										{c.canDelete && (
-											<Button
-												variant="ghost"
-												size="sm"
-												disabled={change.isPending}
-												onClick={() =>
-													change.mutate({ kind: "delete", commentId: c.id })
-												}
-												className="text-muted-foreground"
-											>
-												{t.delete}
-											</Button>
-										)}
-									</article>
-								</li>
-							))}
-						</ul>
-					)}
-					{comments.hasNextPage && (
-						<Button
-							variant="ghost"
-							size="sm"
-							disabled={comments.isFetchingNextPage}
-							onClick={() => comments.fetchNextPage()}
-							className="-ml-3"
-						>
-							{t.more}
-						</Button>
-					)}
-					{s.viewerId && (
-						<form
-							onSubmit={(e) => {
-								e.preventDefault();
-								const token = requestId.current ?? crypto.randomUUID();
-								requestId.current = token;
-								change.mutate({ kind: "create", content, requestId: token });
-							}}
-							className="flex flex-col gap-2 mt-3"
-						>
-							<label className="sr-only" htmlFor={`comment-${id}`}>
-								{t.content}
-							</label>
-							<textarea
-								id={`comment-${id}`}
-								required
-								maxLength={1000}
-								rows={2}
-								placeholder={t.content}
-								value={content}
-								onChange={(e) => {
-									setContent(e.target.value);
-									requestId.current = null;
+						)}
+						{s.viewerId && (
+							<form
+								onSubmit={(e) => {
+									e.preventDefault();
+									const token = requestId.current ?? crypto.randomUUID();
+									requestId.current = token;
+									change.mutate({ kind: "create", content, requestId: token });
 								}}
-								className="block w-full rounded-md border px-3 py-2 text-sm bg-transparent resize-y focus-visible:outline-2 focus-visible:outline-primary placeholder:text-muted-foreground"
-							/>
-							<Button
-								type="submit"
-								size="sm"
-								disabled={change.isPending || !content.trim()}
-								className="self-end"
+								className="flex flex-col gap-2 mt-3"
 							>
-								{change.isPending ? t.sending : t.comment}
-							</Button>
-						</form>
-					)}
-				</div>
-			)}
+								<label className="sr-only" htmlFor={`comment-${id}`}>
+									{t.content}
+								</label>
+								<textarea
+									id={`comment-${id}`}
+									required
+									maxLength={1000}
+									rows={2}
+									placeholder={t.content}
+									value={content}
+									onChange={(e) => {
+										setContent(e.target.value);
+										requestId.current = null;
+									}}
+									className="block w-full rounded-md border px-3 py-2 text-sm bg-transparent resize-y focus-visible:outline-2 focus-visible:outline-primary placeholder:text-muted-foreground"
+								/>
+								<Button
+									type="submit"
+									size="sm"
+									disabled={change.isPending || !content.trim()}
+									className="self-end"
+								>
+									{change.isPending ? t.sending : t.comment}
+								</Button>
+							</form>
+						)}
+					</div>
+				)}
 			{change.isError && (
 				<p role="alert" className="mt-2 text-[12.5px] text-muted-foreground">
 					{t.error}
