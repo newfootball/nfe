@@ -4,6 +4,7 @@ import { cn } from "../lib/utils";
 const pageWidth = {
 	default: "max-w-4xl",
 	content: "max-w-2xl",
+	wide: "max-w-7xl",
 } as const;
 
 const pageGutter = "px-4 sm:px-6";
