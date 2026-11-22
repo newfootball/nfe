@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { glossary, legalDocuments } from "../src/lib/legal";
-import { legalEntityConfig, missingLegalFields } from "../src/lib/legal/entity";
+import {
+	legalEntity,
+	legalEntityConfig,
+	missingLegalFields,
+} from "../src/lib/legal/entity";
 import { publicPageContent } from "../src/lib/public-page-content";
 
 const placeholder =
@@ -52,7 +56,12 @@ describe("legal entity config", () => {
 		).toContain("companyName");
 	});
 
-	test.todo("is complete: the owner must supply the session replay retention (issue #108)", () => {
+	test("is complete for the current publisher", () => {
 		expect(missingLegalFields()).toEqual([]);
+	});
+
+	test("localizes the session replay retention", () => {
+		expect(legalEntity.fr.replayRetention).toBe("3 mois maximum");
+		expect(legalEntity.en.replayRetention).toBe("3 months maximum");
 	});
 });
