@@ -26,7 +26,7 @@ type LegalEntityConfig = {
 	host: { name: Pending; address: Pending; contact: Pending };
 	mediaHost: { name: string; address: string; region: string };
 	analytics: string;
-	replayRetention: Pending;
+	replayRetention: Record<Locale, string> | null;
 	mediator: Pending;
 	offerName: Pending;
 };
@@ -59,7 +59,7 @@ export const legalEntityConfig: LegalEntityConfig = {
 		region: "eu-central (Amsterdam, Pays-Bas)",
 	},
 	analytics: "Umami (instance auto-hébergée, sans cookie)",
-	replayRetention: null,
+	replayRetention: { fr: "3 mois maximum", en: "3 months maximum" },
 	mediator: null,
 	offerName: null,
 };
@@ -120,7 +120,7 @@ function resolveEntity(locale: Locale) {
 			address: v(c.host.address),
 			contact: v(c.host.contact),
 		},
-		replayRetention: v(c.replayRetention),
+		replayRetention: v(c.replayRetention?.[locale] ?? null),
 		mediator: v(c.mediator),
 		offerName: v(c.offerName),
 	};
