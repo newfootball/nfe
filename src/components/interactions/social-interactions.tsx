@@ -16,12 +16,15 @@ import {
 } from "../../lib/interactions";
 import {
 	type CommentPage,
+	commentAge,
+	commentFullDate,
 	type InteractionChange,
 	optimisticInteraction,
 } from "../../lib/interactions-contract";
 import { interactionMessages } from "../../lib/interactions-messages";
 import { type Locale, messages } from "../../lib/messages";
 import { Icon } from "../home/icon";
+import { Jersey } from "../home/jersey";
 import { ReportForm } from "../moderation/report-form";
 import { Button } from "../ui/button";
 import { ShareButton } from "./share-button";
@@ -45,7 +48,8 @@ export function SocialInteractions({
 		t = interactionMessages[locale],
 		options = interactionOptions(id),
 		query = useQuery(options);
-	const [expanded, setExpanded] = useState(false),
+	const [expanded, setExpanded] = useState(detail),
+		[now] = useState(() => Date.now()),
 		[content, setContent] = useState(""),
 		requestId = useRef<string | null>(null);
 	const co = commentsOptions(id),
@@ -118,7 +122,11 @@ export function SocialInteractions({
 															id: `pending-${v.requestId}`,
 															content: v.content,
 															createdAt: new Date().toISOString(),
-															author: { id: state.viewerId ?? "", name: null },
+															author: {
+																id: state.viewerId ?? "",
+																name: null,
+																image: null,
+															},
 															canDelete: false,
 														},
 													],
@@ -315,9 +323,35 @@ export function SocialInteractions({
 										data-comment-id={c.id}
 										className="flex items-start gap-3 py-2.5"
 									>
+										<Jersey
+											number={null}
+											name={c.author.name}
+											image={c.author.image}
+											size={32}
+										/>
 										<div className="flex-1 min-w-0">
-											<p className="font-semibold text-[13px]">
-												{c.author.name ?? t.anonymous}
+											<p className="flex items-baseline gap-2 text-[13px]">
+												{c.author.name ? (
+													<Link
+														to="/$locale/user/$id"
+														params={{ locale, id: c.author.id }}
+														className="truncate font-semibold underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary hover:underline"
+													>
+														{c.author.name}
+													</Link>
+												) : (
+													<span className="truncate font-semibold">
+														{t.anonymous}
+													</span>
+												)}
+												<time
+													dateTime={c.createdAt}
+													title={commentFullDate(c.createdAt, locale)}
+													suppressHydrationWarning
+													className="shrink-0 text-[11.5px] text-muted-foreground/70 tabular-nums"
+												>
+													{commentAge(c.createdAt, locale, now)}
+												</time>
 											</p>
 											<p className="whitespace-pre-wrap text-muted-foreground break-words">
 												{c.content}

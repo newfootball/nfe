@@ -303,7 +303,9 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 		expect([401, 403, 404]).toContain(code);
 	}
 	await page.goto(`/en/post/${id}`);
-	await panel.getByRole("button", { name: "Comments", exact: true }).click();
+	await expect(
+		panel.getByRole("button", { name: "Comments", exact: true }),
+	).toHaveAttribute("aria-expanded", "true");
 	await expect(panel.getByLabel("Your comment")).toBeVisible();
 	const commentCapture = page.waitForRequest(
 		(r) => r.url().includes("/_serverFn/") && r.method() === "POST",
@@ -364,7 +366,9 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 		value: { event: { actorId: b.id } },
 	});
 	await page.reload();
-	await panel.getByRole("button", { name: "Comments", exact: true }).click();
+	await expect(
+		panel.getByRole("button", { name: "Comments", exact: true }),
+	).toHaveAttribute("aria-expanded", "true");
 	await expect(panel.getByText("B comment", { exact: true })).toBeVisible();
 	await expect(
 		panel
@@ -599,14 +603,13 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 		(a, b) =>
 			b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
 	);
-	await page.goto(`/en/post/${id}`);
 	const commentsRead = page.waitForRequest(
 		(r) =>
 			r.method() === "GET" &&
 			r.url().includes("/_serverFn/") &&
 			decodeURIComponent(r.url()).includes('"cursor"'),
 	);
-	await panel.getByRole("button", { name: "Comments", exact: true }).click();
+	await page.goto(`/en/post/${id}`);
 	const commentListUrl = (await commentsRead).url();
 	type CommentsResult = {
 		ok: true;

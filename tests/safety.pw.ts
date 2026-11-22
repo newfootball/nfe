@@ -158,7 +158,6 @@ async function consume(request: APIRequestContext) {
 }
 async function openComments(page: Page, postId: string) {
 	await page.goto(`/en/post/${postId}`);
-	await page.getByRole("button", { name: "Comments", exact: true }).click();
 	await expect(
 		page.getByRole("button", { name: "Comments", exact: true }),
 	).toHaveAttribute("aria-expanded", "true");
@@ -357,7 +356,7 @@ test("reports on a user, a comment and a message reach the admin queue once", as
 	await signIn(context, carol);
 	const submit = async (testId: string, expected: string) => {
 		const form = page.getByTestId(testId);
-		await form.locator("summary").click();
+		await form.getByRole("button", { name: /^Report this/ }).click();
 		await form.getByLabel("Reason").selectOption("SPAM");
 		await form.getByLabel("Details (optional)").fill("Synthetic UI report");
 		await form.getByRole("button", { name: "Submit" }).click();
@@ -370,7 +369,7 @@ test("reports on a user, a comment and a message reach the admin queue once", as
 	await page
 		.locator(`article[data-comment-id="${commentId}"]`)
 		.getByTestId("report-comment")
-		.locator("summary")
+		.getByRole("button", { name: "Report this comment" })
 		.click();
 	const commentForm = page
 		.locator(`article[data-comment-id="${commentId}"]`)
@@ -382,7 +381,9 @@ test("reports on a user, a comment and a message reach the admin queue once", as
 	const messageForm = page
 		.locator(`li[data-message-id="${messageId}"]`)
 		.getByTestId("report-message");
-	await messageForm.locator("summary").click();
+	await messageForm
+		.getByRole("button", { name: "Report this message" })
+		.click();
 	await messageForm.getByLabel("Reason").selectOption("SPAM");
 	await messageForm.getByRole("button", { name: "Submit" }).click();
 	await expect(messageForm.getByRole("status")).toHaveText("Report recorded");

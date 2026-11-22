@@ -9,6 +9,7 @@ import { moderationMessages } from "../../lib/moderation-messages";
 import { reportContent } from "../../lib/safety";
 import type { ContentReportTarget } from "../../lib/safety-input";
 import { safetyMessages } from "../../lib/safety-messages";
+import { Icon } from "../home/icon";
 import { Button } from "../ui/button";
 
 export type ReportTarget = {
@@ -53,7 +54,8 @@ export function ReportForm({
 		pathname = useLocation({ select: (l) => l.pathname }),
 		session = useQuery(reportSessionOptions()),
 		[reason, setReason] = useState<Reason>("INAPPROPRIATE"),
-		[details, setDetails] = useState("");
+		[details, setDetails] = useState(""),
+		[open, setOpen] = useState(false);
 	const change = useMutation({
 		mutationFn: async () => {
 			const r =
@@ -72,7 +74,8 @@ export function ReportForm({
 		},
 	});
 	const title = t.reportTitles[target.type],
-		box = compact ? "text-[12.5px]" : "rounded border mt-6 p-4";
+		box = compact ? "text-[12.5px]" : "rounded border mt-6 p-4",
+		panel = compact ? "text-[12.5px]" : "mt-6";
 	if (session.isPending) return null;
 	if (!session.data)
 		return compact ? null : (
@@ -88,20 +91,36 @@ export function ReportForm({
 			</p>
 		);
 	return (
-		<details
-			className={box}
-			data-testid={`report-${target.type.toLowerCase()}`}
-		>
-			<summary
-				className={
-					compact ? "text-muted-foreground cursor-pointer" : "cursor-pointer"
-				}
-				aria-label={title}
-			>
-				{compact ? t.reportShort : title}
-			</summary>
+		<div className={panel} data-testid={`report-${target.type.toLowerCase()}`}>
+			{compact ? (
+				<button
+					type="button"
+					aria-expanded={open}
+					aria-controls={`${formId}-form`}
+					aria-label={title}
+					onClick={() => setOpen(!open)}
+					className={`inline-flex items-center gap-1 mt-1 text-[11.5px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary hover:text-foreground ${open ? "text-foreground" : "text-muted-foreground"}`}
+				>
+					<Icon name="flag" className="size-3.5" />
+					{t.reportShort}
+				</button>
+			) : (
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					aria-expanded={open}
+					aria-controls={`${formId}-form`}
+					onClick={() => setOpen(!open)}
+				>
+					<Icon name="flag" />
+					{title}
+				</Button>
+			)}
 			<form
-				className="space-y-4 mt-4"
+				id={`${formId}-form`}
+				hidden={!open}
+				className={`space-y-4 mt-4${compact ? "" : " rounded border p-4"}`}
 				onSubmit={(e) => {
 					e.preventDefault();
 					change.mutate();
@@ -152,6 +171,6 @@ export function ReportForm({
 					</p>
 				)}
 			</form>
-		</details>
+		</div>
 	);
 }

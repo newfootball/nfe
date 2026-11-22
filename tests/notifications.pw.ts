@@ -414,7 +414,9 @@ test("COMMENT and FOLLOW business producers stage once and preserve imported pai
 	]);
 	await page.goto("/en/post/social-public");
 	const panel = page.getByTestId("social-interactions");
-	await panel.getByRole("button", { name: "Comments", exact: true }).click();
+	await expect(
+		panel.getByRole("button", { name: "Comments", exact: true }),
+	).toHaveAttribute("aria-expanded", "true");
 	await panel.getByLabel("Your comment").fill("Synthetic notification comment");
 	const capture = page.waitForRequest(
 		(r) => r.url().includes("/_serverFn/") && r.method() === "POST",
