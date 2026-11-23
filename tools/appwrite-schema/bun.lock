@@ -5,7 +5,7 @@
     "": {
       "name": "nfe-appwrite-schema",
       "dependencies": {
-        "node-appwrite": "31.2.0",
+        "node-appwrite": "32.0.0",
         "yaml": "2.9.1",
       },
       "devDependencies": {
@@ -48,7 +48,7 @@
 
     "json-bigint": ["json-bigint@1.0.0", "", { "dependencies": { "bignumber.js": "^9.0.0" } }, "sha512-SiPv/8VpZuWbvLSMtTDU8hEfrZWg/mH/nV/b4o0CYbSxu1UIQPLdwKOCIyLQX+VIPO5vrLX3i8qtqFyhdPSUSQ=="],
 
-    "node-appwrite": ["node-appwrite@31.2.0", "", { "dependencies": { "json-bigint": "1.0.0", "undici": "^6.27.0" } }, "sha512-E5blR/uqxyyEJ82h3mmHrgCv0XiaEtWcCMmMtBeEKF61MEWRyewJHub9hGAD5Y5hchIR0bfhUV+j2ffQXO73NA=="],
+    "node-appwrite": ["node-appwrite@32.0.0", "", { "dependencies": { "json-bigint": "1.0.0", "undici": "^6.27.0" } }, "sha512-zPLFzNl2RANN9Tg0wTkvEiNBY/eYhExnGADA8jvmh3cq0x2kZ1MI96zLTWlF7+g+vl0dU+NfmEvcTZa8GO6woA=="],
 
     "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
