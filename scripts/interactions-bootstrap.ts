@@ -15,14 +15,27 @@ export async function bootstrap() {
 	const health = await fetch(`${endpoint}/health/version`);
 	assert.equal(((await health.json()) as { version: string }).version, "2.6.2");
 	const saved = Bun.file(`${state}/credentials.json`);
-	if (await saved.exists())
-		return (await saved.json()) as {
+	if (await saved.exists()) {
+		const cached = (await saved.json()) as {
 			project: string;
 			proofKey: string;
 			sessionKey: string;
 			writerKey: string;
 			readerKey: string;
+			accountKey: string;
+			notificationKey: string;
+			messagingWriterKey: string;
 		};
+		if (
+			!cached.accountKey ||
+			!cached.notificationKey ||
+			!cached.messagingWriterKey
+		)
+			throw new Error(
+				"Stale synthetic credentials: run interactions down, prepare and up",
+			);
+		return cached;
+	}
 	let cookie = "";
 	async function consoleRequest(
 		path: string,
@@ -104,12 +117,36 @@ export async function bootstrap() {
 		name: "Profile row mutations only",
 		scopes: ["rows.write"],
 	});
+	const accountKey = await consoleRequest("/projects/nfe-interactions/keys", {
+		keyId: "account-writer",
+		name: "Account lifecycle fencing only",
+		scopes: ["rows.read", "rows.write", "users.read", "users.write"],
+	});
+	const notificationKey = await consoleRequest(
+		"/projects/nfe-interactions/keys",
+		{
+			keyId: "notification-writer",
+			name: "Durable notification delivery",
+			scopes: ["rows.read", "rows.write"],
+		},
+	);
+	const messagingWriterKey = await consoleRequest(
+		"/projects/nfe-interactions/keys",
+		{
+			keyId: "messaging-writer",
+			name: "Validated private messaging mutations",
+			scopes: ["rows.read", "rows.write"],
+		},
+	);
 	const config = {
 		project: "nfe-interactions",
 		proofKey: proofKey.secret,
 		sessionKey: sessionKey.secret,
 		writerKey: writerKey.secret,
 		readerKey: readerKey.secret,
+		accountKey: accountKey.secret,
+		notificationKey: notificationKey.secret,
+		messagingWriterKey: messagingWriterKey.secret,
 	};
 	await Bun.write(`${state}/credentials.json`, JSON.stringify(config));
 	await chmod(`${state}/credentials.json`, 0o600);
