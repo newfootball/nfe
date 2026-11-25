@@ -307,8 +307,8 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 		panel.getByRole("button", { name: "Comments", exact: true }),
 	).toHaveAttribute("aria-expanded", "true");
 	await expect(panel.getByLabel("Your comment")).toBeVisible();
-	const commentCapture = page.waitForRequest(
-		(r) => r.url().includes("/_serverFn/") && r.method() === "POST",
+	const commentCapture = page.waitForResponse(
+		(r) => r.url().includes("/_serverFn/") && r.request().method() === "POST",
 	);
 	await panel.getByLabel("Your comment").fill("A comment <script> literal");
 	await panel.getByRole("button", { name: "Comment", exact: true }).click();
@@ -379,8 +379,8 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 	const own = panel
 		.locator("article")
 		.filter({ hasText: "A comment <script> literal" });
-	const deleteCapture = page.waitForRequest(
-		(r) => r.url().includes("/_serverFn/") && r.method() === "POST",
+	const deleteCapture = page.waitForResponse(
+		(r) => r.url().includes("/_serverFn/") && r.request().method() === "POST",
 	);
 	await own.getByRole("button", { name: "Delete", exact: true }).click();
 	const deleteUrl = (await deleteCapture).url();

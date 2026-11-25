@@ -28,26 +28,19 @@ export async function fixtures() {
 		await provision(db, databaseId);
 	}
 	await provisionProfileV2(db, databaseId);
-	await (await import(`${directory}/home-v1.mts`)).provisionHomeV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/geo-v1.mts`)).provisionGeoV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/scout-v1.mts`)).provisionScoutV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/scouting-v1.mts`)).provisionScoutingV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/scouting-v2.mts`)).provisionScoutingV2(
-		db,
-		databaseId,
-	);
+	for (const [file, name] of [
+		["media-v3", "provisionMediaV3"],
+		["messaging", "provisionMessaging"],
+		["notification-v1", "provisionNotificationV1"],
+		["lifecycle-v1", "provisionLifecycleV1"],
+		["account-lifecycle-v1", "provisionAccountLifecycleV1"],
+		["home-v1", "provisionHomeV1"],
+		["geo-v1", "provisionGeoV1"],
+		["scout-v1", "provisionScoutV1"],
+		["scouting-v1", "provisionScoutingV1"],
+		["scouting-v2", "provisionScoutingV2"],
+	] as const)
+		await (await import(`${directory}/${file}.mts`))[name](db, databaseId);
 	const file = `${state}/fixture.json`;
 	if (await Bun.file(file).exists()) {
 		const fixture = (await Bun.file(file).json()) as {
