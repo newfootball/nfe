@@ -4,7 +4,7 @@ import { databaseId, fixtures } from "./interactions-fixtures";
 import { proofProxy } from "./interactions-proxy";
 import { localStacks } from "./local-stacks";
 
-const { endpoint, state } = localStacks.interactions;
+const { endpoint, state, authStatePort } = localStacks.interactions;
 
 const { c, fixture } = await fixtures();
 const proxy = proofProxy(endpoint, c.writerKey);
@@ -24,6 +24,7 @@ const env = {
 	START_APPWRITE_MESSAGING_WRITER_KEY: c.messagingWriterKey,
 	START_APPWRITE_DATABASE: databaseId,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
+	START_OAUTH_REDIS_URL: `redis://127.0.0.1:${authStatePort}`,
 	PORT: String(suitePort("interactions")),
 	NODE_ENV: "production",
 };

@@ -91,6 +91,7 @@ const configs = {
 		stateDir: ".interactions-local",
 		appwritePort: 18157,
 		subnet: "10.245.58.0/24",
+		authStatePort: 19657,
 	},
 	notification: {
 		project: "nfe-notifications-58",
