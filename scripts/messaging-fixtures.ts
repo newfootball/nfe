@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { Client, TablesDB, Users } from "node-appwrite";
 import { localStacks } from "./local-stacks";
 import { bootstrap } from "./messaging-bootstrap";
+import { provisionRuntimeSchemas } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.messaging;
 export const databaseId = "messaging-proof";
@@ -24,35 +25,14 @@ export async function fixtures(): Promise<Fixture> {
 		db = new TablesDB(admin),
 		users = new Users(admin);
 	const dir = resolve(import.meta.dir, "../tools/appwrite-schema");
-	const { provision } = await import(`${dir}/provision.mts`),
-		{ provisionProfileV2 } = await import(`${dir}/profile-v2.mts`),
-		{ provisionNotificationV1 } = await import(`${dir}/notification-v1.mts`),
-		{ provisionMessaging, indexImportedConversations } = await import(
+	const { provisionMessaging, indexImportedConversations } = await import(
 			`${dir}/messaging.mts`
 		),
 		{ permissions } = await import(`${dir}/acl.mts`);
+	await provisionRuntimeSchemas(db, databaseId);
 	const saved = Bun.file(`${state}/fixture.json`);
-	if (await saved.exists()) {
-		await provisionMessaging(db, databaseId);
-		await provisionNotificationV1(db, databaseId);
-		return await saved.json();
-	}
-	await provision(db, databaseId);
-	await provisionProfileV2(db, databaseId);
-	await (await import(`${dir}/home-v1.mts`)).provisionHomeV1(db, databaseId);
-	await (await import(`${dir}/geo-v1.mts`)).provisionGeoV1(db, databaseId);
-	await (await import(`${dir}/scout-v1.mts`)).provisionScoutV1(db, databaseId);
-	await (await import(`${dir}/scouting-v1.mts`)).provisionScoutingV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${dir}/scouting-v2.mts`)).provisionScoutingV2(
-		db,
-		databaseId,
-	);
+	if (await saved.exists()) return await saved.json();
 	await provisionMessaging(db, databaseId);
-	await provisionMessaging(db, databaseId);
-	await provisionNotificationV1(db, databaseId);
 	const actors: FixtureActor[] = [];
 	for (const id of [
 		"actor-A",

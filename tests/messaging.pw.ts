@@ -302,7 +302,7 @@ test("participant confidentiality, imported history/list pagination, durable pol
 		call(request, "markRead", { ids: received }, 0, "POST"),
 		retrySend(request, 1, "actor-A", "Incoming during mark read"),
 	]);
-	expect(marked.ok).toBe(true);
+	expect(marked.ok ? "ok" : marked.error).toBe("ok");
 	const incoming = value(arriving).message;
 	expect(
 		(
@@ -568,7 +568,10 @@ test.describe("delayed history network interception", () => {
 			),
 		).toBe("preserved");
 		await page.unrouteAll({ behavior: "wait" });
-		await page.getByRole("link", { name: "Messages", exact: true }).click();
+		await page
+			.getByRole("navigation", { name: "Main navigation" })
+			.getByRole("link", { name: "Messages", exact: true })
+			.click();
 		await expect(page.getByText("Exactly once", { exact: true })).toHaveCount(
 			0,
 		);
@@ -656,7 +659,10 @@ for (const outcome of ["success", "error"] as const)
 						.messagingSpaMarker,
 			),
 		).toBe("preserved");
-		await page.getByRole("link", { name: "Messages", exact: true }).click();
+		await page
+			.getByRole("navigation", { name: "Main navigation" })
+			.getByRole("link", { name: "Messages", exact: true })
+			.click();
 		await page.getByRole("link", { name: "actor-B", exact: true }).click();
 		await expect(
 			page.getByRole("heading", { name: "Messages", exact: true }),
@@ -706,16 +712,18 @@ test.describe("live conversation updates", () => {
 
 	test("new messages and unread counts arrive without reload; hidden tabs stop polling", async ({
 		page,
-		context,
 		request,
 	}) => {
-		await context.addCookies([
-			{
-				name: "nfe-session-dev",
-				value: fixture.actors[0]!.secret,
-				url: origin,
-			},
-		]);
+		// An earlier test signs out of the shared fixture session, so sign in afresh.
+		await page.goto("/en/sign-in");
+		await page
+			.getByLabel("Email address", { exact: true })
+			.fill(fixture.actors[0]!.email);
+		await page
+			.getByLabel("Password", { exact: true })
+			.fill(fixture.actors[0]!.password);
+		await page.getByRole("button", { name: "Sign in", exact: true }).click();
+		await page.waitForURL("**/en/profile");
 		await page.goto("/en/messages/actor-B");
 		await expect(
 			page.getByRole("heading", { name: "Messages", exact: true }),

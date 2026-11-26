@@ -22,6 +22,7 @@ export async function bootstrap() {
 			sessionKey: string;
 			schemaKey?: string;
 			lifecycleKey?: string;
+			readerKey?: string;
 		};
 	let cookie = "";
 	async function consoleRequest(
@@ -102,12 +103,18 @@ export async function bootstrap() {
 		name: "Account lifecycle anchors",
 		scopes: ["rows.read", "rows.write", "users.read", "users.write"],
 	});
+	const readerKey = await consoleRequest("/projects/nfe-auth/keys", {
+		keyId: "feed-reader",
+		name: "Bounded public reads for the session-aware header",
+		scopes: ["rows.read"],
+	});
 	const config = {
 		project: "nfe-auth",
 		proofKey: proofKey.secret,
 		sessionKey: sessionKey.secret,
 		schemaKey: schemaKey.secret,
 		lifecycleKey: lifecycleKey.secret,
+		readerKey: readerKey.secret,
 	};
 	await Bun.write(`${state}/credentials.json`, JSON.stringify(config));
 	await chmod(`${state}/credentials.json`, 0o600);
