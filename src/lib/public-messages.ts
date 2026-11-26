@@ -30,14 +30,12 @@ export const publicBarMessages = {
 		nav: "Navigation publique",
 		explore: "Explorer",
 		players: "Joueurs",
-		clubs: "Clubs",
 		about: "À propos",
 	},
 	en: {
 		nav: "Public navigation",
 		explore: "Explore",
 		players: "Players",
-		clubs: "Clubs",
 		about: "About",
 	},
 } as const;
