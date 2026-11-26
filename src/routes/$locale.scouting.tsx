@@ -101,6 +101,16 @@ function saved(input: ScoutingRequest, place: Place): SavedSearchQuery {
 		label: place.label,
 	};
 }
+// A cleared city field lists recent open players until a city is picked again.
+function useLocated(search: ScoutingSearch, own: Place | null) {
+	const [cleared, setCleared] = useState(false);
+	const [lastCity, setLastCity] = useState(search.city);
+	if (lastCity !== search.city) {
+		setLastCity(search.city);
+		if (search.city) setCleared(false);
+	}
+	return { located: cleared ? null : center(search, own), setCleared };
+}
 export const Route = createFileRoute("/$locale/scouting")({
 	validateSearch: ScoutingSearchSchema,
 	loaderDeps: ({ search }) => search,
@@ -147,9 +157,7 @@ function Page() {
 	const t = scoutingMessages[locale],
 		g = geoMessages[locale],
 		pm = profileMessages[locale];
-	const [cleared, setCleared] = useState(false);
-	const place = center(search, own);
-	const located = cleared ? null : place;
+	const { located, setCleared } = useLocated(search, own);
 	const input = request(search, located);
 	if (access !== "allowed")
 		return (
