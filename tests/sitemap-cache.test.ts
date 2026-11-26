@@ -35,7 +35,7 @@ test("a failed load is not cached", async () => {
 });
 
 test("public pages list one URL per locale with an un-prefixed x-default", () => {
-	const entries = publicPageEntries();
+	const entries = publicPageEntries(new Set(["/players"]));
 	const players = entries.find((e) => e.paths.includes("/fr/players"));
 	expect(players?.paths).toEqual(["/fr/players", "/en/players"]);
 	expect(players?.alternates?.default).toBe("/players");
@@ -52,4 +52,17 @@ test("public pages list one URL per locale with an un-prefixed x-default", () =>
 	expect(xml).toContain(
 		'hreflang="x-default" href="https://nfe-foot.com/players"',
 	);
+});
+
+test("only directory pages with a profile enter the sitemap", () => {
+	const paths = publicPageEntries(
+		new Set(["/players", "/players/city/paris"]),
+	).flatMap((e) => e.paths);
+	expect(paths).toContain("/fr/players");
+	expect(paths).toContain("/en/players/city/paris");
+	expect(paths).not.toContain("/fr/clubs");
+	expect(paths).not.toContain("/fr/recruiters");
+	expect(paths).not.toContain("/fr/players/goalkeeper");
+	expect(paths).not.toContain("/fr/players/city/lyon");
+	expect(paths).toContain("/fr/glossary");
 });
