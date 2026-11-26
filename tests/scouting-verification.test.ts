@@ -75,6 +75,58 @@ describe("scouting access", () => {
 		expect(sent).toContain(`"values":[${year - 22}]`);
 		expect(sent).toContain(`"values":[${year - 18}]`);
 	});
+	test("without a city, recent open players come from public profiles", async () => {
+		const sent: { tableId: string; q: string }[] = [];
+		const read = async (tableId: string, q: string[]) => {
+			sent.push({ tableId, q: q.join("\n") });
+			if (tableId === "profiles" && q.some((x) => x.includes('"isOpen"')))
+				return Array.from({ length: 21 }, (_v, i) => ({ $id: `p${i}` }));
+			return [{ $id: "me", userType: "CLUB" }];
+		};
+		const previous = process.env.START_HIDDEN_ACCOUNT_IDS;
+		process.env.START_HIDDEN_ACCOUNT_IDS = "smoke";
+		const result = await scoutedPlayerIds(
+			{ ...member, role: "admin" },
+			{
+				radius: 50,
+				page: 2,
+				position: "STRIKER",
+				level: "REGIONAL",
+				minAge: 18,
+			},
+			read as never,
+		).finally(() => {
+			if (previous === undefined) delete process.env.START_HIDDEN_ACCOUNT_IDS;
+			else process.env.START_HIDDEN_ACCOUNT_IDS = previous;
+		});
+		expect(result.ids).toHaveLength(20);
+		expect(result.hasNext).toBe(true);
+		expect(sent.map((s) => s.tableId)).not.toContain("profile_locations");
+		const q = sent.at(-1)?.q ?? "";
+		expect(sent.at(-1)?.tableId).toBe("profiles");
+		expect(q).not.toContain("distanceLessThan");
+		expect(q).toContain('"attribute":"isOpen","values":[true]');
+		expect(q).toContain('"attribute":"isOnboarded","values":[true]');
+		expect(q).toContain('"attribute":"userType","values":["PLAYER"]');
+		expect(q).toContain('"method":"orderDesc","attribute":"createdAt"');
+		expect(q).toContain('"attribute":"$id","values":["smoke"]');
+		expect(q).toContain('"attribute":"$id","values":["me"]');
+		expect(q).toContain('"method":"offset","values":[20]');
+		expect(q).toContain('"attribute":"position"');
+		expect(q).toContain('"attribute":"level"');
+		expect(q).toContain('"attribute":"birthYear"');
+	});
+	test("with a city, the radius search stays on profile_locations", async () => {
+		const sent: { tableId: string; q: string }[] = [];
+		const read = async (tableId: string, q: string[]) => {
+			sent.push({ tableId, q: q.join("\n") });
+			return tableId === "profiles" ? [{ $id: "me", userType: "CLUB" }] : [];
+		};
+		await scoutedPlayerIds({ ...member, role: "admin" }, input, read as never);
+		expect(sent.at(-1)?.tableId).toBe("profile_locations");
+		expect(sent.at(-1)?.q).toContain("distanceLessThan");
+		expect(sent.at(-1)?.q).not.toContain('"attribute":"isOpen"');
+	});
 	test("admins scout without a verification row", async () => {
 		const r = reader("PLAYER", null);
 		await scoutedPlayerIds({ ...member, role: "admin" }, input, r.read);

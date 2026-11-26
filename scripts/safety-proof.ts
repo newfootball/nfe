@@ -3,6 +3,7 @@ import { suiteOrigin, suitePort } from "./e2e-suites";
 import { localStacks } from "./local-stacks";
 import { assertSynthetic } from "./safety-bootstrap";
 import { databaseId, fixtures } from "./safety-fixtures";
+import { runtimeEnv } from "./synthetic-runtime";
 
 assertSynthetic();
 const { endpoint, state } = localStacks.safety;
@@ -34,10 +35,12 @@ const env: Record<string, string> = {
 	START_APPWRITE_MODERATION_WRITER_KEY: c.writerKey,
 	START_APPWRITE_MEDIA_WRITER_KEY: c.writerKey,
 	START_APPWRITE_FOLLOW_WRITER_KEY: c.followKey,
-	START_APPWRITE_MESSAGING_WRITER_KEY: c.messagingKey,
-	START_APPWRITE_NOTIFICATION_WRITER_KEY: c.notificationKey,
 	START_APPWRITE_LIFECYCLE_WRITER_KEY: c.lifecycleKey,
-	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: c.accountKey,
+	...runtimeEnv(localStacks.safety, {
+		accountKey: c.accountKey,
+		notificationKey: c.notificationKey,
+		messagingWriterKey: c.messagingKey,
+	}),
 	// Synthetic object store only: the preload replaces every B2 call.
 	B2_APPLICATION_KEY_ID: "synthetic-no-b2-access",
 	B2_APPLICATION_KEY: "synthetic-no-b2-secret",

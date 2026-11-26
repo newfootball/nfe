@@ -16,7 +16,7 @@ export const pageTitleMessages = {
 		post: "Publication",
 		onboarding: "Créer mon profil",
 		recovery: "Récupération du compte",
-		scouting: "Recherche de joueurs",
+		scouting: "Scouting",
 		admin: "Administration",
 	},
 	en: {
@@ -36,7 +36,7 @@ export const pageTitleMessages = {
 		post: "Post",
 		onboarding: "Create my profile",
 		recovery: "Account recovery",
-		scouting: "Player search",
+		scouting: "Scouting",
 		admin: "Administration",
 	},
 } as const;

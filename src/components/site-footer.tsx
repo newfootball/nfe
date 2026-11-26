@@ -1,14 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { authMessages } from "../lib/auth-messages";
-import {
-	cityLabel,
-	DIRECTORY_CITIES,
-	DIRECTORY_POSITIONS,
-	DIRECTORY_TYPES,
-	directoryLabels,
-	directoryTitle,
-} from "../lib/directory-catalog";
 import { legalEntityConfig } from "../lib/legal/entity";
 import { legalLinks } from "../lib/legal/links";
 import { type Locale, messages, otherLocale } from "../lib/messages";
@@ -19,18 +11,9 @@ import { cn } from "../lib/utils";
 import { PageContainer } from "./page-container";
 import { ReplayConsentLink } from "./replay-consent";
 
-const RESOURCE_PATHS = new Set<string>(["/glossary", "/site-map", "/contact"]);
-const FEATURED_POSITIONS = DIRECTORY_POSITIONS.filter((position) =>
-	[
-		"goalkeeper",
-		"centre-back",
-		"defensive-midfielder",
-		"attacking-midfielder",
-		"right-winger",
-		"striker",
-	].includes(position),
-);
-const FEATURED_CITIES = DIRECTORY_CITIES.slice(0, 6);
+// The footer is reduced to Platform and Legal (#149): directory links led mostly to
+// empty listings. Directories and the glossary stay reachable from the site map.
+const HIDDEN_PATHS = new Set<string>(["/glossary"]);
 
 const linkClass =
 	"rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -71,10 +54,7 @@ export function SiteFooter({
 	const pathname = useLocation({ select: (location) => location.pathname });
 	const to = (path: string) => localePath(locale, path);
 	const legal = legalLinks[locale].filter(
-		(link) => !RESOURCE_PATHS.has(link.path),
-	);
-	const resources = legalLinks[locale].filter((link) =>
-		RESOURCE_PATHS.has(link.path),
+		(link) => !HIDDEN_PATHS.has(link.path),
 	);
 	return (
 		<footer
@@ -82,7 +62,7 @@ export function SiteFooter({
 			className={cn("border-t border-hair bg-background text-sm", className)}
 		>
 			<PageContainer as="nav" aria-label={t.label} className="py-12 sm:py-14">
-				<div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] lg:gap-12">
+				<div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-12">
 					<div className="space-y-4 max-w-xs">
 						<Link
 							to="/$locale"
@@ -105,7 +85,7 @@ export function SiteFooter({
 							{legalEntityConfig.email}
 						</a>
 					</div>
-					<div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
+					<div className="grid grid-cols-2 gap-x-6 gap-y-10">
 						<Column title={t.platform}>
 							<li>
 								<Link
@@ -153,32 +133,6 @@ export function SiteFooter({
 								</Link>
 							</li>
 						</Column>
-						<Column title={t.directories}>
-							{DIRECTORY_TYPES.map((type) => (
-								<Item key={type} href={to(`/${type}`)}>
-									{directoryLabels[locale][type]}
-								</Item>
-							))}
-						</Column>
-						<Column title={t.positions}>
-							{FEATURED_POSITIONS.map((position) => (
-								<Item key={position} href={to(`/players/${position}`)}>
-									{directoryTitle(locale, {
-										type: "players",
-										position,
-										page: 1,
-									})}
-								</Item>
-							))}
-							<Item href={to("/site-map")}>{t.allPositions}</Item>
-						</Column>
-						<Column title={t.cities}>
-							{FEATURED_CITIES.map((city) => (
-								<Item key={city} href={to(`/players/city/${city}`)}>
-									{cityLabel(city)}
-								</Item>
-							))}
-						</Column>
 						<Column title={t.legal}>
 							{legal.map((link) => (
 								<Item key={link.path} href={to(link.path)}>
@@ -191,13 +145,6 @@ export function SiteFooter({
 									className={`${linkClass} text-left`}
 								/>
 							</li>
-						</Column>
-						<Column title={t.resources}>
-							{resources.map((link) => (
-								<Item key={link.path} href={to(link.path)}>
-									{link.label}
-								</Item>
-							))}
 						</Column>
 					</div>
 				</div>

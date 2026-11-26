@@ -52,6 +52,52 @@ bun run <stack>:down
 Stacks use distinct loopback ports and subnets, so several can run at once
 when Docker has the memory.
 
+### Synthetic opt-in
+
+Every bootstrap refuses to run unless its opt-in is set to `1`, so a proof can
+never reach a stack by accident:
+
+| Suites | Opt-in |
+|---|---|
+| auth, platform-auth, recovery | `NFE_AUTH_SYNTHETIC=1` |
+| profile | `NFE_PROFILE_SYNTHETIC=1` |
+| feed | `NFE_FEED_SYNTHETIC=1` |
+| media, media-ui | `NFE_MEDIA_SYNTHETIC=1` |
+| post-lifecycle | `NFE_LIFECYCLE_SYNTHETIC=1` |
+| post-text | `NFE_POST_TEXT_SYNTHETIC=1` |
+| follow | `NFE_FOLLOW_SYNTHETIC=1` |
+| interactions | `NFE_INTERACTIONS_SYNTHETIC=1` |
+| messaging | `NFE_MESSAGING_SYNTHETIC=1` |
+| moderation | `NFE_MODERATION_SYNTHETIC=1` |
+| account-deletion | `NFE_MODERATION_SYNTHETIC=1 NFE_ACCOUNT_DELETION_SYNTHETIC=1` |
+| safety | `NFE_SAFETY_SYNTHETIC=1` |
+| notifications | `NFE_NOTIFICATIONS_SYNTHETIC=1` |
+| public | `NFE_PUBLIC_SYNTHETIC=1` |
+
+```sh
+NFE_FEED_SYNTHETIC=1 bun run feed:proof
+```
+
+### Sign-in runtime
+
+Password sign-in is rate-limited in Redis and every session checks the account
+lifecycle anchor. Each signed-in stack therefore starts an `auth-state` Redis on
+its own loopback port, and its proof provisions the lifecycle schemas and keys
+through `scripts/synthetic-runtime.ts`. Credentials saved before this helper
+existed are refused: run `<stack>:down`, `<stack>:prepare` and `<stack>:up`.
+
+### Looping over stacks in zsh
+
+zsh reads `:u` after an unbraced parameter as the uppercase modifier, so
+`$stack:up` does not expand to `feed:up`:
+
+```sh
+zsh -c 'stack=feed; echo $stack:up ${stack}:up'
+# FEEDp feed:up
+```
+
+Always brace the name: `bun run "${stack}:up"` and `bun run "${stack}:down"`.
+
 ## Adding a suite or stack
 
 1. Add the stack to `scripts/local-stacks.ts` and the suite to

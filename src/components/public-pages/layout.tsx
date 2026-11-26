@@ -99,9 +99,6 @@ function PublicSiteBar({ locale }: PublicPageProps) {
 					<a href={localePath(locale, "/players")} className={barLink}>
 						{t.players}
 					</a>
-					<a href={localePath(locale, "/clubs")} className={barLink}>
-						{t.clubs}
-					</a>
 					<a href={localePath(locale, "/about-us")} className={barLink}>
 						{t.about}
 					</a>

@@ -1,13 +1,15 @@
 export const scoutingMessages = {
 	fr: {
-		title: "Recherche de joueurs",
+		title: "Scouting",
 		forbidden: "Réservé aux recruteurs et aux clubs.",
 		position: "Poste",
 		anyPosition: "Tous les postes",
 		anyLevel: "Tous les niveaux",
 		openOnly: "Ouverts aux opportunités uniquement",
-		pickCity: "Choisis une ville pour lancer la recherche.",
+		recentHint:
+			"Derniers joueurs ouverts aux opportunités. Choisis une ville pour chercher autour.",
 		empty: "Aucun joueur dans cette zone.",
+		emptyRecent: "Aucun joueur ouvert aux opportunités pour ces filtres.",
 		error: "Recherche indisponible.",
 		previous: "Précédent",
 		next: "Suivant",
@@ -30,14 +32,16 @@ export const scoutingMessages = {
 		actionError: "Action impossible, réessaie.",
 	},
 	en: {
-		title: "Player search",
+		title: "Scouting",
 		forbidden: "Reserved to recruiters and clubs.",
 		position: "Position",
 		anyPosition: "All positions",
 		anyLevel: "All levels",
 		openOnly: "Open to opportunities only",
-		pickCity: "Pick a city to start searching.",
+		recentHint:
+			"Latest players open to opportunities. Pick a city to search around it.",
 		empty: "No player in this area.",
+		emptyRecent: "No player open to opportunities matches these filters.",
 		error: "Search unavailable.",
 		previous: "Previous",
 		next: "Next",

@@ -5,12 +5,7 @@ import {
 	DIRECTORY_TYPES,
 } from "./directory-catalog";
 
-export {
-	DIRECTORY_CITIES,
-	DIRECTORY_POSITIONS,
-	DIRECTORY_TYPES,
-	directoryTitle,
-} from "./directory-catalog";
+export { directoryTitle } from "./directory-catalog";
 export const DirectorySchema = z
 	.strictObject({
 		type: z.enum(DIRECTORY_TYPES),

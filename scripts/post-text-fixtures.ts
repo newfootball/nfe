@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { Client, TablesDB, Users } from "node-appwrite";
 import { localStacks } from "./local-stacks";
 import { bootstrap } from "./post-text-bootstrap";
+import { provisionRuntimeSchemas } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks["post-text"];
 export const databaseId = "post-text-proof";
@@ -16,8 +17,6 @@ export async function fixtures() {
 		new Client().setEndpoint(endpoint).setProject(c.project).setKey(c.proofKey),
 	);
 	const dir = resolve(import.meta.dir, "../tools/appwrite-schema");
-	const { provision } = await import(`${dir}/provision.mts`);
-	const { provisionProfileV2 } = await import(`${dir}/profile-v2.mts`);
 	const { permissions } = await import(`${dir}/acl.mts`);
 	const { schemaDigest } = await import(`${dir}/schema.mts`);
 	let applied: Record<string, unknown> | null = null;
@@ -30,21 +29,9 @@ export async function fixtures() {
 	} catch (e) {
 		if ((e as { code: number }).code !== 404) throw e;
 	}
-	if (!applied) await provision(db, databaseId);
-	else if (applied.digest !== schemaDigest)
+	if (applied && applied.digest !== schemaDigest)
 		throw new Error("Owned fixture schema drift");
-	await provisionProfileV2(db, databaseId);
-	await (await import(`${dir}/home-v1.mts`)).provisionHomeV1(db, databaseId);
-	await (await import(`${dir}/geo-v1.mts`)).provisionGeoV1(db, databaseId);
-	await (await import(`${dir}/scout-v1.mts`)).provisionScoutV1(db, databaseId);
-	await (await import(`${dir}/scouting-v1.mts`)).provisionScoutingV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${dir}/scouting-v2.mts`)).provisionScoutingV2(
-		db,
-		databaseId,
-	);
+	await provisionRuntimeSchemas(db, databaseId);
 	const saved = Bun.file(`${state}/fixture.json`);
 	if (await saved.exists()) return await saved.json();
 
