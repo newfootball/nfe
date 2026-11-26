@@ -47,12 +47,14 @@ const configs = {
 		stateDir: ".profile-local",
 		appwritePort: 19563,
 		subnet: "10.245.63.0/24",
+		authStatePort: 19663,
 	},
 	feed: {
 		project: "nfe-feed-54",
 		stateDir: ".feed-local",
 		appwritePort: 19564,
 		subnet: "10.245.64.0/24",
+		authStatePort: 19664,
 	},
 	media: {
 		project: "nfe-media-55",
@@ -79,12 +81,14 @@ const configs = {
 		stateDir: ".post-text-local",
 		appwritePort: 18161,
 		subnet: "10.245.156.0/24",
+		authStatePort: 19676,
 	},
 	follow: {
 		project: "nfe-follow-57",
 		stateDir: ".follow-local",
 		appwritePort: 18156,
 		subnet: "10.245.57.0/24",
+		authStatePort: 19658,
 	},
 	interactions: {
 		project: "nfe-interactions-57",
@@ -98,6 +102,7 @@ const configs = {
 		stateDir: ".notifications-local",
 		appwritePort: 18158,
 		subnet: "10.245.158.0/24",
+		authStatePort: 19668,
 	},
 	messaging: {
 		project: "nfe-messaging-59",
@@ -105,12 +110,14 @@ const configs = {
 		stateEnv: "NFE_MESSAGING_STATE",
 		appwritePort: 18159,
 		subnet: "10.245.159.0/24",
+		authStatePort: 19659,
 	},
 	moderation: {
 		project: "nfe-moderation-60",
 		stateDir: ".moderation-local",
 		appwritePort: 18160,
 		subnet: "10.245.60.0/24",
+		authStatePort: 19660,
 	},
 	safety: {
 		project: "nfe-safety-99",
@@ -119,6 +126,7 @@ const configs = {
 		subnet: "10.245.192.0/24",
 		frontendPort: 3592,
 		minMemoryEnv: "NFE_SAFETY_MIN_MEMORY_GIB",
+		authStatePort: 19692,
 	},
 } satisfies Record<string, LocalStackConfig>;
 

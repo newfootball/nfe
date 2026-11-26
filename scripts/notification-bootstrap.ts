@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { chmod } from "node:fs/promises";
 import { localStacks } from "./local-stacks";
 import { assertNotProduction } from "./seed-guard";
+import { assertRuntimeKeys, createRuntimeKeys } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.notification;
 
@@ -16,16 +17,16 @@ export async function bootstrap() {
 	assert.equal(((await health.json()) as { version: string }).version, "2.6.2");
 	const saved = Bun.file(`${state}/credentials.json`);
 	if (await saved.exists())
-		return (await saved.json()) as {
-			project: string;
-			proofKey: string;
-			sessionKey: string;
-			writerKey: string;
-			readerKey: string;
-			notificationKey: string;
-			messagingKey: string;
-			accountKey: string;
-		};
+		return assertRuntimeKeys(
+			(await saved.json()) as {
+				project: string;
+				proofKey: string;
+				sessionKey: string;
+				writerKey: string;
+				readerKey: string;
+			},
+			"notification",
+		);
 	let cookie = "";
 	async function consoleRequest(
 		path: string,
@@ -107,13 +108,8 @@ export async function bootstrap() {
 		name: "Profile row mutations only",
 		scopes: ["rows.write"],
 	});
-	const notificationKey = await consoleRequest(
-		"/projects/nfe-notifications/keys",
-		{
-			keyId: "notification-writer",
-			name: "Durable notification delivery",
-			scopes: ["rows.read", "rows.write"],
-		},
+	const runtimeKeys = await createRuntimeKeys((spec) =>
+		consoleRequest("/projects/nfe-notifications/keys", spec),
 	);
 	const config = {
 		project: "nfe-notifications",
@@ -121,21 +117,7 @@ export async function bootstrap() {
 		sessionKey: sessionKey.secret,
 		writerKey: writerKey.secret,
 		readerKey: readerKey.secret,
-		notificationKey: notificationKey.secret,
-		messagingKey: (
-			await consoleRequest("/projects/nfe-notifications/keys", {
-				keyId: "messaging-writer",
-				name: "Validated private messaging mutations",
-				scopes: ["rows.read", "rows.write"],
-			})
-		).secret,
-		accountKey: (
-			await consoleRequest("/projects/nfe-notifications/keys", {
-				keyId: "account-lifecycle",
-				name: "Account lifecycle anchor reads and fences",
-				scopes: ["rows.read", "rows.write"],
-			})
-		).secret,
+		...runtimeKeys,
 	};
 	await Bun.write(`${state}/credentials.json`, JSON.stringify(config));
 	await chmod(`${state}/credentials.json`, 0o600);

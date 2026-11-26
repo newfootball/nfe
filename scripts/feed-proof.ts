@@ -4,6 +4,7 @@ import { bootstrap } from "./feed-bootstrap";
 import { databaseId } from "./feed-capabilities";
 import { fixtureSetup } from "./feed-fixtures";
 import { localStacks } from "./local-stacks";
+import { runtimeEnv } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.feed;
 
@@ -84,7 +85,7 @@ const env = {
 	START_APPWRITE_SESSION_KEY: c.sessionKey,
 	START_APPWRITE_PROFILE_WRITER_KEY: c.writerKey,
 	START_APPWRITE_FEED_READER_KEY: c.readerKey,
-	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: c.accountKey,
+	...runtimeEnv(localStacks.feed, c),
 	START_APPWRITE_DATABASE: databaseId,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 	START_FEED_TRACE: "1",
@@ -138,6 +139,9 @@ try {
 		c.readerKey,
 		c.sessionKey,
 		c.writerKey,
+		c.accountKey,
+		c.notificationKey,
+		c.messagingWriterKey,
 		...fixture.actors.flatMap((a: { secret: string; password: string }) => [
 			a.secret,
 			a.password,
