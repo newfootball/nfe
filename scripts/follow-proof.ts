@@ -2,6 +2,7 @@ import { chmod, mkdir } from "node:fs/promises";
 import { suiteOrigin, suitePort } from "./e2e-suites";
 import { databaseId, fixtures } from "./follow-fixtures";
 import { localStacks } from "./local-stacks";
+import { runtimeEnv } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.follow;
 
@@ -15,9 +16,7 @@ const env = {
 	START_APPWRITE_PROFILE_WRITER_KEY: c.writerKey,
 	START_APPWRITE_FOLLOW_WRITER_KEY: c.writerKey,
 	START_APPWRITE_FEED_READER_KEY: c.readerKey,
-	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: c.accountKey,
-	START_APPWRITE_NOTIFICATION_WRITER_KEY: c.notificationKey,
-	START_APPWRITE_MESSAGING_WRITER_KEY: c.messagingWriterKey,
+	...runtimeEnv(localStacks.follow, c),
 	START_APPWRITE_DATABASE: databaseId,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 	PORT: String(suitePort("follow")),

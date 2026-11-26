@@ -1,9 +1,9 @@
 import { chmod } from "node:fs/promises";
-import { resolve } from "node:path";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
 import { bootstrap } from "./feed-bootstrap";
 import { databaseId } from "./feed-capabilities";
 import { localStacks } from "./local-stacks";
+import { provisionRuntimeSchemas } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.feed;
 export const timestamp = "2026-01-15T12:34:56.123Z";
@@ -15,36 +15,7 @@ export async function fixtureSetup() {
 			.setKey(c.proofKey),
 		db = new TablesDB(admin),
 		users = new Users(admin);
-	const dir = resolve(import.meta.dir, "../tools/appwrite-schema");
-	const { provisionProfileV2 } = await import(`${dir}/profile-v2.mts`);
-	await provisionProfileV2(db, databaseId);
-	await (await import(`${dir}/home-v1.mts`)).provisionHomeV1(db, databaseId);
-	await (await import(`${dir}/geo-v1.mts`)).provisionGeoV1(db, databaseId);
-	await (await import(`${dir}/scout-v1.mts`)).provisionScoutV1(db, databaseId);
-	await (await import(`${dir}/scouting-v1.mts`)).provisionScoutingV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${dir}/scouting-v2.mts`)).provisionScoutingV2(
-		db,
-		databaseId,
-	);
-	await (await import(`${dir}/media-v3.mts`)).provisionMediaV3(db, databaseId);
-	await (await import(`${dir}/messaging.mts`)).provisionMessaging(
-		db,
-		databaseId,
-	);
-	await (await import(`${dir}/notification-v1.mts`)).provisionNotificationV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${dir}/lifecycle-v1.mts`)).provisionLifecycleV1(
-		db,
-		databaseId,
-	);
-	await (
-		await import(`${dir}/account-lifecycle-v1.mts`)
-	).provisionAccountLifecycleV1(db, databaseId);
+	await provisionRuntimeSchemas(db, databaseId);
 	const file = Bun.file(`${state}/fixture.json`);
 	if (await file.exists()) return await file.json();
 	// Fresh project owned by this proof only; finite known probe rows, never source data.
@@ -253,7 +224,7 @@ export async function fixtureSetup() {
 			data: {
 				userId: `synthetic-${i}`,
 				postId: i < 101 ? "feed-post-039" : "feed-post-040",
-				content: "PRIVATE-COMMENT-TEXT",
+				content: "Synthetic public comment",
 				createdAt: timestamp,
 				updatedAt: timestamp,
 			},

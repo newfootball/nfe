@@ -1,72 +1,17 @@
 import { chmod } from "node:fs/promises";
-import { resolve } from "node:path";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
 import { localStacks } from "./local-stacks";
 import { bootstrap } from "./notification-bootstrap";
+import { provisionRuntimeSchemas } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.notification;
 
 export const databaseId = "notifications-proof";
 async function provisionSchema(db: TablesDB) {
-	const directory = resolve(import.meta.dir, "../tools/appwrite-schema");
-	const { provision } = await import(`${directory}/provision.mts`);
-	const { provisionProfileV2 } = await import(`${directory}/profile-v2.mts`);
-	// v1 intentionally rejects unknown columns; an already-applied additive v2
-	// must use its own replay validator, as in the accepted profile proof.
-	try {
-		await db.getRow({
-			databaseId,
-			tableId: "schema_versions",
-			rowId: "v2-club-profile",
-		});
-	} catch (error) {
-		if ((error as { code?: number }).code !== 404) throw error;
-		await provision(db, databaseId);
-	}
-	await provisionProfileV2(db, databaseId);
-	await (await import(`${directory}/home-v1.mts`)).provisionHomeV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/geo-v1.mts`)).provisionGeoV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/scout-v1.mts`)).provisionScoutV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/scouting-v1.mts`)).provisionScoutingV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/scouting-v2.mts`)).provisionScoutingV2(
-		db,
-		databaseId,
-	);
-	const { provisionNotificationV1 } = await import(
-		`${directory}/notification-v1.mts`
-	);
-	await provisionNotificationV1(db, databaseId);
-	await (
-		await import(`${directory}/notification-v2.mts`)
-	).provisionNotificationV2(db, databaseId);
-	await (
-		await import(`${directory}/notification-v3.mts`)
-	).provisionNotificationV3(db, databaseId);
-	const { provisionMessaging } = await import(`${directory}/messaging.mts`);
-	await provisionMessaging(db, databaseId);
-	await (await import(`${directory}/media-v3.mts`)).provisionMediaV3(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/lifecycle-v1.mts`)).provisionLifecycleV1(
-		db,
-		databaseId,
-	);
-	await (
-		await import(`${directory}/account-lifecycle-v1.mts`)
-	).provisionAccountLifecycleV1(db, databaseId);
+	await provisionRuntimeSchemas(db, databaseId, [
+		["notification-v2", "provisionNotificationV2"],
+		["notification-v3", "provisionNotificationV3"],
+	]);
 }
 
 export async function fixtures() {

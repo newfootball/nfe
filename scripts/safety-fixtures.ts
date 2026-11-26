@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { Client, TablesDB, Users } from "node-appwrite";
 import { localStacks } from "./local-stacks";
 import { bootstrap, type Credentials } from "./safety-bootstrap";
+import { provisionRuntimeSchemas } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.safety;
 
@@ -39,33 +40,10 @@ export async function fixtures(): Promise<{
 		return { c, fixture };
 	}
 	const dir = resolve(import.meta.dir, "../tools/appwrite-schema");
-	const { provision } = await import(`${dir}/provision.mts`);
-	try {
-		await db.getRow({
-			databaseId,
-			tableId: "schema_versions",
-			rowId: "v2-club-profile",
-		});
-	} catch (error) {
-		if ((error as { code?: number }).code !== 404) throw error;
-		await provision(db, databaseId);
-	}
-	for (const [file, name] of [
-		["profile-v2", "provisionProfileV2"],
-		["home-v1", "provisionHomeV1"],
-		["geo-v1", "provisionGeoV1"],
-		["scout-v1", "provisionScoutV1"],
-		["scouting-v1", "provisionScoutingV1"],
-		["scouting-v2", "provisionScoutingV2"],
-		["media-v3", "provisionMediaV3"],
-		["messaging", "provisionMessaging"],
-		["notification-v1", "provisionNotificationV1"],
-		["lifecycle-v1", "provisionLifecycleV1"],
-		["account-lifecycle-v1", "provisionAccountLifecycleV1"],
+	await provisionRuntimeSchemas(db, databaseId, [
 		["safety-v1", "provisionSafetyV1"],
 		["account-export-v1", "provisionAccountExportV1"],
-	] as const)
-		await (await import(`${dir}/${file}.mts`))[name](db, databaseId);
+	]);
 	const { permissions } = await import(`${dir}/acl.mts`);
 	const { indexImportedConversations } = await import(`${dir}/messaging.mts`);
 	const timestamp = "2026-11-01T10:00:00.000Z";

@@ -3,6 +3,7 @@ import { suiteOrigin, suitePort } from "./e2e-suites";
 import { localStacks } from "./local-stacks";
 import { bootstrap } from "./messaging-bootstrap";
 import { databaseId, fixtures } from "./messaging-fixtures";
+import { runtimeEnv } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.messaging;
 
@@ -27,9 +28,8 @@ const server = Bun.spawn(["bun", "server.ts"], {
 		START_APPWRITE_PROJECT: c.project,
 		START_APPWRITE_SESSION_KEY: c.sessionKey,
 		START_APPWRITE_PROFILE_WRITER_KEY: c.writerKey,
-		START_APPWRITE_MESSAGING_WRITER_KEY: c.messagingWriterKey,
-		START_APPWRITE_NOTIFICATION_WRITER_KEY: c.notificationKey,
 		START_APPWRITE_FEED_READER_KEY: c.readerKey,
+		...runtimeEnv(localStacks.messaging, c),
 		START_APPWRITE_DATABASE: databaseId,
 		START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 		PORT: String(suitePort("messaging")),
@@ -45,6 +45,7 @@ const secrets = [
 	c.sessionKey,
 	c.writerKey,
 	c.readerKey,
+	c.accountKey,
 	...fixture.actors.flatMap(
 		(a: { secret: string; password: string; secondarySecret: string }) => [
 			a.secret,
@@ -146,7 +147,9 @@ try {
 	const format = Bun.spawn(
 		[
 			"bun",
-			"../../node_modules/@biomejs/biome/bin/biome",
+			"x",
+			"--no-install",
+			"biome",
 			"format",
 			"--write",
 			"evidence/messaging-runtime.json",

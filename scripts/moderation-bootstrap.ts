@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { chmod } from "node:fs/promises";
 import { localStacks } from "./local-stacks";
 import { assertNotProduction } from "./seed-guard";
+import { assertRuntimeKeys, createRuntimeKeys } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.moderation;
 
@@ -16,16 +17,17 @@ export async function bootstrap() {
 	assert.equal(((await health.json()) as { version: string }).version, "2.6.2");
 	const saved = Bun.file(`${state}/credentials.json`);
 	if (await saved.exists())
-		return (await saved.json()) as {
-			project: string;
-			proofKey: string;
-			sessionKey: string;
-			writerKey: string;
-			readerKey: string;
-			accountKey: string;
-			notificationKey: string;
-			lifecycleKey: string;
-		};
+		return assertRuntimeKeys(
+			(await saved.json()) as {
+				project: string;
+				proofKey: string;
+				sessionKey: string;
+				writerKey: string;
+				readerKey: string;
+				lifecycleKey: string;
+			},
+			"moderation",
+		);
 	let cookie = "";
 	async function consoleRequest(
 		path: string,
@@ -113,16 +115,9 @@ export async function bootstrap() {
 			name: `Synthetic ${keyId}`,
 			scopes,
 		});
-	const accountKey = await createKey("account-writer", [
-		"rows.read",
-		"rows.write",
-		"users.read",
-		"users.write",
-	]);
-	const notificationKey = await createKey("notification-writer", [
-		"rows.read",
-		"rows.write",
-	]);
+	const runtimeKeys = await createRuntimeKeys((spec) =>
+		consoleRequest("/projects/nfe-moderation/keys", spec),
+	);
 	const lifecycleKey = await createKey("lifecycle-writer", [
 		"rows.read",
 		"rows.write",
@@ -133,8 +128,7 @@ export async function bootstrap() {
 		sessionKey: sessionKey.secret,
 		writerKey: writerKey.secret,
 		readerKey: readerKey.secret,
-		accountKey: accountKey.secret,
-		notificationKey: notificationKey.secret,
+		...runtimeKeys,
 		lifecycleKey: lifecycleKey.secret,
 	};
 	await Bun.write(`${state}/credentials.json`, JSON.stringify(config));
