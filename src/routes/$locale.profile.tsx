@@ -1,8 +1,10 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { CityPrompt } from "../components/geo/city-prompt";
 import { ProfileView } from "../components/profile/profile-view";
 import { ScoutStatus } from "../components/scouting/scout-status";
 import { Chevron, SettingsLinks } from "../components/settings";
 import { SignOutButton } from "../components/sign-out-button";
+import { needsCityPrompt } from "../lib/city-prompt";
 import { titleHead } from "../lib/page-title";
 import { postTextMessages } from "../lib/post-text-messages";
 import { getOwnProfile } from "../lib/profile";
@@ -42,6 +44,7 @@ function Page() {
 	return (
 		<section className="space-y-8">
 			{own.profile && <ProfileView profile={own.profile} locale={locale} hub />}
+			{needsCityPrompt(own) && <CityPrompt locale={locale} />}
 			{(access === "pending" || access === "rejected") && (
 				<ScoutStatus state={access} locale={locale} />
 			)}

@@ -1,8 +1,8 @@
-import { resolve } from "node:path";
 import { Client, TablesDB } from "node-appwrite";
 import { bootstrap } from "./auth-bootstrap";
 import { suiteOrigin } from "./e2e-suites";
 import { localStacks } from "./local-stacks";
+import { provisionRuntimeSchemas, runtimeEnv } from "./synthetic-runtime";
 
 const { endpoint } = localStacks.auth;
 
@@ -18,32 +18,7 @@ const db = new TablesDB(
 		.setProject(credentials.project)
 		.setKey(credentials.schemaKey),
 );
-const directory = resolve(import.meta.dir, "../tools/appwrite-schema");
-try {
-	await db.getRow({
-		databaseId,
-		tableId: "schema_versions",
-		rowId: "v2-club-profile",
-	});
-} catch (error) {
-	if ((error as { code?: number }).code !== 404) throw error;
-	const { provision } = await import(`${directory}/provision.mts`);
-	await provision(db, databaseId);
-}
-for (const [file, name] of [
-	["profile-v2", "provisionProfileV2"],
-	["media-v3", "provisionMediaV3"],
-	["messaging", "provisionMessaging"],
-	["notification-v1", "provisionNotificationV1"],
-	["lifecycle-v1", "provisionLifecycleV1"],
-	["account-lifecycle-v1", "provisionAccountLifecycleV1"],
-	["home-v1", "provisionHomeV1"],
-	["geo-v1", "provisionGeoV1"],
-	["scout-v1", "provisionScoutV1"],
-	["scouting-v1", "provisionScoutingV1"],
-	["scouting-v2", "provisionScoutingV2"],
-] as const)
-	await (await import(`${directory}/${file}.mts`))[name](db, databaseId);
+await provisionRuntimeSchemas(db, databaseId);
 const proof = Bun.spawn(
 	[
 		"bun",
@@ -63,8 +38,7 @@ const proof = Bun.spawn(
 			START_APPWRITE_PROJECT: credentials.project,
 			START_APPWRITE_SESSION_KEY: credentials.sessionKey,
 			START_APPWRITE_DATABASE: databaseId,
-			START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: credentials.lifecycleKey,
-			START_OAUTH_REDIS_URL: `redis://127.0.0.1:${localStacks.auth.authStatePort}`,
+			...runtimeEnv(localStacks.auth, { accountKey: credentials.lifecycleKey }),
 			START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 		},
 		stdout: "pipe",

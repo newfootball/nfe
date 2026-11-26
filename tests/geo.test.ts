@@ -6,6 +6,7 @@ import {
 	PlaceSchema,
 	parsePhoton,
 	photonUrl,
+	rankPlaces,
 } from "../src/lib/geo-contract";
 import { EditProfileSchema, OnboardingSchema } from "../src/lib/profile-input";
 import { canScout, ScoutingRequestSchema } from "../src/lib/scouting-input";
@@ -69,6 +70,32 @@ describe("photon", () => {
 			[lyon].map((p) => ({ ...p, lon: 4.832, lat: 45.758 })),
 		);
 		expect(parsePhoton(null)).toEqual([]);
+	});
+	test("ranks the preferred country first and keeps upstream order", () => {
+		const city = (osm_id: number, state: string, countrycode: string) =>
+			feature({ osm_id, name: "Nice", state, countrycode });
+		const features = [
+			city(1, "California", "us"),
+			city(2, "Provence-Alpes-Côte d'Azur", "fr"),
+			city(3, "Dakar", "sn"),
+			city(4, "Bretagne", "fr"),
+		];
+		const ranked = parsePhoton({ features }, 3, "FR");
+		expect(ranked.map((p) => p.id)).toEqual(["R2", "R4", "R1"]);
+		expect(parsePhoton({ features }).map((p) => p.id)).toEqual([
+			"R1",
+			"R2",
+			"R3",
+			"R4",
+		]);
+		const places = parsePhoton({ features });
+		expect(rankPlaces(places, "SN").map((p) => p.id)).toEqual([
+			"R3",
+			"R1",
+			"R2",
+			"R4",
+		]);
+		expect(rankPlaces(places, "DE")).toEqual(places);
 	});
 	test("builds a bounded place-only query", () => {
 		const url = photonUrl(
@@ -175,6 +202,18 @@ describe("scouting and explore filters", () => {
 				maxAge: 18,
 			}),
 		).toMatchObject({ foot: "LEFT", minAge: 18, maxAge: 18 });
+	});
+	test("scouting request accepts no city but not a partial location", () => {
+		expect(ScoutingRequestSchema.parse({})).toMatchObject({
+			radius: 50,
+			page: 1,
+		});
+		for (const partial of [
+			{ city: lyon.id },
+			{ lon: lyon.lon, lat: lyon.lat },
+			{ city: lyon.id, lon: lyon.lon },
+		])
+			expect(ScoutingRequestSchema.safeParse(partial).success).toBe(false);
 	});
 	test("explore city filter accepts only a place id", () => {
 		expect(

@@ -19,6 +19,7 @@ import { authReturnTo } from "../lib/auth-policy";
 import { publicEnv } from "../lib/env-public";
 import { badgeOptions } from "../lib/home";
 import { homeMessages } from "../lib/home-messages";
+import { mainNavItems } from "../lib/main-nav";
 import { type Locale, messages, otherLocale } from "../lib/messages";
 import { cn } from "../lib/utils";
 
@@ -68,19 +69,24 @@ function ViewerJersey({ locale }: { locale: Locale }) {
 		</Link>
 	);
 }
-function ScoutLink({ locale }: { locale: Locale }) {
-	const badge = useQuery(badgeOptions).data;
-	if (!badge?.scout) return null;
-	return (
-		<Link to="/$locale/scouting" params={{ locale }} className={topLink}>
-			{homeMessages[locale].scouting}
-		</Link>
-	);
+function useMainNav() {
+	return mainNavItems(useQuery(badgeOptions).data?.scout === true);
 }
+const navTo = {
+	scouting: "/$locale/scouting",
+	explore: "/$locale/explore",
+	messages: "/$locale/messages",
+} as const;
+const navIcon = {
+	scouting: "location",
+	explore: "search",
+	messages: "comment",
+} as const;
 const tab =
 	"flex w-[62px] flex-col items-center gap-1 text-[10px] tracking-[0.01em] text-muted-foreground/70 data-[status=active]:font-medium data-[status=active]:text-foreground";
 function BottomBar({ locale }: { locale: Locale }) {
 	const t = homeMessages[locale];
+	const leading = useMainNav().filter((item) => item !== "messages");
 	return (
 		<nav
 			aria-label={messages[locale].mainNavigation}
@@ -95,10 +101,12 @@ function BottomBar({ locale }: { locale: Locale }) {
 				<Icon name="home" className="size-[22px]" />
 				{t.home}
 			</Link>
-			<Link to="/$locale/explore" params={{ locale }} className={tab}>
-				<Icon name="search" className="size-[22px]" />
-				{t.search}
-			</Link>
+			{leading.map((item) => (
+				<Link key={item} to={navTo[item]} params={{ locale }} className={tab}>
+					<Icon name={navIcon[item]} className="size-[22px]" />
+					{t[item]}
+				</Link>
+			))}
 			<Link
 				to="/$locale/publish"
 				params={{ locale }}
@@ -107,8 +115,8 @@ function BottomBar({ locale }: { locale: Locale }) {
 			>
 				<Icon name="plus" className="size-[22px]" strokeWidth={1.6} />
 			</Link>
-			<Link to="/$locale/messages" params={{ locale }} className={tab}>
-				<Icon name="comment" className="size-[22px]" />
+			<Link to={navTo.messages} params={{ locale }} className={tab}>
+				<Icon name={navIcon.messages} className="size-[22px]" />
 				{t.messages}
 			</Link>
 			<Link to="/$locale/profile" params={{ locale }} className={tab}>
@@ -122,6 +130,7 @@ const wideRoutes = new Set<string>(["/$locale/admin"]);
 function Layout() {
 	const { locale } = Route.useRouteContext();
 	const h = homeMessages[locale];
+	const nav = useMainNav();
 	const wide = useMatches({
 		select: (matches) => matches.some((m) => wideRoutes.has(m.routeId)),
 	});
@@ -153,17 +162,16 @@ function Layout() {
 						aria-label={messages[locale].mainNavigation}
 						className="hidden items-center gap-5 ml-4 text-[13px] sm:flex"
 					>
-						<Link to="/$locale/explore" params={{ locale }} className={topLink}>
-							{h.search}
-						</Link>
-						<Link
-							to="/$locale/messages"
-							params={{ locale }}
-							className={topLink}
-						>
-							{h.messages}
-						</Link>
-						<ScoutLink locale={locale} />
+						{nav.map((item) => (
+							<Link
+								key={item}
+								to={navTo[item]}
+								params={{ locale }}
+								className={topLink}
+							>
+								{h[item]}
+							</Link>
+						))}
 					</nav>
 					<div className="flex items-center gap-4 ml-auto">
 						<Link

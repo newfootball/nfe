@@ -1,3 +1,4 @@
+import { avatarPhoto, initials } from "../../lib/avatar";
 // Identity mark: the shirt number when set, otherwise initials. Yellow ring marks the viewer.
 export function Jersey({
 	number,
@@ -12,21 +13,15 @@ export function Jersey({
 	size?: number;
 	own?: boolean;
 }) {
-	const label =
-		number ??
-		(name ?? "")
-			.split(/\s+/)
-			.filter(Boolean)
-			.slice(0, 2)
-			.map((w) => w[0]?.toUpperCase())
-			.join("");
+	const label = number ?? initials(name);
+	const photo = avatarPhoto(image);
 	const ring = own
 		? "border-primary shadow-[inset_0_0_0_2px_var(--background),inset_0_0_0_3px_var(--primary)]"
 		: "border-hair";
-	if (image && number === null)
+	if (photo && number === null)
 		return (
 			<img
-				src={image}
+				src={photo}
 				alt=""
 				width={size}
 				height={size}

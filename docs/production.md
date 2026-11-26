@@ -441,6 +441,22 @@ resolve) still match on the city slug in `localisation`, so they do not disappea
 switch to the id as soon as their owner picks a city. Run `geo:backfill run` (dry run) to see
 how many profiles are still unresolved.
 
+Their owner sees a "Complète ta ville" banner on the profile hub (`/profile`) until the city is
+geolocated; it links to the profile form. To geocode the remaining legacy cities after scouting-v1,
+the backfill must be followed by a scrub, because `--apply` writes the world-readable
+`profiles.cityLocation` while scouting reads `profile_locations`:
+
+```sh
+export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+NFE_GEO_BACKFILL_KEY=<temporary key> bun run geo:backfill run                      # dry run
+NFE_GEO_BACKFILL_KEY=<temporary key> bun run geo:backfill run --apply
+NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate scrub --apply  # copy + scrub
+NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate scrub          # "scrubbed":0
+NFE_GEO_BACKFILL_KEY=<temporary key> bun run geo:backfill run                      # remaining "unresolved"
+```
+
+Profiles still `unresolved` keep the banner until their owner picks a city. Delete the keys.
+
 ## Playing level and openness (scout-v1)
 
 Profiles gain `level` (`PRO`, `NATIONAL`, `REGIONAL`, `DISTRICT`, `LEISURE`, nullable,
