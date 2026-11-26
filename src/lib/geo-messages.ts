@@ -12,6 +12,11 @@ export const geoMessages = {
 		city: "Ville",
 		radius: "Rayon",
 		km: (n: number) => `${n} km`,
+		prompt: {
+			title: "Complète ta ville",
+			body: "Ta ville n'est pas localisée : tu n'apparais pas dans les recherches par ville. Choisis-la dans la liste.",
+			action: "Choisir ma ville",
+		},
 	},
 	en: {
 		placeholder: "Search a city",
@@ -25,5 +30,10 @@ export const geoMessages = {
 		city: "City",
 		radius: "Radius",
 		km: (n: number) => `${n} km`,
+		prompt: {
+			title: "Complete your city",
+			body: "Your city is not located: you do not appear in city searches. Pick it from the list.",
+			action: "Pick my city",
+		},
 	},
 } as const;
