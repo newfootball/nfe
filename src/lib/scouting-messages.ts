@@ -1,6 +1,6 @@
 export const scoutingMessages = {
 	fr: {
-		title: "Recherche de joueurs",
+		title: "Scouting",
 		forbidden: "Réservé aux recruteurs et aux clubs.",
 		position: "Poste",
 		anyPosition: "Tous les postes",
@@ -30,7 +30,7 @@ export const scoutingMessages = {
 		actionError: "Action impossible, réessaie.",
 	},
 	en: {
-		title: "Player search",
+		title: "Scouting",
 		forbidden: "Reserved to recruiters and clubs.",
 		position: "Position",
 		anyPosition: "All positions",

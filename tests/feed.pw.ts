@@ -701,7 +701,7 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 		.click();
 	await page
 		.getByRole("banner")
-		.getByRole("link", { name: "Search", exact: true })
+		.getByRole("link", { name: "Explore", exact: true })
 		.click();
 	const people = page.locator("main article:not([data-post-id])");
 	await expect(people).toHaveCount(10);
@@ -721,7 +721,7 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 		.click();
 	await page
 		.getByRole("banner")
-		.getByRole("link", { name: "Search", exact: true })
+		.getByRole("link", { name: "Explore", exact: true })
 		.click();
 	await expect(people).toHaveCount(10);
 	expect(await people.locator("a").allTextContents()).not.toEqual(namesA);
