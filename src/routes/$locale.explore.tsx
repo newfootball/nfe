@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod/mini";
+import { ExploreEmpty } from "../components/feed/empty-state";
 import {
 	ExplorePostRow,
 	ExploreUserRow,
@@ -51,6 +52,8 @@ function exploreRequest(search: z.infer<typeof ExploreSearchSchema>) {
 		...(search.tab === "users" && search.city ? { city: search.city } : {}),
 	};
 }
+const exploreFiltered = (search: z.infer<typeof ExploreSearchSchema>) =>
+	Boolean(search.q || (search.tab === "users" && search.city));
 export const Route = createFileRoute("/$locale/explore")({
 	validateSearch: ExploreSearchSchema,
 	search: { middlewares: [stripSearchParams(exploreSearchDefaults)] },
@@ -87,7 +90,8 @@ function Page() {
 		navigate = Route.useNavigate();
 	const t = feedMessages[locale],
 		query = useInfiniteQuery(exploreOptions(locale, exploreRequest(search))),
-		scout = useQuery(badgeOptions).data?.scout === true;
+		badge = useQuery(badgeOptions).data,
+		scout = badge?.scout === true;
 	const [text, setText] = useState(search.q);
 	useEffect(() => {
 		setText(search.q);
@@ -224,10 +228,12 @@ function Page() {
 				</div>
 			)}
 			{empty && (
-				<div className="flex flex-col items-center justify-center gap-3 py-20 text-muted-foreground">
-					<Icon name="search" className="size-10" />
-					<p className="text-sm">{t.empty}</p>
-				</div>
+				<ExploreEmpty
+					locale={locale}
+					tab={search.tab}
+					signedIn={badge != null}
+					filtered={exploreFiltered(search)}
+				/>
 			)}
 			{mixed && mixed.length > 0 && (
 				<div className="divide-y divide-hair border-b border-hair">

@@ -79,7 +79,12 @@ function Home() {
 					now={now}
 				/>
 			)}
-			<FeedStream locale={locale} now={now} canPin={canPin} />
+			<FeedStream
+				locale={locale}
+				now={now}
+				canPin={canPin}
+				signedIn={signedIn}
+			/>
 		</div>
 	);
 }
