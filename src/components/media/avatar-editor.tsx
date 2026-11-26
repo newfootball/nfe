@@ -7,6 +7,7 @@ import { mediaError, mediaMessages } from "../../lib/media-messages";
 import { imageToWebp } from "../../lib/media-thumbnails";
 import { unwrapMedia } from "../../lib/media-upload";
 import type { Locale } from "../../lib/messages";
+import { Avatar } from "../profile/avatar";
 import { Button } from "../ui/button";
 import { TransferStatus } from "./transfer-status";
 import { useIdentityGuard, useObjectUrl, useTransfer } from "./use-transfer";
@@ -14,10 +15,12 @@ export function AvatarEditor({
 	viewerId,
 	locale,
 	image,
+	name,
 }: {
 	viewerId: string;
 	locale: Locale;
 	image: string | null;
+	name: string | null;
 }) {
 	const identity = useIdentityGuard(viewerId);
 	return identity.active ? (
@@ -29,6 +32,7 @@ export function AvatarEditor({
 				key={viewerId}
 				locale={locale}
 				image={image}
+				name={name}
 				verify={identity.verify}
 			/>
 		</>
@@ -40,9 +44,11 @@ function Editor({
 	locale,
 	verify,
 	image,
+	name,
 }: {
 	locale: Locale;
 	image: string | null;
+	name: string | null;
 	verify: () => Promise<boolean>;
 }) {
 	const t = mediaMessages[locale],
@@ -126,15 +132,13 @@ function Editor({
 				/>
 			</label>
 			{preparing && <p role="status">{t.preparing}</p>}
-			{
-				<img
-					src={url || canonicalImage(currentImage) || "/logo.webp"}
-					alt={t.avatar}
-					width={96}
-					height={96}
-					className="object-cover size-24 rounded-full"
-				/>
-			}
+			<Avatar
+				name={name}
+				image={url || canonicalImage(currentImage)}
+				alt={t.avatar}
+				size={96}
+				className="size-24"
+			/>
 			{file && (
 				<TransferStatus
 					locale={locale}

@@ -11,6 +11,7 @@ import {
 import {
 	excludeHidden,
 	hiddenAccounts,
+	hiddenFromViewer,
 	listable,
 } from "../src/lib/listing-visibility.server";
 
@@ -86,6 +87,52 @@ test("every public listing module applies the shared hidden-account filter", asy
 		"directory.server.ts": ['excludeHidden("$id"', "hidden: hiddenAccounts()"],
 		"sitemap.server.ts": ['excludeHidden("$id")', 'excludeHidden("userId")'],
 		"scouting.server.ts": ['excludeHidden("$id")'],
+	};
+	for (const [file, needles] of Object.entries(uses)) {
+		const source = await readFile(`${root}/${file}`, "utf8");
+		for (const needle of needles) expect(source, file).toContain(needle);
+	}
+});
+
+function owner(admin: boolean) {
+	const calls = { noindex: 0, isAdmin: 0 };
+	return {
+		calls,
+		services: {
+			ids: ["smoke1"],
+			isAdmin: async () => {
+				calls.isAdmin++;
+				return admin;
+			},
+			noindex: () => {
+				calls.noindex++;
+			},
+		},
+	};
+}
+
+test("a hidden account's pages are 404 for everyone but admins, and never indexed", async () => {
+	const member = owner(false);
+	expect(await hiddenFromViewer("smoke1", member.services)).toBe(true);
+	expect(member.calls).toEqual({ noindex: 1, isAdmin: 1 });
+	const admin = owner(true);
+	expect(await hiddenFromViewer("smoke1", admin.services)).toBe(false);
+	expect(admin.calls).toEqual({ noindex: 1, isAdmin: 1 });
+	const other = owner(false);
+	expect(await hiddenFromViewer("real", other.services)).toBe(false);
+	expect(other.calls).toEqual({ noindex: 0, isAdmin: 0 });
+});
+
+test("post, profile and author feed loaders answer 404 for hidden accounts", async () => {
+	const root = resolve(import.meta.dir, "../src/lib");
+	const uses: Record<string, string[]> = {
+		"feed.server.ts": [
+			"(await hiddenFromViewer(String(row.userId)))",
+			"input.authorId && (await hiddenFromViewer(input.authorId))",
+		],
+		"profile.server.ts": [
+			"if (await hiddenFromViewer(input.data.id)) return null;",
+		],
 	};
 	for (const [file, needles] of Object.entries(uses)) {
 		const source = await readFile(`${root}/${file}`, "utf8");
