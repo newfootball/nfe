@@ -9,6 +9,7 @@ import { cn } from "../../lib/utils";
 import { FollowControls } from "../follow/follow-controls";
 import { Icon, type IconName } from "../home/icon";
 import { Button } from "../ui/button";
+import { Avatar } from "./avatar";
 
 function since(value: string, locale: Locale) {
 	const date = new Date(value);
@@ -104,11 +105,11 @@ export function ProfileView({
 			<header className="relative flex items-center gap-5 sm:gap-6">
 				<PitchLines />
 				<div className="relative shrink-0 rounded-full border border-primary p-[3px]">
-					<img
-						src={canonicalImage(profile.image) ?? "/logo.webp"}
-						width="104"
-						height="104"
-						className="object-cover size-20 rounded-full sm:size-26"
+					<Avatar
+						name={profile.name}
+						image={canonicalImage(profile.image)}
+						size={104}
+						className="size-20 sm:size-26"
 						alt={t.avatar}
 					/>
 				</div>
