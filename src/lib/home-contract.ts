@@ -72,6 +72,10 @@ export type WeekStats = {
 	topTitle: string | null;
 	completion: ReturnType<typeof completion>;
 };
+// A new account's all-zero scoreboard discourages more than it informs.
+export const hasWeekStats = (
+	week: Pick<WeekStats, "posts" | "views" | "followers" | "newFollowers">,
+) => week.posts + week.views + week.followers + week.newFollowers > 0;
 export type Featured = {
 	post: PublicPost;
 	views: number;
