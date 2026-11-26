@@ -11,8 +11,8 @@ import { cn } from "../lib/utils";
 import { PageContainer } from "./page-container";
 import { ReplayConsentLink } from "./replay-consent";
 
-// Directories and the glossary stay off the footer: mostly empty pages that would
-// outweigh the page itself. The site map links them for whoever needs them.
+// The footer is reduced to Platform and Legal (#149): directory links led mostly to
+// empty listings. Directories and the glossary stay reachable from the site map.
 const HIDDEN_PATHS = new Set<string>(["/glossary"]);
 
 const linkClass =

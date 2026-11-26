@@ -198,3 +198,27 @@ test("locale paths and the language switch keep the current page", () => {
 	expect(switchLocalePath("/", "en")).toBe("/en");
 	expect(cityLabel("paris")).toBe("Paris");
 });
+
+test("an empty directory page is noindex on the canonical origin", async () => {
+	const { directoryHead } = await import("../src/lib/directory-page");
+	const page = (users: unknown[]) =>
+		({
+			origin,
+			locale: "fr",
+			path: "/clubs",
+			title: "Clubs",
+			page: 1,
+			users,
+			hasNext: false,
+			unavailable: false,
+		}) as unknown as Parameters<typeof directoryHead>[0];
+	const robots = (users: unknown[]) =>
+		(
+			directoryHead(page(users)) as { meta?: Record<string, string>[] }
+		).meta?.find((m) => m.name === "robots");
+	expect(robots([])).toEqual({ name: "robots", content: "noindex, nofollow" });
+	expect(robots([{ id: "u1" }])).toEqual({
+		name: "robots",
+		content: "index, follow, max-image-preview:large, max-snippet:-1",
+	});
+});
