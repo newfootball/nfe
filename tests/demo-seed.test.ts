@@ -13,6 +13,31 @@ const { demoTargetReasons } = await import("../scripts/seed-guard");
 const { main, planRemove, applyRemove, planSeed, applySeed } = await import(
 	"../scripts/demo-seed"
 );
+const { tables } = await import("../tools/appwrite-schema/schema.mts");
+const { homeV1Columns, homeV1Tables } = await import(
+	"../tools/appwrite-schema/home-v1-contract.mts"
+);
+const { geoV1Columns } = await import(
+	"../tools/appwrite-schema/geo-v1-contract.mts"
+);
+const { scoutV1Columns } = await import(
+	"../tools/appwrite-schema/scout-v1-contract.mts"
+);
+const { scoutingV1Columns, scoutingV1Tables } = await import(
+	"../tools/appwrite-schema/scouting-v1-contract.mts"
+);
+const { scoutingV2Columns, scoutingV2Tables } = await import(
+	"../tools/appwrite-schema/scouting-v2-contract.mts"
+);
+const { profileV2Definition } = await import(
+	"../tools/appwrite-schema/profile-v2-contract.mts"
+);
+const { lifecycleTables } = await import(
+	"../tools/appwrite-schema/lifecycle-v1-contract.mts"
+);
+const { messagingDefinition } = await import(
+	"../tools/appwrite-schema/messaging.mts"
+);
 type Store = import("../scripts/demo-seed").Store;
 type DemoRow = import("../scripts/demo-dataset").DemoRow;
 
@@ -27,6 +52,64 @@ const SCHEMAS = [
 	"scouting-v2",
 	"messaging-v1",
 ];
+
+type Def = {
+	type: string;
+	required?: boolean;
+	size?: number;
+	array?: boolean;
+	elements?: readonly string[];
+};
+type Columns = Record<string, Record<string, Def>>;
+function provisionedColumns() {
+	const columns: Columns = {};
+	const add = (table: string, c: object) => {
+		columns[table] = { ...columns[table], ...(c as Record<string, Def>) };
+	};
+	for (const source of [
+		tables,
+		homeV1Columns,
+		homeV1Tables,
+		geoV1Columns,
+		scoutV1Columns,
+		scoutingV1Columns,
+		scoutingV1Tables,
+		scoutingV2Columns,
+		scoutingV2Tables,
+		lifecycleTables,
+		messagingDefinition,
+	])
+		for (const [table, d] of Object.entries(source))
+			add(table, (d as { columns: object }).columns);
+	for (const [table, c] of Object.entries(profileV2Definition)) add(table, c);
+	return columns;
+}
+function valueProblems(name: string, def: Def, value: unknown) {
+	const problems: string[] = [];
+	if (def.type === "point")
+		return Array.isArray(value) ? [] : [`${name} point`];
+	if (Array.isArray(value) !== (def.array === true))
+		problems.push(`${name} array shape`);
+	for (const x of [value].flat()) {
+		if (def.elements && !def.elements.includes(String(x)))
+			problems.push(`${name} enum ${x}`);
+		if (def.size && String(x).length > def.size)
+			problems.push(`${name} too long`);
+	}
+	return problems;
+}
+function rowProblems(row: DemoRow, known: Record<string, Def>) {
+	const problems = Object.keys(row.data)
+		.filter((k) => !(k in known))
+		.map((k) => `${row.tableId}.${k} unknown`);
+	for (const [k, def] of Object.entries(known)) {
+		const value = row.data[k];
+		if (value == null) {
+			if (def.required !== false) problems.push(`${row.tableId}.${k} required`);
+		} else problems.push(...valueProblems(`${row.tableId}.${k}`, def, value));
+	}
+	return problems;
+}
 
 describe("demo dataset", () => {
 	test("has the accounts and interactions the demo script walks through", () => {
@@ -125,6 +208,14 @@ describe("demo dataset", () => {
 			expect(r.permissions).not.toContain('read("any")');
 	});
 
+	test("every row fits the provisioned Appwrite columns", () => {
+		const columns = provisionedColumns();
+		const problems = demo.rows.flatMap((r) =>
+			rowProblems(r, columns[r.tableId] ?? {}),
+		);
+		expect(problems).toEqual([]);
+	});
+
 	test("the conversation id is the one the app computes", () => {
 		const [row] = table("message_conversations");
 		const { participantA, participantB } = row?.data ?? {};
@@ -205,13 +296,13 @@ describe("demo target guard", () => {
 });
 
 type Fake = Store & {
-	users: Map<string, string[]>;
+	users: Map<string, { labels: string[]; email: string }>;
 	rows: Map<string, DemoRow>;
 	writes: number;
 	purged: string[];
 };
 function fakeStore(schemas = SCHEMAS): Fake {
-	const users = new Map<string, string[]>();
+	const users = new Map<string, { labels: string[]; email: string }>();
 	const rows = new Map<string, DemoRow>();
 	const key = (t: string, id: string) => `${t}/${id}`;
 	const fake: Fake = {
@@ -220,15 +311,15 @@ function fakeStore(schemas = SCHEMAS): Fake {
 		writes: 0,
 		purged: [],
 		schemaApplied: async (v) => schemas.includes(v),
-		user: async (id) =>
-			users.has(id) ? { labels: users.get(id) ?? [] } : null,
+		user: async (id) => users.get(id) ?? null,
 		createUser: async (u) => {
 			fake.writes++;
-			users.set(u.id, []);
+			users.set(u.id, { labels: [], email: u.email });
 		},
 		labelUser: async (id, labels) => {
 			fake.writes++;
-			users.set(id, labels);
+			const user = users.get(id);
+			if (user) user.labels = labels;
 		},
 		setPassword: async () => {
 			fake.writes++;
@@ -312,9 +403,9 @@ describe("demo seed", () => {
 		await run(["--apply"], store);
 		const first = new Map(store.rows);
 		expect(store.rows.size).toBe(demo.rows.length);
-		expect([...store.users.values()].every((l) => l.includes(DEMO_LABEL))).toBe(
-			true,
-		);
+		expect(
+			[...store.users.values()].every((u) => u.labels.includes(DEMO_LABEL)),
+		).toBe(true);
 		const output = await run(["seed", "--apply"], store);
 		expect(output).toContain("users: create 0, update 8");
 		expect(store.rows.size).toBe(first.size);
@@ -329,7 +420,10 @@ describe("demo seed", () => {
 		expect(noGeo.writes).toBe(0);
 
 		const taken = fakeStore();
-		taken.users.set("demo-yanis-belkacem", []);
+		taken.users.set("demo-yanis-belkacem", {
+			labels: [],
+			email: "yanis@club.example.org",
+		});
 		await expect(run(["--apply"], taken)).rejects.toThrow(
 			"demo-yanis-belkacem exists and is not a demo account",
 		);
@@ -364,11 +458,31 @@ describe("demo seed", () => {
 		expect(store.users.size).toBe(0);
 
 		const foreign = fakeStore();
-		foreign.users.set("demo-lucas-ferrand", ["admin"]);
+		foreign.users.set("demo-lucas-ferrand", {
+			labels: ["admin"],
+			email: "lucas@club.example.org",
+		});
 		const plan = await planRemove(foreign);
-		expect(plan.problems).toEqual(["demo-lucas-ferrand is not labelled demo"]);
+		expect(plan.problems).toEqual(["demo-lucas-ferrand is not a demo account"]);
 		await expect(applyRemove(foreign, plan)).rejects.toThrow("Removal blocked");
 		expect(foreign.purged).toEqual([]);
+	});
+
+	test("a run that died before labelling a user resumes and removes it", async () => {
+		const store = fakeStore();
+		store.users.set("demo-ines-morel", {
+			labels: [],
+			email: "ines.morel@demo.example.com",
+		});
+		await run(["--apply"], store);
+		expect(store.users.get("demo-ines-morel")?.labels).toEqual([DEMO_LABEL]);
+
+		const partial = fakeStore();
+		partial.users.set("demo-ines-morel", {
+			labels: [],
+			email: "ines.morel@demo.example.com",
+		});
+		expect((await planRemove(partial)).accounts).toEqual(["demo-ines-morel"]);
 	});
 
 	test("unknown arguments are rejected", async () => {

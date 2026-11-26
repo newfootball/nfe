@@ -21,6 +21,7 @@ import {
 	type Demo,
 	type DemoRow,
 	type DemoUser,
+	emailOf,
 } from "./demo-dataset";
 import { assertDemoTarget } from "./seed-guard";
 import { purgeAccount } from "./seed-purge";
@@ -36,7 +37,7 @@ export const REQUIRED_SCHEMAS = [
 
 export type Store = {
 	schemaApplied(version: string): Promise<boolean>;
-	user(id: string): Promise<{ labels: string[] } | null>;
+	user(id: string): Promise<{ labels: string[]; email: string } | null>;
 	createUser(user: DemoUser, password: string | undefined): Promise<void>;
 	labelUser(id: string, labels: string[]): Promise<void>;
 	setPassword(id: string, password: string): Promise<void>;
@@ -70,6 +71,11 @@ async function uniqueClashes(store: Store, row: DemoRow) {
 		.map((id) => `${row.tableId}.${field} "${value}" is taken by ${id}`);
 }
 
+// The label marks a demo account; the demo email also does, so a run that died
+// between creating a user and labelling it can be resumed or removed.
+const isDemoUser = (user: { labels: string[]; email: string }, email: string) =>
+	user.labels.includes(DEMO_LABEL) || user.email === email;
+
 /** Read-only: what a seed would change, and what blocks it. */
 export async function planSeed(store: Store, demo: Demo): Promise<SeedPlan> {
 	const plan: SeedPlan = {
@@ -84,7 +90,7 @@ export async function planSeed(store: Store, demo: Demo): Promise<SeedPlan> {
 	for (const user of demo.users) {
 		const existing = await store.user(user.id);
 		if (!existing) plan.users.create.push(user.id);
-		else if (!existing.labels.includes(DEMO_LABEL))
+		else if (!isDemoUser(existing, user.email))
 			plan.problems.push(`${user.id} exists and is not a demo account`);
 		else plan.users.update.push(user.id);
 	}
@@ -125,8 +131,8 @@ export async function planRemove(store: Store): Promise<RemovePlan> {
 	for (const account of DEMO_ACCOUNTS) {
 		const user = await store.user(account.id);
 		const profile = await store.row("profiles", account.id);
-		if (user && !user.labels.includes(DEMO_LABEL))
-			plan.problems.push(`${account.id} is not labelled ${DEMO_LABEL}`);
+		if (user && !isDemoUser(user, emailOf(account)))
+			plan.problems.push(`${account.id} is not a demo account`);
 		else if (!user && profile && profile.name !== account.name)
 			plan.problems.push(`${account.id} profile is not the demo profile`);
 		else if (user || profile) plan.accounts.push(account.id);
@@ -186,7 +192,7 @@ export function appwriteStore(env: Env): Store {
 			)) !== null,
 		user: async (id) => {
 			const user = await orNull(() => users.get({ userId: id }));
-			return user ? { labels: user.labels ?? [] } : null;
+			return user ? { labels: user.labels ?? [], email: user.email } : null;
 		},
 		createUser: async (user, password) => {
 			await users.create({
@@ -194,6 +200,10 @@ export function appwriteStore(env: Env): Store {
 				email: user.email,
 				name: user.name,
 				...(password ? { password } : {}),
+			});
+			await users.updateEmailVerification({
+				userId: user.id,
+				emailVerification: true,
 			});
 		},
 		labelUser: async (id, labels) => {

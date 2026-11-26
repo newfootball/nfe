@@ -579,16 +579,18 @@ Marseille, Lyon, Lille, Nantes, Bordeaux and Paris, with 17 published posts, 11 
   keep the posts in the recent lists.
 - Accounts carry the Auth label `demo` and an `@demo.example.com` email. Set
   `NFE_DEMO_PASSWORD` (8+ characters) to give them a password so the presenter can sign in;
-  without it the accounts cannot sign in.
+  without it the accounts cannot sign in. Their email is marked verified. A user with a demo id
+  and the demo email but no label (a run cut short) is treated as a demo account.
 - The run is blocked, before any write, when a required schema marker is missing (`home-v1`,
   `geo-v1`, `scout-v1`, `scouting-v1`, `scouting-v2`, `messaging-v1`), when a demo id belongs
   to an account without the `demo` label, or when a demo profile name or post slug is taken.
 - A loopback endpoint needs no flag. Any other endpoint needs `--target=<host>` equal to the
   `START_APPWRITE_ENDPOINT` host and `NFE_DEMO_SEED_CONFIRM=1`; a `COOLIFY_*` variable in the
   shell always refuses. Never point it at production without the client's agreement.
-- Videos are not uploaded: posts are text placeholders with no media. To show videos, sign in
-  as the demo account and publish them through the app (the B2 upload goes through the normal
-  flow). The demo step where Yanis signs up live needs `remove` first: his name is unique.
+- Videos are not uploaded: posts have no media, so the feed shows their player frame and
+  playing it fails. Before a demo, sign in as each demo account and publish its videos through
+  the app (the B2 upload goes through the normal flow), or only show profiles, scouting and
+  messages. The demo step where Yanis signs up live needs `remove` first: his name is unique.
 - Key scopes: `users.read`, `users.write`, `rows.read`, `rows.write`.
 
 ```sh
