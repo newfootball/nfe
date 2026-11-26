@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { compact, type WeekStats } from "../../lib/home-contract";
+import { compact, hasWeekStats, type WeekStats } from "../../lib/home-contract";
 import { homeMessages } from "../../lib/home-messages";
 import { type Locale, messages } from "../../lib/messages";
 import { buttonVariants } from "../ui/button";
@@ -37,43 +37,50 @@ export function WeekPanel({
 	locale: Locale;
 }) {
 	const t = homeMessages[locale];
-	const missing = week.completion.missing;
+	const missing = week.completion.missing,
+		stats = hasWeekStats(week);
+	if (!stats && !missing) return null;
 	const trend =
 		week.viewsTrend === null
 			? null
 			: `${week.viewsTrend > 0 ? "+" : ""}${week.viewsTrend}${messages[locale].percent}`;
 	return (
-		<section aria-labelledby="week-title">
-			<div className="flex items-stretch border-b sm:border-t">
-				<h2
-					id="week-title"
-					className="grid place-items-center px-3 font-display tracking-[0.06em] text-[13px] bg-foreground text-background tabular-nums"
-				>
-					<span aria-hidden="true">{t.weekShort(week.weekNumber)}</span>
-					<span className="sr-only">{t.weekLabel(week.weekNumber)}</span>
-				</h2>
-				<div className="flex flex-1 min-w-0">
-					<Cell value={String(week.posts)} label={t.videos} />
-					<Cell
-						value={compact(week.views, locale)}
-						label={t.views}
-						delta={trend}
-					/>
-					<Cell
-						value={compact(week.followers, locale)}
-						label={t.followers}
-						delta={week.newFollowers > 0 ? `+${week.newFollowers}` : null}
-					/>
+		<section
+			aria-labelledby={stats ? "week-title" : undefined}
+			aria-label={stats ? undefined : t.completion(week.completion.percent)}
+		>
+			{stats && (
+				<div className="flex items-stretch border-b sm:border-t">
+					<h2
+						id="week-title"
+						className="grid place-items-center px-3 font-display tracking-[0.06em] text-[13px] bg-foreground text-background tabular-nums"
+					>
+						<span aria-hidden="true">{t.weekShort(week.weekNumber)}</span>
+						<span className="sr-only">{t.weekLabel(week.weekNumber)}</span>
+					</h2>
+					<div className="flex flex-1 min-w-0">
+						<Cell value={String(week.posts)} label={t.videos} />
+						<Cell
+							value={compact(week.views, locale)}
+							label={t.views}
+							delta={trend}
+						/>
+						<Cell
+							value={compact(week.followers, locale)}
+							label={t.followers}
+							delta={week.newFollowers > 0 ? `+${week.newFollowers}` : null}
+						/>
+					</div>
+					<Link
+						to="/$locale/profile"
+						params={{ locale }}
+						aria-label={t.profile}
+						className="grid place-items-center border-l px-3 text-muted-foreground transition-colors hover:text-foreground"
+					>
+						<Icon name="arrow" className="size-4.5" />
+					</Link>
 				</div>
-				<Link
-					to="/$locale/profile"
-					params={{ locale }}
-					aria-label={t.profile}
-					className="grid place-items-center border-l px-3 text-muted-foreground transition-colors hover:text-foreground"
-				>
-					<Icon name="arrow" className="size-4.5" />
-				</Link>
-			</div>
+			)}
 			{missing && (
 				<div className="flex items-center gap-3 border-b px-4 py-2.5 text-[12.5px] sm:px-0">
 					<div className="flex-1">

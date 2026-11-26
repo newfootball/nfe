@@ -40,6 +40,23 @@ export const boundary = <T>(
 	run: () => Promise<T>,
 ): Promise<MessagingResult<T>> =>
 	guard(run, { module: "messaging", mapError: messagingReason });
+// Idempotent writes retry optimistic-transaction conflicts a bounded number of times.
+export async function retryConflicts<T>(
+	run: () => Promise<T>,
+	attempts = 3,
+	delayMs = 25,
+): Promise<T> {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await run();
+		} catch (e) {
+			const conflict =
+				isAppwrite(e, 409) || (e instanceof Failure && e.reason === "conflict");
+			if (!conflict || attempt >= attempts) throw e;
+			await new Promise((r) => setTimeout(r, delayMs * attempt));
+		}
+	}
+}
 export const databaseId = appwriteDatabaseId;
 export const writer = () =>
 	roleDB("START_APPWRITE_MESSAGING_WRITER_KEY", {

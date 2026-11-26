@@ -404,7 +404,7 @@ test("FR/EN browser: edit, conflict retention, reload/back/list/feed/detail/prof
 		await expect(page.locator(`[data-post-id="${id}"]`)).toContainText(
 			"ÉQUIPE Nouvelle 1",
 		);
-		await link(`/${locale}/explore?q=&tab=top`);
+		await link(`/${locale}/explore`);
 		await page.getByRole("searchbox").fill("nouvelle");
 		await expect(page).toHaveURL(/q=nouvelle/);
 		await expect(page.locator(`[data-post-id="${id}"]`)).toBeVisible();
@@ -442,22 +442,19 @@ test("FR/EN browser: edit, conflict retention, reload/back/list/feed/detail/prof
 		await next();
 		await next();
 		await expect(page.getByText(value, { exact: true })).toBeVisible();
-		await page.goBack();
-		await page.goBack();
-		await page.goBack();
-		await page.goBack();
-		await page.goBack();
+		for (let i = 0; i < 4; i++) await page.goBack();
+		await expect(page).toHaveURL(`${origin}/${locale}/post/${id}/edit`);
 		await expect(page.getByLabel(title, { exact: true })).toHaveValue(value);
 		await link(`/${locale}/post/my`);
 		await expect(page).toHaveURL(`${origin}/${locale}/post/my`);
 		await link(`/${locale}/profile`);
 		await link(`/${locale}/user/owner-A`);
 		await expect(page.locator(`[data-post-id="${id}"]`)).toContainText(value);
-		await link(`/${locale}/feed`);
+		await link(`/${locale}`);
 		await expect(page.locator(`[data-post-id="${id}"]`)).toContainText(value);
 		await link(`/${locale}/post/${id}`);
 		await expect(page.getByRole("heading", { name: value })).toBeVisible();
-		await link(`/${locale}/explore?q=&tab=top`);
+		await link(`/${locale}/explore`);
 		await page.getByRole("searchbox").fill("nouvelle");
 		await expect(page).toHaveURL(/q=nouvelle/);
 		await expect(page.locator(`[data-post-id="${id}"]`)).toHaveCount(0);
@@ -492,9 +489,11 @@ test("FR/EN browser: edit, conflict retention, reload/back/list/feed/detail/prof
 		);
 		await page.getByLabel(title, { exact: true }).fill("Unsaved local text");
 		await page.getByRole("button", { name: save, exact: true }).click();
-		await expect(page.getByRole("alert")).toContainText(
-			locale === "fr" ? "a changé" : "has changed",
-		);
+		await expect(
+			page
+				.getByRole("alert")
+				.filter({ hasText: locale === "fr" ? "a changé" : "has changed" }),
+		).toBeVisible();
 		await expect(page.getByLabel(title, { exact: true })).toHaveValue(
 			"Unsaved local text",
 		);
@@ -559,7 +558,7 @@ test("FR/EN browser: edit, conflict retention, reload/back/list/feed/detail/prof
 		.fill(fixture.actors[1]!.password);
 	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 	await expectSignedInAs(page, "owner-B");
-	await page.locator('a[href="/en/profile"]').click();
+	await page.locator('a[href="/en/profile"]').first().click();
 	await page.getByRole("link", { name: "My posts", exact: true }).click();
 	await expect(page.getByTestId("own-post")).toHaveCount(1);
 	await expect(page.getByText("Original 24", { exact: true })).toBeVisible();

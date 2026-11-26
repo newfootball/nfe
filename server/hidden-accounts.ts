@@ -1,6 +1,6 @@
 // Accounts kept out of every public listing (feed, explore, home, directories,
-// sitemap) while their own pages still resolve by URL: the production smoke
-// account and its test media. Comma-separated Appwrite user ids.
+// sitemap) whose own post and profile pages answer 404 to everyone but admins:
+// the production smoke account and its test media. Comma-separated Appwrite user ids.
 export const hiddenAccountsEnv = "START_HIDDEN_ACCOUNT_IDS";
 const accountId = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/;
 const maxHidden = 20;

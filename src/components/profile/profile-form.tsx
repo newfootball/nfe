@@ -172,6 +172,7 @@ export function ProfileForm({
 					viewerId={own.id}
 					locale={locale}
 					image={p?.image ?? null}
+					name={p?.name ?? null}
 				/>
 			</div>
 			<form

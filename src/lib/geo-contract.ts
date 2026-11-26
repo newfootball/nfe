@@ -30,8 +30,26 @@ const FeatureSchema = z.object({
 });
 const PhotonSchema = z.object({ features: z.array(z.unknown()) });
 
+export const PREFERRED_COUNTRY = "FR";
+
+// Stable: the preferred country first, then the rest in upstream relevance order.
+export function rankPlaces(places: Place[], country: string) {
+	return places
+		.map((place, index) => ({ place, index }))
+		.sort(
+			(a, b) =>
+				Number(b.place.country === country) -
+					Number(a.place.country === country) || a.index - b.index,
+		)
+		.map(({ place }) => place);
+}
+
 // Photon (OpenStreetMap) GeoJSON → validated places; malformed features are dropped.
-export function parsePhoton(value: unknown, limit = 6): Place[] {
+export function parsePhoton(
+	value: unknown,
+	limit = 6,
+	country: string | null = null,
+): Place[] {
 	const parsed = PhotonSchema.safeParse(value);
 	if (!parsed.success) return [];
 	const places: Place[] = [];
@@ -57,11 +75,10 @@ export function parsePhoton(value: unknown, limit = 6): Place[] {
 		seen.add(place.data.id);
 		seen.add(key);
 		places.push(place.data);
-		if (places.length === limit) break;
 	}
-	return places;
+	return (country ? rankPlaces(places, country) : places).slice(0, limit);
 }
-export function photonUrl(base: string, input: CitySearch, limit = 8) {
+export function photonUrl(base: string, input: CitySearch, limit = 15) {
 	const url = new URL("/api/", base);
 	url.searchParams.set("q", input.q);
 	url.searchParams.set("lang", input.locale);

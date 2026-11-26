@@ -2,6 +2,7 @@ import "@tanstack/react-start/server-only";
 import {
 	type CitySearch,
 	type Place,
+	PREFERRED_COUNTRY,
 	parsePhoton,
 	photonUrl,
 } from "./geo-contract";
@@ -39,7 +40,7 @@ export async function searchCities(input: CitySearch): Promise<CityResult> {
 			signal: AbortSignal.timeout(4000),
 		});
 		if (!response.ok) return { ok: false, error: "unavailable" };
-		const places = parsePhoton(await response.json());
+		const places = parsePhoton(await response.json(), 6, PREFERRED_COUNTRY);
 		const oldest = cache.keys().next().value;
 		if (cache.size >= MAX_ENTRIES && oldest !== undefined) cache.delete(oldest);
 		cache.set(key, { at: now, places });

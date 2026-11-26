@@ -6,10 +6,12 @@ import {
 	provisionProfiles,
 	verifyProfileSchemaRerun,
 } from "./profile-provision";
+import { runtimeEnv, startPhotonStub } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.profile;
 
 const credentials = await provisionProfiles();
+const photon = startPhotonStub();
 const env = {
 	...process.env,
 	START_APP_ORIGIN: suiteOrigin("profile"),
@@ -17,9 +19,10 @@ const env = {
 	START_APPWRITE_PROJECT: credentials.project,
 	START_APPWRITE_SESSION_KEY: credentials.sessionKey,
 	START_APPWRITE_PROFILE_WRITER_KEY: credentials.writerKey,
-	START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY: credentials.accountKey,
+	...runtimeEnv(localStacks.profile, credentials),
 	START_APPWRITE_DATABASE: profileDatabase,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
+	START_PHOTON_URL: photon.url,
 	PORT: String(suitePort("profile")),
 	NODE_ENV: "production",
 };
@@ -62,6 +65,9 @@ try {
 		credentials.proofKey,
 		credentials.sessionKey,
 		credentials.writerKey,
+		credentials.accountKey,
+		credentials.notificationKey,
+		credentials.messagingWriterKey,
 	];
 	if (await fixture.exists())
 		protectedValues.push(
@@ -124,5 +130,6 @@ try {
 } finally {
 	server.kill();
 	await server.exited;
+	photon.stop();
 }
 process.exit(exit);

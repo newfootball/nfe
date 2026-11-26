@@ -52,7 +52,8 @@ const secrets = [
 	process.env.NFE_NOTIFICATION_PROXY_TOKEN ?? "proxy-token-not-set",
 	c.proofKey,
 	c.notificationKey,
-	c.messagingKey,
+	c.messagingWriterKey,
+	c.accountKey,
 	c.writerKey,
 	c.readerKey,
 	c.sessionKey,
@@ -757,7 +758,8 @@ test("real staging rollback, process death, transactional create/ack rollback an
 	resume();
 	const old = await stale;
 	expect(old.delivered).toBe(0);
-	expect(old.failed).toBe(1);
+	// Losing the claim to a reclaim is contention, not a delivery failure: the newer claim delivers.
+	expect(old.failed).toBe(0);
 	const final = await db.getRow({
 		databaseId,
 		tableId: "notification_outbox_v1",
