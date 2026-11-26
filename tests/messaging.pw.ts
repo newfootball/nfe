@@ -136,13 +136,6 @@ async function retrySend(
 	}
 	throw new Error("Send race did not settle");
 }
-async function retryMarkRead(request: APIRequestContext, ids: string[]) {
-	for (let attempt = 0; attempt < 8; attempt++) {
-		const r = await call(request, "markRead", { ids }, 0, "POST");
-		if (r.ok || r.error !== "conflict") return r;
-	}
-	throw new Error("Mark-read race did not settle");
-}
 async function deniedWrite(action: Promise<unknown>) {
 	let code: number | undefined;
 	try {
@@ -306,7 +299,7 @@ test("participant confidentiality, imported history/list pagination, durable pol
 	}
 	// Mark-read only touches explicit received IDs; simultaneous later incoming message remains unread.
 	const [marked, arriving] = await Promise.all([
-		retryMarkRead(request, received),
+		call(request, "markRead", { ids: received }, 0, "POST"),
 		retrySend(request, 1, "actor-A", "Incoming during mark read"),
 	]);
 	expect(marked.ok ? "ok" : marked.error).toBe("ok");
