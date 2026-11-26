@@ -50,3 +50,40 @@ export function assertNotProduction(
 	if (reasons.length)
 		throw new Error(`Refusing to seed: ${reasons.join("; ")}`);
 }
+
+// The demo seed (issue #148) may target a shared environment, but only when the
+// operator names the exact host they configured and confirms it explicitly.
+export function demoTargetReasons(
+	endpoint: string,
+	target: string | undefined,
+	env: Record<string, string | undefined> = process.env,
+) {
+	const reasons: string[] = [];
+	const name = host(endpoint);
+	if (name === null) return ["endpoint is not a valid URL"];
+	for (const marker of productionMarkers)
+		if (env[marker]) reasons.push(`${marker} is set`);
+	if (loopback.has(name) && target === undefined) return reasons;
+	const configured = env.START_APPWRITE_ENDPOINT
+		? host(env.START_APPWRITE_ENDPOINT)
+		: null;
+	if (target === undefined)
+		reasons.push(`endpoint ${name} is not local; pass --target=${name}`);
+	else if (target.toLowerCase() !== name)
+		reasons.push(`--target=${target} does not match endpoint ${name}`);
+	if (configured !== name)
+		reasons.push(`START_APPWRITE_ENDPOINT does not target ${name}`);
+	if (env.NFE_DEMO_SEED_CONFIRM !== "1")
+		reasons.push("NFE_DEMO_SEED_CONFIRM=1 is not set");
+	return reasons;
+}
+
+export function assertDemoTarget(
+	endpoint: string,
+	target: string | undefined,
+	env: Record<string, string | undefined> = process.env,
+) {
+	const reasons = demoTargetReasons(endpoint, target, env);
+	if (reasons.length)
+		throw new Error(`Refusing to seed demo content: ${reasons.join("; ")}`);
+}

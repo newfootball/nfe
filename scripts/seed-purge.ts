@@ -249,7 +249,7 @@ export const keyedByAccount = [
 export const keyedByPost = ["post_private", "post_lifecycle_locks"] as const;
 
 type Row = Record<string, unknown> & { $id: string };
-type Db = { db: TablesDB; users: Users; databaseId: string };
+export type Db = { db: TablesDB; users: Users; databaseId: string };
 
 function env(name: string) {
 	const value = process.env[name];
@@ -474,7 +474,7 @@ async function purgePost(c: Db, postId: string, media: string[]) {
 	for (const table of keyedByPost) await removeRow(c, table, postId);
 	await removeRow(c, "posts", postId);
 }
-async function purgeAccount(c: Db, id: string, media: string[]) {
+export async function purgeAccount(c: Db, id: string, media: string[]) {
 	if ((await idsWhere(c, "account_data_exports", "ownerId", id)).length)
 		throw new Error(
 			`${id} has data exports with stored files; purge it by account deletion`,

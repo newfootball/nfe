@@ -544,7 +544,8 @@ post id with `SMOKE_VIDEO_POST_ID` once the account is hidden from the home page
 
 Local seed and fixture scripts refuse to run unless the Appwrite endpoint is a loopback stack
 and no production marker is set (`NODE_ENV=production`, a production
-`START_APPWRITE_ENDPOINT`, `COOLIFY_*`).
+`START_APPWRITE_ENDPOINT`, `COOLIFY_*`). The demo seed (`demo:seed`, below) is the one
+exception: it may target a named remote host behind an explicit flag.
 
 `seed:purge` removes the Faker accounts the legacy Prisma seed created, with their content.
 A seed account must carry two marks: it owns a post dated before the account itself (Faker
@@ -564,6 +565,45 @@ The dry run prints the target, the accounts, counts and sample ids per table, an
 plan only when no check blocks. `--apply` re-checks the plan against the live rows and is safe
 to re-run after an interruption. B2 objects are not deleted: the run lists the asset ids left
 for a manual purge. Delete the key afterwards.
+
+## Demo content (#148)
+
+`demo:seed` writes a fictional content set for client demos (`scripts/demo-dataset.ts`):
+five players (Yanis Belkacem, Lucas Ferrand, Moussa Diakhaby, Théo Garnier, Inès Morel), a
+coach (Karim Saïdi), a club (AS Calanques FC) and a verified recruiter (Claire Dubreuil), in
+Marseille, Lyon, Lille, Nantes, Bordeaux and Paris, with 17 published posts, 11 follows,
+15 likes, 6 comments and one conversation between Claire and Yanis. No real player is named.
+
+- Ids are fixed (`demo-<name>`, `demo-p-…`, `demo-f-…`), so a re-run updates the same rows
+  and never duplicates them. Dates are relative to the run, so re-run it before a demo to
+  keep the posts in the recent lists.
+- Accounts carry the Auth label `demo` and an `@demo.example.com` email. Set
+  `NFE_DEMO_PASSWORD` (8+ characters) to give them a password so the presenter can sign in;
+  without it the accounts cannot sign in.
+- The run is blocked, before any write, when a required schema marker is missing (`home-v1`,
+  `geo-v1`, `scout-v1`, `scouting-v1`, `scouting-v2`, `messaging-v1`), when a demo id belongs
+  to an account without the `demo` label, or when a demo profile name or post slug is taken.
+- A loopback endpoint needs no flag. Any other endpoint needs `--target=<host>` equal to the
+  `START_APPWRITE_ENDPOINT` host and `NFE_DEMO_SEED_CONFIRM=1`; a `COOLIFY_*` variable in the
+  shell always refuses. Never point it at production without the client's agreement.
+- Videos are not uploaded: posts are text placeholders with no media. To show videos, sign in
+  as the demo account and publish them through the app (the B2 upload goes through the normal
+  flow). The demo step where Yanis signs up live needs `remove` first: his name is unique.
+- Key scopes: `users.read`, `users.write`, `rows.read`, `rows.write`.
+
+```sh
+export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+NFE_DEMO_SEED_KEY=<temporary key> bun run demo:seed                    # dry run: counts and blockers
+NFE_DEMO_SEED_KEY=<temporary key> bun run demo:seed --apply            # loopback stack
+NFE_DEMO_SEED_CONFIRM=1 NFE_DEMO_SEED_KEY=<temporary key> \
+  bun run demo:seed --apply --target=appwrite.staging.example.com      # named remote host
+NFE_DEMO_SEED_KEY=<temporary key> bun run demo:seed remove --apply     # remove every demo account
+```
+
+`remove` deletes only accounts from the demo set whose Auth user carries the `demo` label,
+with the same cascade as `seed:purge` (posts, interactions, messages, profile rows, Auth
+user). It lists B2 asset ids of videos published through the app for a manual purge. Delete
+the key afterwards.
 
 ## Promotion and rollback
 
