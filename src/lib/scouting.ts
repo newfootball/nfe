@@ -11,9 +11,9 @@ export const scoutingOptions = (locale: string, input: ScoutingRequest) =>
 		queryKey: [
 			"scouting",
 			locale,
-			input.city,
-			input.lon,
-			input.lat,
+			input.city ?? null,
+			input.lon ?? null,
+			input.lat ?? null,
 			input.radius,
 			input.position ?? null,
 			input.level ?? null,

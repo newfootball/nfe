@@ -203,6 +203,18 @@ describe("scouting and explore filters", () => {
 			}),
 		).toMatchObject({ foot: "LEFT", minAge: 18, maxAge: 18 });
 	});
+	test("scouting request accepts no city but not a partial location", () => {
+		expect(ScoutingRequestSchema.parse({})).toMatchObject({
+			radius: 50,
+			page: 1,
+		});
+		for (const partial of [
+			{ city: lyon.id },
+			{ lon: lyon.lon, lat: lyon.lat },
+			{ city: lyon.id, lon: lyon.lon },
+		])
+			expect(ScoutingRequestSchema.safeParse(partial).success).toBe(false);
+	});
 	test("explore city filter accepts only a place id", () => {
 		expect(
 			ExploreRequestSchema.safeParse({ tab: "users", city: lyon.id }).success,

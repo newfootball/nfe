@@ -65,11 +65,10 @@ function center(search: ScoutingSearch, own: Place | null): Place | null {
 		};
 	return search.city ? null : own;
 }
-function request(search: ScoutingSearch, place: Place): ScoutingRequest {
+// Without a place the server lists the most recent open players.
+function request(search: ScoutingSearch, place: Place | null): ScoutingRequest {
 	return {
-		city: place.id,
-		lon: place.lon,
-		lat: place.lat,
+		...(place && { city: place.id, lon: place.lon, lat: place.lat }),
 		radius: search.radius ?? 50,
 		position: search.position,
 		level: search.level,
@@ -86,9 +85,31 @@ function ages(search: ScoutingSearch) {
 		? { minAge, maxAge: undefined }
 		: { minAge, maxAge };
 }
+const unlocated = {
+	city: undefined,
+	label: undefined,
+	lon: undefined,
+	lat: undefined,
+};
 function saved(input: ScoutingRequest, place: Place): SavedSearchQuery {
 	const { page: _page, ...filters } = input;
-	return { ...filters, label: place.label };
+	return {
+		...filters,
+		city: place.id,
+		lon: place.lon,
+		lat: place.lat,
+		label: place.label,
+	};
+}
+// A cleared city field lists recent open players until a city is picked again.
+function useLocated(search: ScoutingSearch, own: Place | null) {
+	const [cleared, setCleared] = useState(false);
+	const [lastCity, setLastCity] = useState(search.city);
+	if (lastCity !== search.city) {
+		setLastCity(search.city);
+		if (search.city) setCleared(false);
+	}
+	return { located: cleared ? null : center(search, own), setCleared };
 }
 export const Route = createFileRoute("/$locale/scouting")({
 	validateSearch: ScoutingSearchSchema,
@@ -115,7 +136,7 @@ export const Route = createFileRoute("/$locale/scouting")({
 			r.value.isAdmin,
 		);
 		const place = center(deps, r.value.place);
-		if (access === "allowed" && place)
+		if (access === "allowed")
 			await context.queryClient.ensureQueryData(
 				scoutingOptions(context.locale, request(deps, place)),
 			);
@@ -136,9 +157,8 @@ function Page() {
 	const t = scoutingMessages[locale],
 		g = geoMessages[locale],
 		pm = profileMessages[locale];
-	const [cleared, setCleared] = useState(false);
-	const place = center(search, own);
-	const input = place && !cleared ? request(search, place) : null;
+	const { located, setCleared } = useLocated(search, own);
+	const input = request(search, located);
 	if (access !== "allowed")
 		return (
 			<div className="py-20 text-center text-sm text-muted-foreground rise">
@@ -163,12 +183,12 @@ function Page() {
 					{t.title}
 				</h1>
 				<CityField
-					key={place?.id ?? "none"}
+					key={search.city ?? "own"}
 					locale={locale}
 					label={g.city}
 					labelClassName="sr-only"
 					inputClassName={control}
-					defaultPlace={place}
+					defaultPlace={located}
 					onChange={(next) => {
 						setCleared(!next);
 						if (next)
@@ -186,6 +206,7 @@ function Page() {
 						<select
 							className={`${control} mt-1 text-foreground`}
 							value={search.radius ?? 50}
+							disabled={!located}
 							onChange={(e) =>
 								go({
 									radius: Number(e.target.value) as ScoutingRequest["radius"],
@@ -266,7 +287,8 @@ function Page() {
 						<input
 							type="checkbox"
 							className="size-4 accent-primary"
-							checked={search.open === true}
+							checked={!located || search.open === true}
+							disabled={!located}
 							onChange={(e) => go({ open: e.target.checked || undefined })}
 						/>
 						{t.openOnly}
@@ -300,15 +322,19 @@ function Page() {
 					<p className="text-[12px] text-muted-foreground">{t.ageHint}</p>
 				)}
 			</header>
-			{!input && (
-				<p className="px-4 py-16 text-center text-sm text-muted-foreground sm:px-0">
-					{t.pickCity}
+			{!located && (
+				<p className="px-4 pt-4 text-[13px] text-muted-foreground sm:px-0">
+					{t.recentHint}
 				</p>
 			)}
-			{input && <Results locale={locale} input={input} search={search} />}
+			<Results
+				locale={locale}
+				input={input}
+				search={located ? search : { ...search, ...unlocated }}
+			/>
 			<ScoutLists
 				locale={locale}
-				current={input && place ? saved(input, place) : null}
+				current={located ? saved(input, located) : null}
 			/>
 		</div>
 	);
@@ -340,7 +366,9 @@ function Results({
 			{data && !data.users.length && (
 				<div className="flex flex-col items-center justify-center gap-3 py-20 text-muted-foreground">
 					<Icon name="search" className="size-10" />
-					<p className="text-sm">{t.empty}</p>
+					<p className="text-sm">
+						{input.city === undefined ? t.emptyRecent : t.empty}
+					</p>
 				</div>
 			)}
 			{data && data.users.length > 0 && (
