@@ -73,23 +73,15 @@ const privateCall = serverFn("getPrivate");
 const adminCall = serverFn("getAdmin");
 const mutationCall = serverFn("updateOwnName");
 const signedIn = /\/(fr|en)\/(profile|onboarding)$/;
+// Hydration drops the dehydrated loader scripts, so identity is read from a fresh SSR render.
+async function ssrHtml(page: Page) {
+	return (await page.request.get(page.url())).text();
+}
 function rpcBody(data: unknown) {
 	return JSON.stringify(toJSON({ data }));
 }
-async function login(
-	page: Page,
-	email: string,
-	locale = "fr",
-	clientNavigation = false,
-) {
-	if (clientNavigation)
-		await page
-			.getByRole("link", {
-				name: locale === "fr" ? "Connexion" : "Sign in",
-				exact: true,
-			})
-			.click();
-	else await page.goto(`/${locale}/sign-in?returnTo=https://evil.test`);
+async function login(page: Page, email: string, locale = "fr") {
+	await page.goto(`/${locale}/sign-in?returnTo=https://evil.test`);
 	await page
 		.getByLabel(locale === "fr" ? "Adresse e-mail" : "Email address")
 		.fill(email);
@@ -145,7 +137,7 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 	const idA = (await users.list({ queries: [Query.equal("email", emailA)] }))
 		.users[0]?.$id;
 	if (!idA) throw new Error("No signed-up user");
-	expect(await page.content()).toContain(idA);
+	expect(await ssrHtml(page)).toContain(idA);
 	const about = await context.newPage();
 	await about.goto("/fr/about-us");
 	await expect(about.locator('header a[href="/fr/profile"]')).toBeVisible();
@@ -175,8 +167,12 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 	await page.evaluate(() => {
 		Object.assign(window, { authNavigationWitness: true });
 	});
-	await page.getByRole("link", { name: "Accueil", exact: true }).click();
-	await page.getByRole("link", { name: "Mon espace", exact: true }).click();
+	const banner = page.getByRole("banner");
+	await banner
+		.getByRole("link", { name: "Next Football Experience", exact: true })
+		.click();
+	await expect(page).toHaveURL(/\/fr$/);
+	await banner.getByRole("link", { name: "Mon profil", exact: true }).click();
 	await expect(page).toHaveURL(/\/fr\/onboarding$/);
 	expect(
 		await page.evaluate(() => Reflect.get(window, "authNavigationWitness")),
@@ -307,7 +303,8 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 	const responses = await Promise.all(
 		Array.from({ length: 10 }, (_, i) =>
 			request
-				.get(i % 2 ? "/en/profile" : "/fr/profile", {
+				.get(i % 2 ? "/en/onboarding" : "/fr/onboarding", {
+					maxRedirects: 0,
 					headers: {
 						Cookie: `nfe-session-dev=${i % 2 ? cookieB.value : cookieA.value}`,
 					},
@@ -330,16 +327,12 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 	await page.reload();
 	await expect(page).toHaveURL(/\/fr\/onboarding$/);
 	// Switch directly A -> B, then logout -> A, all in the same browser.
-	await page.evaluate(() =>
-		Object.assign(window, { accountSwitchWitness: true }),
-	);
-	await login(page, emailB, "fr", true);
-	expect(
-		await page.evaluate(() => Reflect.get(window, "accountSwitchWitness")),
-	).toBe(true);
+	// Signed-in pages no longer link to sign-in, so the switch opens it directly.
+	await login(page, emailB, "fr");
 	await expect(page).toHaveURL(/\/fr\/onboarding$/);
-	expect(await page.content()).toContain(userB.$id);
-	expect(await page.content()).not.toContain(idA);
+	const htmlB = await ssrHtml(page);
+	expect(htmlB).toContain(userB.$id);
+	expect(htmlB).not.toContain(idA);
 	expect(await rpcResult(await readRpc(privateCall, aCookie))).toEqual({
 		ok: false,
 		error: "unauthorized",
@@ -373,7 +366,7 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 		),
 	).toBe(false);
 	await login(page, emailA, "en");
-	expect(await page.content()).toContain(idA);
+	expect(await ssrHtml(page)).toContain(idA);
 	// Real revocation, independently of natural expiry below.
 	await users.deleteSessions({ userId: idA });
 	await page.reload();

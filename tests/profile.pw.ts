@@ -107,7 +107,7 @@ async function denied(run: () => Promise<unknown>) {
 async function signup(page: Page, type: string, locale = "en") {
 	await page.goto(`/${locale}/sign-in`);
 	await page
-		.getByRole("button", {
+		.getByRole("link", {
 			name: locale === "en" ? "Sign up" : "Inscription",
 			exact: true,
 		})
@@ -174,7 +174,10 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		const read = page.waitForRequest(
 			(r) => r.url().includes("/_serverFn/") && r.method() === "GET",
 		);
-		await page.getByRole("link", { name: "My space", exact: true }).click();
+		await page
+			.getByRole("navigation", { name: "Secondary navigation" })
+			.getByRole("link", { name: "My space", exact: true })
+			.click();
 		ownCall = await read;
 		await expect(page).toHaveURL(/\/en\/onboarding$/);
 		await expect(
@@ -224,6 +227,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		const name = `Public ${type} ${user.$id}`;
 		await page.getByLabel("Unique public name").fill(name);
 		await page.getByLabel("City", { exact: true }).fill("Paris");
+		await page.getByRole("option", { name: "Paris", exact: true }).click();
 		await page
 			.getByRole("textbox", { name: "Biography", exact: true })
 			.fill(`Biography ${type}`);
@@ -312,9 +316,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		])
 			expect(html.includes(secret)).toBe(false);
 		noLeaks(html);
-		await page
-			.getByRole("link", { name: "Edit my profile", exact: true })
-			.click();
+		await page.getByRole("link", { name: "Edit profile", exact: true }).click();
 		await expect(page.getByLabel("Email address")).toHaveAttribute(
 			"readonly",
 			"",

@@ -43,11 +43,13 @@ import {
 	encodePeopleCursor,
 	type FeedRequest,
 } from "./feed-input";
-import { excludeHidden } from "./listing-visibility.server";
+import { excludeHidden, hiddenFromViewer } from "./listing-visibility.server";
 
 const boundary = <T>(run: () => Promise<T>): Promise<FeedResult<T>> =>
 	guard<T, "unavailable">(run, { module: "feed", mapError: () => undefined });
 async function feed(c: Connection, input: FeedRequest): Promise<FeedPage> {
+	if (input.authorId && (await hiddenFromViewer(input.authorId)))
+		return { posts: [], nextCursor: null };
 	const cursor = decodeCursor(input),
 		field = input.q ? "publishedAt" : "createdAt";
 	const queries = [
@@ -108,7 +110,10 @@ export function readPost(id: string): Promise<FeedResult<PublicPost | null>> {
 			}
 			throw e;
 		}
-		if (row.status !== "PUBLISHED") {
+		if (
+			row.status !== "PUBLISHED" ||
+			(await hiddenFromViewer(String(row.userId)))
+		) {
 			setResponseStatus(404);
 			return null;
 		}

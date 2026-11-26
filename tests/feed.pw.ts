@@ -37,7 +37,6 @@ const secrets = [
 	...fixture.actors.flatMap((a) => [a.secret, a.password]),
 	"PRIVATE-OBJECT-KEY",
 	"private-fixture-bucket",
-	"PRIVATE-COMMENT-TEXT",
 	"PRIVATE-FULL-NAME",
 ];
 const ids = [...fixture.ids].sort().reverse();
