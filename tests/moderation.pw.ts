@@ -54,6 +54,14 @@ for (const file of await readdir(`${root}/dist/server/assets`)) {
 	))
 		if (m[1] && m[2]) rpcIds[m[1]] = m[2];
 }
+// Functions no route imports for SSR only carry their server-side RPC id.
+for (const file of await readdir(`${root}/dist/server/assets`)) {
+	const text = await readFile(`${root}/dist/server/assets/${file}`, "utf8");
+	for (const m of text.matchAll(
+		/createServerRpc\(\{\s*id: "([a-f0-9]+)",\s*name: "(\w+)"/g,
+	))
+		if (m[1] && m[2]) rpcIds[m[2]] ??= m[1];
+}
 function rpc(name: string) {
 	const id = rpcIds[name];
 	if (!id) throw new Error(`Built RPC missing: ${name}`);
@@ -670,6 +678,7 @@ test("isolated moderation: SSR/RPC guards, spoof, unique reports, thresholds, bo
 	// Existing account transition clears Query and invalidates Router; no prior admin data survives.
 	await page.goto("/en/profile");
 	await page.getByRole("button", { name: "Sign out", exact: true }).click();
+	await expect(page).toHaveURL(/\/en\/sign-in/);
 	await page.goto("/en/admin");
 	await expect(page.getByRole("alert")).toHaveText("Administrators only");
 	expect(await page.locator("article").count()).toBe(0);

@@ -124,6 +124,7 @@ describe("reduceCompose", () => {
 				"appwrite-geo",
 				"appwrite-worker-databases",
 				"appwrite-worker-deletes",
+				"auth-state",
 				"postgresql",
 				"redis",
 			].sort(),
