@@ -1,7 +1,14 @@
 import { isAccountActive } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
 import { Query, type TablesDB } from "node-appwrite";
-import { CITY_PLACE_IDS, type DirectoryCity } from "./directory-catalog";
+import {
+	CITY_PLACE_IDS,
+	DIRECTORY_CITIES,
+	DIRECTORY_POSITIONS,
+	DIRECTORY_TYPES,
+	type DirectoryCity,
+	directoryPath,
+} from "./directory-catalog";
 import type { DirectoryInput } from "./directory-input";
 import { publicReadConnection } from "./feed.server";
 import { authorDTO } from "./feed-contract";
@@ -40,7 +47,10 @@ export async function readDirectoryWith(
 		return { users: [], hasNext: false, unavailable: true };
 	}
 }
-export function readDirectory(input: DirectoryInput) {
+export function readDirectory(
+	input: DirectoryInput,
+	active: (userId: string) => Promise<boolean> = isAccountActive,
+) {
 	return readDirectoryWith(
 		input,
 		() => {
@@ -48,11 +58,40 @@ export function readDirectory(input: DirectoryInput) {
 			return {
 				db: c.publicDB,
 				databaseId: c.databaseId,
-				active: isAccountActive,
+				active,
 				hidden: hiddenAccounts(),
 			};
 		},
 		(error) => reportUnexpected("directory", error),
+	);
+}
+/** Every first directory page: types, then positions, then cities. */
+export function directoryFirstPages(): DirectoryInput[] {
+	return [
+		...DIRECTORY_TYPES.map((type) => ({ type, page: 1 })),
+		...DIRECTORY_POSITIONS.map((position) => ({
+			type: "players" as const,
+			position,
+			page: 1,
+		})),
+		...DIRECTORY_CITIES.map((city) => ({
+			type: "players" as const,
+			city,
+			page: 1,
+		})),
+	];
+}
+// Same listing as the page itself, so the sitemap keeps exactly the pages that are
+// indexable. An unavailable listing counts as empty: better absent than thin.
+export async function nonEmptyDirectoryPaths(
+	read: (input: DirectoryInput) => Promise<DirectoryListing>,
+) {
+	const inputs = directoryFirstPages();
+	const listings = await Promise.all(inputs.map(read));
+	return new Set(
+		inputs
+			.filter((_input, index) => listings[index]?.users.length)
+			.map(directoryPath),
 	);
 }
 async function list(input: DirectoryInput, s: DirectoryServices) {
