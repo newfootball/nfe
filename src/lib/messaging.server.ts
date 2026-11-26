@@ -28,6 +28,7 @@ import {
 	pageQueries,
 	pairQueries,
 	ref,
+	retryConflicts,
 	writer,
 } from "./messaging-db.server";
 import {
@@ -317,28 +318,33 @@ export function markMessagesRead(input: Validated<{ ids: string[] }>) {
 		const { viewer, sessionClient } = await identity();
 		if (!input.valid) throw new Failure("invalid");
 		const db = new TablesDB(sessionClient),
-			write = writer();
-		// Validate ALL rows before starting any write; sender/admin cannot mark someone else's inbox.
-		const rows = await Promise.all(
-			[...new Set(input.data.ids)].map(async (id) => {
-				const row = await optional(db, "messages", id);
-				if (!row || row.toUserId !== viewer.id) throw new Failure("forbidden");
-				return row;
-			}),
-		);
-		await withTransaction(write, async (transactionId) => {
-			await fenceAccounts(transactionId, [
-				viewer.id,
-				...rows.map((row) => String(row.fromUserId)),
-			]);
-			for (const row of rows)
-				if (!row.readAt)
-					await write.updateRow({
-						...ref("messages", row.$id),
-						data: { readAt: new Date().toISOString() },
-						transactionId,
-					});
+			write = writer(),
+			ids = [...new Set(input.data.ids)];
+		// Each attempt re-reads the rows, so a retry after a concurrent commit skips rows already read.
+		return retryConflicts(async () => {
+			// Validate ALL rows before starting any write; sender/admin cannot mark someone else's inbox.
+			const rows = await Promise.all(
+				ids.map(async (id) => {
+					const row = await optional(db, "messages", id);
+					if (!row || row.toUserId !== viewer.id)
+						throw new Failure("forbidden");
+					return row;
+				}),
+			);
+			await withTransaction(write, async (transactionId) => {
+				await fenceAccounts(transactionId, [
+					viewer.id,
+					...rows.map((row) => String(row.fromUserId)),
+				]);
+				for (const row of rows)
+					if (!row.readAt)
+						await write.updateRow({
+							...ref("messages", row.$id),
+							data: { readAt: new Date().toISOString() },
+							transactionId,
+						});
+			});
+			return { ownerId: viewer.id, ids: rows.map((r) => r.$id) };
 		});
-		return { ownerId: viewer.id, ids: rows.map((r) => r.$id) };
 	});
 }
