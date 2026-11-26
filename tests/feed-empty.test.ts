@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { emptyActions } from "../src/lib/feed-empty";
+import { emptyActions, emptyHint } from "../src/lib/feed-empty";
 import { hasWeekStats } from "../src/lib/home-contract";
 
 test("an empty feed points members to publishing and guests to sign-up", () => {
@@ -36,6 +36,35 @@ test("every empty surface has at least one call to action", () => {
 				expect(
 					emptyActions({ surface, signedIn, filtered }).length,
 				).toBeGreaterThan(0);
+});
+test("an unknown viewer gets no account-specific action yet", () => {
+	expect(emptyActions({ surface: "feed", signedIn: null })).toEqual([
+		"explore",
+	]);
+	expect(emptyActions({ surface: "users", signedIn: null })).toEqual([]);
+	expect(
+		emptyActions({ surface: "posts", signedIn: null, filtered: true }),
+	).toEqual(["clear"]);
+});
+test("the followed-profiles hint is shown to members on unfiltered Personnes only", () => {
+	expect(emptyHint({ surface: "users", signedIn: true, filtered: false })).toBe(
+		"people",
+	);
+	expect(
+		emptyHint({ surface: "users", signedIn: false, filtered: false }),
+	).toBe(null);
+	expect(emptyHint({ surface: "users", signedIn: null, filtered: false })).toBe(
+		null,
+	);
+	expect(emptyHint({ surface: "users", signedIn: true, filtered: true })).toBe(
+		null,
+	);
+	expect(
+		emptyHint({ surface: "posts", signedIn: false, filtered: false }),
+	).toBe("posts");
+	expect(emptyHint({ surface: "top", signedIn: true, filtered: false })).toBe(
+		null,
+	);
 });
 test("the week scoreboard is hidden while every value is zero", () => {
 	const zero = { posts: 0, views: 0, followers: 0, newFollowers: 0 };

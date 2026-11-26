@@ -52,6 +52,9 @@ function exploreRequest(search: z.infer<typeof ExploreSearchSchema>) {
 		...(search.tab === "users" && search.city ? { city: search.city } : {}),
 	};
 }
+const viewerSignedIn = (badge: unknown) =>
+	badge === undefined ? null : badge !== null;
+
 const exploreFiltered = (search: z.infer<typeof ExploreSearchSchema>) =>
 	Boolean(search.q || (search.tab === "users" && search.city));
 export const Route = createFileRoute("/$locale/explore")({
@@ -231,7 +234,7 @@ function Page() {
 				<ExploreEmpty
 					locale={locale}
 					tab={search.tab}
-					signedIn={badge != null}
+					signedIn={viewerSignedIn(badge)}
 					filtered={exploreFiltered(search)}
 				/>
 			)}

@@ -83,7 +83,7 @@ function Home() {
 				locale={locale}
 				now={now}
 				canPin={canPin}
-				signedIn={signedIn}
+				signedIn={home.data ? signedIn : null}
 			/>
 		</div>
 	);

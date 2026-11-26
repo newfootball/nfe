@@ -1,7 +1,11 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { exploreOptions } from "../../lib/feed";
-import { type EmptyAction, emptyActions } from "../../lib/feed-empty";
+import {
+	type EmptyAction,
+	emptyActions,
+	emptyHint,
+} from "../../lib/feed-empty";
 import { feedMessages } from "../../lib/feed-messages";
 import type { Locale } from "../../lib/messages";
 import { Icon, type IconName } from "../home/icon";
@@ -167,20 +171,24 @@ export function ExploreEmpty({
 }: {
 	locale: Locale;
 	tab: "top" | "users" | "posts";
-	signedIn: boolean;
+	signedIn: boolean | null;
 	filtered: boolean;
 }) {
 	const t = feedMessages[locale],
-		hint = filtered
-			? undefined
-			: { top: undefined, users: t.emptyPeople, posts: t.emptyPosts }[tab];
+		hint = emptyHint({ surface: tab, signedIn, filtered });
 	return (
 		<>
 			<EmptyState
 				locale={locale}
 				icon={tab === "users" ? "user" : "search"}
 				title={t.empty}
-				hint={hint}
+				hint={
+					hint === "people"
+						? t.emptyPeople
+						: hint === "posts"
+							? t.emptyPosts
+							: undefined
+				}
 				tab={tab}
 				actions={emptyActions({ surface: tab, signedIn, filtered })}
 			/>

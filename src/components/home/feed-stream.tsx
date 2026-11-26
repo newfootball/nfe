@@ -18,7 +18,7 @@ export function FeedStream({
 	locale: Locale;
 	now: number;
 	canPin: boolean;
-	signedIn: boolean;
+	signedIn: boolean | null;
 }) {
 	const t = feedMessages[locale],
 		h = homeMessages[locale],
@@ -56,44 +56,46 @@ export function FeedStream({
 					<Discover locale={locale} />
 				</>
 			)}
-			<div className="flex flex-col items-start gap-3 border-t px-4 py-5 text-sm text-muted-foreground sm:px-0">
-				{query.isError && (
-					<div role="alert" className="flex items-center gap-3">
-						{t.error}
+			{!empty && (
+				<div className="flex flex-col items-start gap-3 border-t px-4 py-5 text-sm text-muted-foreground sm:px-0">
+					{query.isError && (
+						<div role="alert" className="flex items-center gap-3">
+							{t.error}
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() =>
+									query.isFetchNextPageError
+										? query.fetchNextPage()
+										: query.refetch()
+								}
+							>
+								{messages[locale].retry}
+							</Button>
+						</div>
+					)}
+					{query.hasNextPage && (
 						<Button
 							variant="outline"
-							size="sm"
-							onClick={() =>
-								query.isFetchNextPageError
-									? query.fetchNextPage()
-									: query.refetch()
-							}
+							disabled={query.isFetchingNextPage}
+							onClick={() => query.fetchNextPage()}
 						>
-							{messages[locale].retry}
+							{query.isFetchingNextPage ? messages[locale].loading : t.more}
 						</Button>
-					</div>
-				)}
-				{query.hasNextPage && (
-					<Button
-						variant="outline"
-						disabled={query.isFetchingNextPage}
-						onClick={() => query.fetchNextPage()}
-					>
-						{query.isFetchingNextPage ? messages[locale].loading : t.more}
-					</Button>
-				)}
-				{!query.isPending &&
-					!query.isError &&
-					posts.length > 0 &&
-					!query.hasNextPage && (
-						<p
-							role="status"
-							className="font-label tracking-[0.16em] uppercase text-[11.5px]"
-						>
-							{t.end}
-						</p>
 					)}
-			</div>
+					{!query.isPending &&
+						!query.isError &&
+						posts.length > 0 &&
+						!query.hasNextPage && (
+							<p
+								role="status"
+								className="font-label tracking-[0.16em] uppercase text-[11.5px]"
+							>
+								{t.end}
+							</p>
+						)}
+				</div>
+			)}
 		</section>
 	);
 }
