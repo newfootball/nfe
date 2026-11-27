@@ -1,11 +1,10 @@
 import "@tanstack/react-start/server-only";
 import { Query } from "node-appwrite";
-import { activeAccounts } from "./account-lifecycle-anchor.server";
 import {
-	DIRECTORY_CITIES,
-	DIRECTORY_POSITIONS,
-	DIRECTORY_TYPES,
-} from "./directory-input";
+	activeAccounts,
+	isAccountActive,
+} from "./account-lifecycle-anchor.server";
+import { nonEmptyDirectoryPaths, readDirectory } from "./directory.server";
 import { publicReadConnection } from "./feed.server";
 import { glossaryTermIds } from "./legal";
 import { sellsOffers } from "./legal/entity";
@@ -84,7 +83,10 @@ export function cachedSitemapEntries(
 export function resetSitemapCache() {
 	cached = null;
 }
-export function publicPageEntries(): SitemapEntry[] {
+/** Directory pages are listed only once they show a profile (see directoryHead). */
+export function publicPageEntries(
+	directories: ReadonlySet<string>,
+): SitemapEntry[] {
 	const en = glossaryTermIds("en");
 	return [
 		...[
@@ -97,9 +99,7 @@ export function publicPageEntries(): SitemapEntry[] {
 			"/cookies",
 			"/glossary",
 			"/site-map",
-			...DIRECTORY_TYPES.map((v) => `/${v}`),
-			...DIRECTORY_POSITIONS.map((v) => `/players/${v}`),
-			...DIRECTORY_CITIES.map((v) => `/players/city/${v}`),
+			...directories,
 		].map((path) => localizedEntry(path)),
 		// Glossary ids are translated: pair each French term with its English twin.
 		...glossaryTermIds("fr").map((fr, i) =>
@@ -111,9 +111,23 @@ export function publicPageEntries(): SitemapEntry[] {
 		),
 	];
 }
+// One lookup per account across all directory listings: they overlap heavily.
+function memoizedActive() {
+	const seen = new Map<string, Promise<boolean>>();
+	return (userId: string) => {
+		let active = seen.get(userId);
+		if (!active) {
+			active = isAccountActive(userId);
+			seen.set(userId, active);
+		}
+		return active;
+	};
+}
 async function loadSitemapEntries(): Promise<SitemapEntry[]> {
 	const c = publicReadConnection();
-	const [profiles, posts] = await Promise.all([
+	const active = memoizedActive();
+	const [directories, profiles, posts] = await Promise.all([
+		nonEmptyDirectoryPaths((input) => readDirectory(input, active)),
 		c.publicDB.listRows({
 			databaseId: c.databaseId,
 			tableId: "profiles",
@@ -162,20 +176,20 @@ async function loadSitemapEntries(): Promise<SitemapEntry[]> {
 	const ids = [
 		...new Set([...profiles.rows.map((row) => row.$id), ...eligible]),
 	];
-	const active = await activeAccounts(ids);
+	const activeIds = await activeAccounts(ids);
 	return [
 		localizedEntry(""),
 		localizedEntry("/explore"),
-		...publicPageEntries(),
+		...publicPageEntries(directories),
 		...profiles.rows
-			.filter((row) => active.has(row.$id))
+			.filter((row) => activeIds.has(row.$id))
 			.map((row) =>
 				localizedEntry(`/user/${encodeURIComponent(row.$id)}`, row.updatedAt),
 			),
 		...posts.rows
 			.filter(
 				(row) =>
-					eligible.has(String(row.userId)) && active.has(String(row.userId)),
+					eligible.has(String(row.userId)) && activeIds.has(String(row.userId)),
 			)
 			.map((row) =>
 				localizedEntry(`/post/${encodeURIComponent(row.$id)}`, row.updatedAt),

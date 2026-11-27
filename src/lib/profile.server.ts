@@ -12,6 +12,7 @@ import {
 	mutation,
 	withTransaction,
 } from "./auth-context.server";
+import { hiddenFromViewer } from "./listing-visibility.server";
 import { hasLevel, publicProfile } from "./profile-contract";
 import {
 	acl,
@@ -421,6 +422,7 @@ export function readPublicProfile(input: Validated<{ id: string }>) {
 			throw error;
 		}
 		if (!p?.isOnboarded || !(await isAccountActive(input.data.id))) return null;
+		if (await hiddenFromViewer(input.data.id)) return null;
 		// An account that blocked the viewer is hidden from them.
 		const viewerId = await optionalViewerId();
 		if (

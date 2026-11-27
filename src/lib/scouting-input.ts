@@ -34,12 +34,23 @@ const ageOrder = <T extends { minAge?: number; maxAge?: number }>() =>
 		(v) =>
 			v.minAge === undefined || v.maxAge === undefined || v.minAge <= v.maxAge,
 	);
+// Without a city the search lists the most recent players open to opportunities.
 export const ScoutingRequestSchema = z
 	.strictObject({
 		...filters,
+		city: z.optional(filters.city),
+		lon: z.optional(filters.lon),
+		lat: z.optional(filters.lat),
 		page: z._default(z.int().check(z.gte(1), z.lte(50)), 1),
 	})
-	.check(ageOrder());
+	.check(
+		ageOrder(),
+		z.refine(
+			(v) =>
+				(v.city === undefined) === (v.lon === undefined) &&
+				(v.city === undefined) === (v.lat === undefined),
+		),
+	);
 export type ScoutingRequest = z.infer<typeof ScoutingRequestSchema>;
 export const SHORTLIST_LIMIT = 100;
 export const SAVED_SEARCH_LIMIT = 20;

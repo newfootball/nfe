@@ -1,8 +1,8 @@
 import { chmod } from "node:fs/promises";
-import { resolve } from "node:path";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
 import { localStacks } from "./local-stacks";
 import { bootstrap } from "./moderation-bootstrap";
+import { provisionRuntimeSchemas } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.moderation;
 
@@ -12,52 +12,7 @@ export async function fixtures() {
 	const db = new TablesDB(
 		new Client().setEndpoint(endpoint).setProject(c.project).setKey(c.proofKey),
 	);
-	const directory = resolve(import.meta.dir, "../tools/appwrite-schema");
-	const { provision } = await import(`${directory}/provision.mts`);
-	const { provisionProfileV2 } = await import(`${directory}/profile-v2.mts`);
-	// v1 intentionally rejects unknown columns; an already-applied additive v2
-	// must use its own replay validator, as in the accepted profile proof.
-	try {
-		await db.getRow({
-			databaseId,
-			tableId: "schema_versions",
-			rowId: "v2-club-profile",
-		});
-	} catch (error) {
-		if ((error as { code?: number }).code !== 404) throw error;
-		await provision(db, databaseId);
-	}
-	await provisionProfileV2(db, databaseId);
-	await (await import(`${directory}/home-v1.mts`)).provisionHomeV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/geo-v1.mts`)).provisionGeoV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/scout-v1.mts`)).provisionScoutV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/scouting-v1.mts`)).provisionScoutingV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${directory}/scouting-v2.mts`)).provisionScoutingV2(
-		db,
-		databaseId,
-	);
-	const { provisionMediaV3 } = await import(`${directory}/media-v3.mts`);
-	await provisionMediaV3(db, databaseId);
-	// Session checks require the account lifecycle anchors and their prerequisites.
-	for (const [file, name] of [
-		["messaging", "provisionMessaging"],
-		["notification-v1", "provisionNotificationV1"],
-		["lifecycle-v1", "provisionLifecycleV1"],
-		["account-lifecycle-v1", "provisionAccountLifecycleV1"],
-	] as const)
-		await (await import(`${directory}/${file}.mts`))[name](db, databaseId);
+	await provisionRuntimeSchemas(db, databaseId);
 	const file = `${state}/fixture.json`;
 	if (await Bun.file(file).exists()) {
 		const fixture = (await Bun.file(file).json()) as {

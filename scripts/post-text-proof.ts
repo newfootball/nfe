@@ -3,6 +3,7 @@ import { suiteOrigin, suitePort } from "./e2e-suites";
 import { localStacks } from "./local-stacks";
 import { bootstrap } from "./post-text-bootstrap";
 import { databaseId, fixtures } from "./post-text-fixtures";
+import { runtimeEnv } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks["post-text"];
 
@@ -30,6 +31,7 @@ const server = Bun.spawn(["bun", "server.ts"], {
 		START_APPWRITE_POST_TEXT_WRITER_KEY: c.postWriterKey,
 		START_APPWRITE_FEED_READER_KEY: c.readerKey,
 		START_APPWRITE_DATABASE: databaseId,
+		...runtimeEnv(localStacks["post-text"], c),
 		START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 		PORT: String(suitePort("post-text")),
 		NODE_ENV: "production",
@@ -43,6 +45,9 @@ const secrets = [
 	c.sessionKey,
 	c.writerKey,
 	c.readerKey,
+	c.accountKey,
+	c.notificationKey,
+	c.messagingWriterKey,
 	...fixture.actors.flatMap((a: { secret: string; password: string }) => [
 		a.secret,
 		a.password,
@@ -141,7 +146,9 @@ try {
 	const format = Bun.spawn(
 		[
 			"bun",
-			"../../node_modules/@biomejs/biome/bin/biome",
+			"x",
+			"--no-install",
+			"biome",
 			"format",
 			"--write",
 			"evidence/post-text-runtime.json",

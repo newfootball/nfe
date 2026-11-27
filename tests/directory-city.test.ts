@@ -3,6 +3,8 @@ import { AppwriteException } from "node-appwrite";
 import {
 	cityFilter,
 	type DirectoryServices,
+	directoryFirstPages,
+	nonEmptyDirectoryPaths,
 	readDirectoryWith,
 } from "../src/lib/directory.server";
 import { CITY_PLACE_IDS, DIRECTORY_CITIES } from "../src/lib/directory-catalog";
@@ -99,4 +101,35 @@ test("a city page lists active onboarded profiles", async () => {
 	expect(result.unavailable).toBe(false);
 	expect(result.hasNext).toBe(false);
 	expect(result.users.map((u) => u.id)).toEqual(["u1"]);
+});
+
+test("every first directory page is checked, and only listed ones are kept", async () => {
+	expect(directoryFirstPages()).toHaveLength(25);
+	const user = { id: "u1" } as never;
+	const paths = await nonEmptyDirectoryPaths(async (query) => ({
+		users:
+			query.type === "players" &&
+			(!query.position || query.position === "striker") &&
+			query.city !== "lyon"
+				? [user]
+				: [],
+		hasNext: false,
+		unavailable: false,
+	}));
+	expect(paths.has("/players")).toBe(true);
+	expect(paths.has("/players/striker")).toBe(true);
+	expect(paths.has("/players/city/paris")).toBe(true);
+	expect(paths.has("/players/city/lyon")).toBe(false);
+	expect(paths.has("/players/goalkeeper")).toBe(false);
+	expect(paths.has("/clubs")).toBe(false);
+	expect(paths.has("/recruiters")).toBe(false);
+});
+
+test("an unavailable directory is left out of the sitemap", async () => {
+	const paths = await nonEmptyDirectoryPaths(async () => ({
+		users: [],
+		hasNext: false,
+		unavailable: true,
+	}));
+	expect(paths.size).toBe(0);
 });

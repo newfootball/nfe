@@ -3,6 +3,7 @@ import { suiteOrigin, suitePort } from "./e2e-suites";
 import { databaseId, fixtures } from "./interactions-fixtures";
 import { proofProxy } from "./interactions-proxy";
 import { localStacks } from "./local-stacks";
+import { runtimeEnv } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.interactions;
 
@@ -19,6 +20,7 @@ const env = {
 	START_APPWRITE_PROFILE_WRITER_KEY: c.writerKey,
 	START_APPWRITE_INTERACTION_WRITER_KEY: c.writerKey,
 	START_APPWRITE_FEED_READER_KEY: c.readerKey,
+	...runtimeEnv(localStacks.interactions, c),
 	START_APPWRITE_DATABASE: databaseId,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 	PORT: String(suitePort("interactions")),
@@ -30,6 +32,9 @@ const secrets = [
 	c.writerKey,
 	c.sessionKey,
 	c.readerKey,
+	c.accountKey,
+	c.notificationKey,
+	c.messagingWriterKey,
 	...fixture.actors.flatMap((a: { secret: string; password: string }) => [
 		a.secret,
 		a.password,

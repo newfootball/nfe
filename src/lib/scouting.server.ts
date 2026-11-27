@@ -57,14 +57,7 @@ export async function scoutedPlayerIds(
 	read: ScoutingReader,
 ) {
 	await requireScout(viewer, read);
-	const queries = [
-		Query.equal("userType", "PLAYER"),
-		Query.distanceLessThan(
-			"cityLocation",
-			[input.lon, input.lat],
-			input.radius * 1000,
-			true,
-		),
+	const page = [
 		Query.notEqual("$id", viewer.id),
 		...excludeHidden("$id"),
 		Query.orderDesc("createdAt"),
@@ -73,10 +66,32 @@ export async function scoutedPlayerIds(
 		Query.offset((input.page - 1) * SCOUTING_PAGE_SIZE),
 		Query.select(["$id"]),
 	];
+	const near =
+		input.city !== undefined &&
+		input.lon !== undefined &&
+		input.lat !== undefined;
+	// Without a city, public profile rows list the most recent open players.
+	const queries = near
+		? [
+				Query.equal("userType", "PLAYER"),
+				Query.distanceLessThan(
+					"cityLocation",
+					[input.lon, input.lat],
+					input.radius * 1000,
+					true,
+				),
+				...page,
+			]
+		: [
+				Query.equal("userType", "PLAYER"),
+				Query.equal("isOnboarded", true),
+				Query.equal("isOpen", true),
+				...page,
+			];
 	if (input.position)
 		queries.push(Query.contains("position", [input.position]));
 	if (input.level) queries.push(Query.equal("level", input.level));
-	if (input.open) queries.push(Query.equal("isOpen", true));
+	if (input.open && near) queries.push(Query.equal("isOpen", true));
 	if (input.foot) queries.push(Query.contains("foot", [input.foot]));
 	// Players hiding their age carry no birth year and drop out of age searches.
 	const born = birthYearRange(input.minAge, input.maxAge);
@@ -84,7 +99,7 @@ export async function scoutedPlayerIds(
 		queries.push(Query.greaterThanEqual("birthYear", born.from));
 	if (born.to !== undefined)
 		queries.push(Query.lessThanEqual("birthYear", born.to));
-	const located = await read("profile_locations", queries);
+	const located = await read(near ? "profile_locations" : "profiles", queries);
 	return {
 		ids: located.slice(0, SCOUTING_PAGE_SIZE).map((r) => r.$id),
 		hasNext: located.length > SCOUTING_PAGE_SIZE,

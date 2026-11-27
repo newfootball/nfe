@@ -33,6 +33,7 @@
 		"scout:provision": "bun scripts/scout-provision.ts",
 		"scouting:migrate": "bun scripts/scouting-migration.ts",
 		"seed:purge": "bun scripts/seed-purge.ts",
+		"demo:seed": "bun scripts/demo-seed.ts",
 		"export:schema": "bun scripts/account-export-schema.ts",
 		"suspension:schema": "bun scripts/account-suspension-schema.ts",
 		"safety:schema": "bun scripts/safety-schema.ts",
