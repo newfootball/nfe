@@ -117,7 +117,7 @@
 		"@tanstack/react-start": "1.169.7",
 		"class-variance-authority": "0.7.1",
 		"clsx": "2.1.1",
-		"node-appwrite": "31.2.0",
+		"node-appwrite": "32.0.0",
 		"nodemailer": "10.6.0",
 		"openid-client": "6.9.0",
 		"react": "19.3.1",

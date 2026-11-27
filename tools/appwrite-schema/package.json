@@ -14,12 +14,12 @@
 		"build": "bun build provision.mts --target=bun --outdir=dist --packages=external"
 	},
 	"dependencies": {
-		"node-appwrite": "31.2.0",
+		"node-appwrite": "32.0.0",
 		"yaml": "2.9.1"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.8",
 		"@types/bun": "1.4.5",
-		"typescript": "5.9.3"
+		"typescript": "7.0.2"
 	}
 }
