@@ -190,7 +190,7 @@ test.describe("mounted synthetic media workflows", () => {
 			);
 			await page
 				.getByRole("banner")
-				.getByRole("link", { name: "Next Football Experience", exact: true })
+				.getByRole("link", { name: "New Football Experience", exact: true })
 				.click();
 			const published = page.getByRole("link", { name: title, exact: true });
 			await expect(published).toBeVisible(); // revisits primed cache after mutation

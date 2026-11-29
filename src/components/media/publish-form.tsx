@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { publishPost } from "../../lib/media";
 import { PublishPostSchema } from "../../lib/media-contract";
 import { mediaError, mediaMessages } from "../../lib/media-messages";
@@ -93,6 +93,22 @@ function Publication({
 			});
 		return () => controller.abort();
 	}, [video, t.errors.invalid]);
+	const autoStartVideo = useEffectEvent(() => {
+		void verify().then((ok) => {
+			if (ok) void videoUpload.start();
+		});
+	});
+	const autoStartCover = useEffectEvent(() => {
+		void verify().then((ok) => {
+			if (ok) void coverUpload.start();
+		});
+	});
+	useEffect(() => {
+		if (video) autoStartVideo();
+	}, [video]);
+	useEffect(() => {
+		if (thumbnail) autoStartCover();
+	}, [thumbnail]);
 	const publication = useMutation({
 		mutationFn: async () => {
 			if (!(await verify())) throw new Error("unavailable");
@@ -275,29 +291,31 @@ function Publication({
 							<p className="text-[13px] text-muted-foreground">{t.coverHint}</p>
 						)
 					)}
-					<FilePicker
-						label={t.manual}
-						action={t.chooseImage}
-						empty={t.noFile}
-						accept="image/*"
-						onChange={async (event) => {
-							const input = event.currentTarget,
-								file = input.files?.[0];
-							input.value = "";
-							if (!file) return;
-							const version = ++generation.current;
-							setChanging(true);
-							try {
-								const converted = await imageToWebp(file);
-								if (mounted.current && generation.current === version)
-									await changeCover(converted);
-							} catch {
-								if (mounted.current) setError(t.errors.invalid);
-							} finally {
-								if (mounted.current) setChanging(false);
-							}
-						}}
-					/>
+					{frames.length === 0 && (
+						<FilePicker
+							label={t.manual}
+							action={t.chooseImage}
+							empty={t.noFile}
+							accept="image/*"
+							onChange={async (event) => {
+								const input = event.currentTarget,
+									file = input.files?.[0];
+								input.value = "";
+								if (!file) return;
+								const version = ++generation.current;
+								setChanging(true);
+								try {
+									const converted = await imageToWebp(file);
+									if (mounted.current && generation.current === version)
+										await changeCover(converted);
+								} catch {
+									if (mounted.current) setError(t.errors.invalid);
+								} finally {
+									if (mounted.current) setChanging(false);
+								}
+							}}
+						/>
+					)}
 					{coverUrl && (
 						<img
 							src={coverUrl}

@@ -34,7 +34,7 @@ export const Route = createFileRoute("/$locale/user/$id")({
 			path,
 			seo.locale,
 			name,
-			profile.biography ?? "Next Football Experience",
+			profile.biography ?? "New Football Experience",
 			{
 				type: "profile",
 				...(profile.image?.startsWith("/media/")

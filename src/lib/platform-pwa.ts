@@ -104,7 +104,7 @@ self.addEventListener("notificationclick", event => {
 
 export const platformManifest = {
 	id: "/",
-	name: "Next Football Experience",
+	name: "New Football Experience",
 	short_name: "NFE",
 	description: "La communauté du football / The football community",
 	start_url: "/",

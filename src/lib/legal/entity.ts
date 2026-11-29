@@ -37,7 +37,7 @@ type LegalEntityConfig = {
  */
 export const legalEntityConfig: LegalEntityConfig = {
 	publisher: "individual",
-	brand: "NFE — Next Football Experience",
+	brand: "NFE — New Football Experience",
 	site: "https://nfe-foot.com",
 	email: "contact@nfe-foot.com",
 	privacyEmail: "contact@nfe-foot.com",

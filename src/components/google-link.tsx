@@ -83,6 +83,7 @@ export function GoogleLink({
 						{t.googleLinkPasswordHint}
 					</p>
 					<Field
+						locale={locale}
 						label={t.googleLinkPassword}
 						name="password"
 						type="password"

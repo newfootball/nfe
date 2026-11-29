@@ -1,4 +1,6 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
+import { useState } from "react";
+import { type Locale, messages } from "../lib/messages";
 import { cn } from "../lib/utils";
 
 function split(title: string) {
@@ -54,11 +56,17 @@ export function Field({
 	label,
 	aside,
 	className,
+	locale,
+	type,
 	...input
 }: InputHTMLAttributes<HTMLInputElement> & {
 	label: string;
 	aside?: ReactNode;
+	locale: Locale;
 }) {
+	const [revealed, setRevealed] = useState(false);
+	const isPassword = type === "password";
+	const reveal = messages[locale];
 	return (
 		<div className="flex flex-col gap-1.5">
 			<div className="flex items-baseline justify-between gap-3">
@@ -70,14 +78,43 @@ export function Field({
 				</label>
 				{aside}
 			</div>
-			<input
-				id={input.name}
-				className={cn(
-					"h-11 w-full rounded-md border border-hair bg-transparent px-3 text-[15px] transition-colors outline-none placeholder:text-muted-foreground/60 focus:border-foreground",
-					className,
+			<div className="relative">
+				<input
+					id={input.name}
+					type={isPassword && revealed ? "text" : type}
+					className={cn(
+						"h-11 w-full rounded-md border border-hair bg-transparent px-3 text-[15px] transition-colors outline-none placeholder:text-muted-foreground/60 focus:border-foreground",
+						isPassword && "pr-11",
+						className,
+					)}
+					{...input}
+				/>
+				{isPassword && (
+					<button
+						type="button"
+						onClick={() => setRevealed((value) => !value)}
+						aria-label={revealed ? reveal.hidePassword : reveal.showPassword}
+						aria-pressed={revealed}
+						className="absolute inset-y-0 right-0 flex items-center justify-center w-11 text-muted-foreground transition-colors hover:text-foreground"
+					>
+						<svg
+							aria-hidden="true"
+							width="18"
+							height="18"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="2"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+						>
+							<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+							<circle cx="12" cy="12" r="3" />
+							{revealed && <path d="M3 3l18 18" />}
+						</svg>
+					</button>
 				)}
-				{...input}
-			/>
+			</div>
 		</div>
 	);
 }

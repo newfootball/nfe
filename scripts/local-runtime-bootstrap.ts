@@ -11,6 +11,7 @@ import {
 	origin,
 	projectId,
 	readPrivate,
+	replacePrivate,
 	state,
 } from "./local-runtime-state";
 import { assertNotProduction } from "./seed-guard";
@@ -41,6 +42,9 @@ const scopes = {
 	broker: ["users.read", "sessions.write"],
 	// Google identity authority: creates accounts and owns the identity tables.
 	provisioner: ["users.write", "rows.read", "rows.write"],
+	// Messaging writer: the app requires it distinct from the profile, follow and
+	// post-text writers, so it has its own key (created once, like the others).
+	messagingWriter: ["rows.read", "rows.write"],
 };
 export type Credentials = {
 	project: string;
@@ -54,6 +58,7 @@ export type Credentials = {
 	writer: string;
 	broker: string;
 	provisioner: string;
+	messagingWriter: string;
 };
 const configPath = `${state}/runtime.json`;
 export const addedKeys = [
@@ -61,6 +66,7 @@ export const addedKeys = [
 	"account",
 	"broker",
 	"provisioner",
+	"messagingWriter",
 ] as const;
 /** Keys added after the first bootstrap are created once, never replaced. */
 export async function upgradeCredentials(
@@ -208,6 +214,7 @@ export async function bootstrap() {
 				writer: "",
 				broker: "",
 				provisioner: "",
+				messagingWriter: "",
 			};
 			for (const name of [
 				"provision",
@@ -220,6 +227,7 @@ export async function bootstrap() {
 				"account",
 				"broker",
 				"provisioner",
+				"messagingWriter",
 			] as const)
 				credentials[name] = await keyFor(name);
 			await createPrivate(saved, credentials);
@@ -383,8 +391,21 @@ export async function configure(credentials: Credentials) {
 		"MEDIA",
 	])
 		config[`START_APPWRITE_${name}_WRITER_KEY`] = credentials.writer;
+	config.START_APPWRITE_MESSAGING_WRITER_KEY = credentials.messagingWriter;
 	if (await Bun.file(configPath).exists()) {
 		const previous = await readPrivate<Record<string, string>>(configPath);
+		const messagingKey = "START_APPWRITE_MESSAGING_WRITER_KEY";
+		if (
+			previous[messagingKey] !== config[messagingKey] &&
+			previous[messagingKey] === previous.START_APPWRITE_PROFILE_WRITER_KEY
+		) {
+			// One-time move of messaging off the writer key it shared with profile, follow and post-text.
+			await replacePrivate(configPath, previous, {
+				...previous,
+				[messagingKey]: config[messagingKey] as string,
+			});
+			previous[messagingKey] = config[messagingKey] as string;
+		}
 		const allowedAdditions = [
 			"START_APPWRITE_LIFECYCLE_WRITER_KEY",
 			"START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY",

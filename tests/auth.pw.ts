@@ -169,7 +169,7 @@ test("real SSR auth, A/B isolation, direct function guards, revocation and no le
 	});
 	const banner = page.getByRole("banner");
 	await banner
-		.getByRole("link", { name: "Next Football Experience", exact: true })
+		.getByRole("link", { name: "New Football Experience", exact: true })
 		.click();
 	await expect(page).toHaveURL(/\/fr$/);
 	await banner.getByRole("link", { name: "Mon profil", exact: true }).click();

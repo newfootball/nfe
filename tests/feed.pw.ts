@@ -697,7 +697,7 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 	await login(0);
 	await page
 		.getByRole("banner")
-		.getByRole("link", { name: "Next Football Experience", exact: true })
+		.getByRole("link", { name: "New Football Experience", exact: true })
 		.click();
 	await page
 		.getByRole("banner")
@@ -717,7 +717,7 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 	await login(1);
 	await page
 		.getByRole("banner")
-		.getByRole("link", { name: "Next Football Experience", exact: true })
+		.getByRole("link", { name: "New Football Experience", exact: true })
 		.click();
 	await page
 		.getByRole("banner")

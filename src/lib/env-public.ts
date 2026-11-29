@@ -11,7 +11,7 @@ export const publicEnv = z
 	.object({
 		VITE_APP_NAME: z._default(
 			z.string().check(z.trim(), z.minLength(1)),
-			"Next Football Experience",
+			"New Football Experience",
 		),
 		VITE_GLITCHTIP_DSN: z.catch(
 			z.optional(z.url({ protocol: /^https?$/ })),

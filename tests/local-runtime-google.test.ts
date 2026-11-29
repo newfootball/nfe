@@ -318,8 +318,9 @@ test("existing credentials gain the broker and provisioner keys once and refuse 
 		account: "synthetic-account",
 		broker: "synthetic-broker",
 		provisioner: "synthetic-provisioner",
+		messagingWriter: "synthetic-messaging",
 	};
-	const added = ["broker", "provisioner"];
+	const added = ["broker", "provisioner", "messagingWriter"];
 	const keyFor = async (name: string, createMissing = true) => {
 		if (createMissing && added.includes(name)) created.push(name);
 		return keys[name] as string;
@@ -327,11 +328,13 @@ test("existing credentials gain the broker and provisioner keys once and refuse 
 	const upgraded = await upgradeCredentials(path, saved, keyFor);
 	expect(upgraded.broker).toBe("synthetic-broker");
 	expect(upgraded.provisioner).toBe("synthetic-provisioner");
+	expect(upgraded.messagingWriter).toBe("synthetic-messaging");
 	expect(created).toEqual(added);
 	expect(await readPrivate<Credentials>(path)).toEqual({
 		...saved,
 		broker: "synthetic-broker",
 		provisioner: "synthetic-provisioner",
+		messagingWriter: "synthetic-messaging",
 	});
 	await upgradeCredentials(path, upgraded, keyFor);
 	expect(created).toEqual(added);
