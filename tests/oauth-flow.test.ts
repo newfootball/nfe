@@ -522,8 +522,14 @@ test("sign-in issues a session only for the mapped account", async () => {
 		"publish:user-a",
 	]);
 	const unknown = callback({ intent: "signin" });
-	expect(await unknown.run()).toBe("/en/sign-in?notice=google-no-account");
-	expect(unknown.log).toEqual(["claims"]);
+	expect(await unknown.run()).toBe("/en/onboarding");
+	expect(unknown.log).toEqual([
+		"claims",
+		"signup:sub-a",
+		"issue:user-new",
+		"active:user-new",
+		"publish:user-new",
+	]);
 });
 
 test("a callback from another browser or session never reaches Google's answer", async () => {

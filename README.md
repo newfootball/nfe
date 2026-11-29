@@ -56,10 +56,11 @@ hidden.
 
 ### Google accounts
 
-- Sign-in (`/sign-in`) only opens a session for a Google identity already stored in
-  `oauth_identities`. An unknown identity gets no session and is sent back with a notice.
-- Sign-up (`/sign-up`) is the only path that creates an account from Google. It needs a
-  Google-verified email, creates the Appwrite user without a password and continues to
+- Sign-in (`/sign-in`) opens a session for a Google identity already stored in
+  `oauth_identities`. An unknown identity without a session creates the account, under the
+  same rules as sign-up. A browser already signed in to another account is refused.
+- Sign-up (`/sign-up`) and that first sign-in create an account from Google. They need a
+  Google-verified email, create the Appwrite user without a password and continue to
   the profile onboarding. If the email already belongs to an account, nothing is created
   or linked: the user signs in, then links Google from the security settings.
 - Link and unlink live in `/{locale}/profile/account-security`. Linking asks for the
