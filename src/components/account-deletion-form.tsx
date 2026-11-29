@@ -71,6 +71,7 @@ export function AccountDeletionForm({
 				{hasPassword ? (
 					<div className="max-w-sm">
 						<Field
+							locale={locale}
 							label={t.password}
 							name="deletion-password"
 							type="password"

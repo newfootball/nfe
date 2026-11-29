@@ -731,7 +731,7 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 	const openPost = async () => {
 		await page
 			.getByRole("banner")
-			.getByRole("link", { name: "Next Football Experience", exact: true })
+			.getByRole("link", { name: "New Football Experience", exact: true })
 			.click();
 		await page
 			.locator(`[data-post-id="${id}"]`)

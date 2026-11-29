@@ -48,7 +48,7 @@ export function directoryHead(data: DirectoryPageData | undefined) {
 		`/${data.locale}${data.path}${query}`,
 		data.locale,
 		data.title,
-		`${data.title} — Next Football Experience`,
+		`${data.title} — New Football Experience`,
 		{ index: data.users.length > 0 },
 	);
 }

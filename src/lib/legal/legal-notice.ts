@@ -58,7 +58,7 @@ export const legalNotice: Localized<LegalDocument> = {
 	fr: {
 		title: "Mentions légales",
 		description:
-			"Mentions légales de NFE — Next Football Experience : éditeur, directeur de la publication, hébergement, propriété intellectuelle et contact.",
+			"Mentions légales de NFE — New Football Experience : éditeur, directeur de la publication, hébergement, propriété intellectuelle et contact.",
 		intro:
 			"Conformément aux articles 6-III et 19 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN), les informations suivantes sont portées à la connaissance des utilisateurs du site.",
 		sections: [
@@ -127,7 +127,7 @@ export const legalNotice: Localized<LegalDocument> = {
 	en: {
 		title: "Legal notice",
 		description:
-			"Legal notice of NFE — Next Football Experience: publisher, publication director, hosting, intellectual property and contact.",
+			"Legal notice of NFE — New Football Experience: publisher, publication director, hosting, intellectual property and contact.",
 		intro:
 			"In accordance with articles 6-III and 19 of French law no. 2004-575 of 21 June 2004 on confidence in the digital economy (LCEN), users of the site are informed of the following.",
 		sections: [

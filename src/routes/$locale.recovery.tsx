@@ -125,6 +125,7 @@ function RecoveryPage() {
 					</h2>
 					{flow === "forgot" && (
 						<Field
+							locale={locale}
 							label={t.email}
 							type="email"
 							name="email"
@@ -135,6 +136,7 @@ function RecoveryPage() {
 					)}
 					{flow === "change" && (
 						<Field
+							locale={locale}
 							label={t.oldPassword}
 							type="password"
 							name="oldPassword"
@@ -146,6 +148,7 @@ function RecoveryPage() {
 					)}
 					{(flow === "change" || flow === "reset") && (
 						<Field
+							locale={locale}
 							label={t.password}
 							type="password"
 							name="password"

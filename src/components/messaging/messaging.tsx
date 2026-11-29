@@ -41,11 +41,13 @@ function MessageBubble({
 	message: m,
 	mine,
 	grouped,
+	continued,
 	locale,
 }: {
 	message: PrivateMessage;
 	mine: boolean;
 	grouped: boolean;
+	continued: boolean;
 	locale: Locale;
 }) {
 	const t = messagingMessages[locale],
@@ -54,30 +56,32 @@ function MessageBubble({
 	return (
 		<li
 			data-message-id={m.id}
-			className={`flex flex-col gap-1 max-w-[82%] ${mine ? "items-end self-end" : "items-start self-start"} ${grouped ? "" : "mb-2"}`}
+			className={`flex flex-col gap-1 max-w-[82%] ${mine ? "items-end self-end" : "items-start self-start"} ${continued ? "mt-1" : "mt-4"}`}
 		>
 			<p
 				className={`rounded-2xl px-3.5 py-2 whitespace-pre-wrap text-sm leading-relaxed break-words ${mine ? "rounded-br-sm bg-foreground text-background" : "rounded-bl-sm border border-hair bg-background"} ${pending ? "opacity-60" : ""}`}
 			>
 				{m.content}
 			</p>
-			<span className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground tabular-nums">
-				<time dateTime={m.createdAt}>
-					{new Date(m.createdAt).toLocaleString(locale, {
-						timeZone: "UTC",
-						day: "numeric",
-						month: "short",
-						hour: "2-digit",
-						minute: "2-digit",
-					})}
-				</time>
-				<span aria-hidden="true">·</span>
-				<span
-					className={!pending && !m.readAt && !mine ? "text-amber-600" : ""}
-				>
-					{state}
+			{!grouped && (
+				<span className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground tabular-nums">
+					<time dateTime={m.createdAt}>
+						{new Date(m.createdAt).toLocaleString(locale, {
+							timeZone: "UTC",
+							day: "numeric",
+							month: "short",
+							hour: "2-digit",
+							minute: "2-digit",
+						})}
+					</time>
+					<span aria-hidden="true">·</span>
+					<span
+						className={!pending && !m.readAt && !mine ? "text-amber-600" : ""}
+					>
+						{state}
+					</span>
 				</span>
-			</span>
+			)}
 			{!mine && !pending && (
 				<ReportForm
 					target={{ type: "MESSAGE", id: m.id }}
@@ -265,13 +269,14 @@ export function MessageThread({
 						</Button>
 					</div>
 				)}
-				<ol className="flex flex-col gap-2">
+				<ol className="flex flex-col">
 					{ordered.map((m, i) => (
 						<MessageBubble
 							key={m.id}
 							message={m}
 							mine={m.fromUserId === ownerId}
 							grouped={ordered[i + 1]?.fromUserId === m.fromUserId}
+							continued={ordered[i - 1]?.fromUserId === m.fromUserId}
 							locale={locale}
 						/>
 					))}

@@ -1,7 +1,7 @@
 import { messages, toLocale } from "./messages";
 import { type PageTitleKey, pageTitleMessages } from "./page-title-messages";
 
-export const SITE_TITLE = "NFE — Next Football Experience";
+export const SITE_TITLE = "NFE — New Football Experience";
 
 type TitleMatch = {
 	status: "pending" | "success" | "error" | "notFound";

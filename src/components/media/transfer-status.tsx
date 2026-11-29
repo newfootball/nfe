@@ -31,7 +31,7 @@ export function TransferStatus({
 			</p>
 			<progress
 				className="block h-1 w-full accent-primary"
-				value={snapshot.progress}
+				value={phase === "hashing" ? undefined : snapshot.progress}
 				max={100}
 				aria-label={t.phases[phase]}
 			/>

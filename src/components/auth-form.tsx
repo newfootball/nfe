@@ -94,6 +94,7 @@ export function AuthForm({
 			>
 				{signup && (
 					<Field
+						locale={locale}
 						label={t.name}
 						name="name"
 						autoComplete="name"
@@ -102,6 +103,7 @@ export function AuthForm({
 					/>
 				)}
 				<Field
+					locale={locale}
 					label={t.email}
 					name="email"
 					type="email"
@@ -110,6 +112,7 @@ export function AuthForm({
 					maxLength={254}
 				/>
 				<Field
+					locale={locale}
 					label={t.password}
 					name="password"
 					type="password"

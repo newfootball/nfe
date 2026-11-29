@@ -132,7 +132,7 @@ test("renders a recoverable error inside the locale layout when a server read fa
 	await page.route("**/_serverFn/**", (route) => route.abort());
 	await page
 		.getByRole("banner")
-		.getByRole("link", { name: "Next Football Experience", exact: true })
+		.getByRole("link", { name: "New Football Experience", exact: true })
 		.click();
 	const alert = page.getByRole("alert");
 	await expect(
