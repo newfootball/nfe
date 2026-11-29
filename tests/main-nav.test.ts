@@ -5,11 +5,11 @@ import { mainNavItems } from "../src/lib/main-nav";
 import { pageTitleMessages } from "../src/lib/page-title-messages";
 
 describe("main navigation", () => {
-	test("scouting accounts see Scouting first", () => {
-		expect(mainNavItems(true)).toEqual(["scouting", "explore", "messages"]);
+	test("scouting accounts see Scouting instead of Explorer", () => {
+		expect(mainNavItems(true)).toEqual(["scouting", "messages"]);
 	});
 
-	test("other accounts never see Scouting", () => {
+	test("other accounts see Explorer and never Scouting", () => {
 		expect(mainNavItems(false)).toEqual(["explore", "messages"]);
 	});
 
