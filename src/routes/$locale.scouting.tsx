@@ -14,6 +14,7 @@ import { ScoutStatus } from "../components/scouting/scout-status";
 import { Button } from "../components/ui/button";
 import { type Place, PlaceIdSchema, SCOUTING_RADII } from "../lib/geo-contract";
 import { geoMessages } from "../lib/geo-messages";
+import { homeMessages } from "../lib/home-messages";
 import { messages } from "../lib/messages";
 import { titleHead } from "../lib/page-title";
 import { getOwnProfile } from "../lib/profile";
@@ -179,9 +180,18 @@ function Page() {
 	return (
 		<div className="rise -mx-4 sm:max-w-xl sm:mx-auto">
 			<header className="relative z-10 space-y-3 px-4 sm:px-0">
-				<h1 className="font-oswald text-2xl font-bold tracking-wide uppercase">
-					{t.title}
-				</h1>
+				<div className="flex items-baseline justify-between gap-3">
+					<h1 className="font-oswald text-2xl font-bold tracking-wide uppercase">
+						{t.title}
+					</h1>
+					<Link
+						to="/$locale/explore"
+						params={{ locale }}
+						className="text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+					>
+						{homeMessages[locale].explore}
+					</Link>
+				</div>
 				<CityField
 					key={search.city ?? "own"}
 					locale={locale}
