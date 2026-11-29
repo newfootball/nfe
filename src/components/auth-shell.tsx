@@ -95,7 +95,7 @@ export function Field({
 						onClick={() => setRevealed((value) => !value)}
 						aria-label={revealed ? reveal.hidePassword : reveal.showPassword}
 						aria-pressed={revealed}
-						className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+						className="absolute inset-y-0 right-0 flex items-center justify-center w-11 text-muted-foreground transition-colors hover:text-foreground"
 					>
 						<svg
 							aria-hidden="true"
