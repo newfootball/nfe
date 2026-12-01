@@ -48,7 +48,11 @@ export function resolveCallback(input: {
 			throw new IdentityRefusal("mismatch");
 		return { action: "session", userId: found.userId };
 	}
-	if (intent !== "signup") throw new IdentityRefusal("unknown");
+	// An unknown Google identity creates an account only without a session. Sign-in and
+	// sign-up both qualify; the email checks in signupIdentity still apply.
+	if (intent === "signin" && currentId) throw new IdentityRefusal("unknown");
+	if (intent !== "signup" && intent !== "signin")
+		throw new IdentityRefusal("unknown");
 	if (currentId) throw new IdentityRefusal("session");
 	return { action: "signup" };
 }

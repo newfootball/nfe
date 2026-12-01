@@ -22,7 +22,7 @@ const refusal = (run: () => unknown) => {
 };
 const mapped = { userId: "user-a", subject: "sub-a" };
 
-test("sign-in resolves only a mapped subject and never creates or links", () => {
+test("sign-in resolves a mapped subject, creates only for an unknown one without a session", () => {
 	expect(
 		resolveCallback({ intent: "signin", currentId: null, found: mapped }),
 	).toEqual({ action: "session", userId: "user-a" });
@@ -30,10 +30,8 @@ test("sign-in resolves only a mapped subject and never creates or links", () => 
 		resolveCallback({ intent: "signin", currentId: "user-a", found: mapped }),
 	).toEqual({ action: "session", userId: "user-a" });
 	expect(
-		refusal(() =>
-			resolveCallback({ intent: "signin", currentId: null, found: null }),
-		),
-	).toBe("unknown");
+		resolveCallback({ intent: "signin", currentId: null, found: null }),
+	).toEqual({ action: "signup" });
 	expect(
 		refusal(() =>
 			resolveCallback({ intent: "signin", currentId: "user-a", found: null }),
