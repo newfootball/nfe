@@ -243,6 +243,25 @@ export async function sanitizeVideo(
 		throw e;
 	}
 }
+function probeSummary(probe: string) {
+	try {
+		const p = JSON.parse(probe) as {
+			streams?: Record<string, unknown>[];
+			format?: { format_name?: unknown; duration?: unknown };
+		};
+		return {
+			streams: (p.streams ?? []).map((s) =>
+				[s.codec_type, s.codec_name, s.pix_fmt, s.width, s.height]
+					.filter((x) => x !== undefined)
+					.join(":"),
+			),
+			format: p.format?.format_name,
+			duration: p.format?.duration,
+		};
+	} catch {
+		return null;
+	}
+}
 async function inspect(path: string, kind: string, timeout: number) {
 	const config = storageConfig();
 	const probe = await run(
@@ -271,7 +290,15 @@ async function inspect(path: string, kind: string, timeout: number) {
 			JSON.parse(probe),
 			config.START_MEDIA_MAX_DURATION,
 		);
-	} catch {
+	} catch (e) {
+		console.error(
+			JSON.stringify({
+				event: "media_rejected",
+				kind,
+				reason: e instanceof Error ? e.message : "unknown",
+				probe: probeSummary(probe),
+			}),
+		);
 		throw new MediaContentError("Unsupported content");
 	}
 	// Decode all bounded input; probe metadata alone does not establish valid content.

@@ -96,6 +96,31 @@ test("remux keeps the first video and audio tracks, copies samples and drops tag
 	expect(args.at(-1)).toBe("/out");
 });
 
+test("accepts 4K video in portrait as well as landscape, but not beyond", () => {
+	const probe = (width: number, height: number) => ({
+		streams: [
+			{
+				codec_type: "video",
+				codec_name: "h264",
+				pix_fmt: "yuv420p",
+				width,
+				height,
+			},
+		],
+		format: { format_name: "mov,mp4,m4a,3gp,3g2,mj2", duration: "9.2" },
+	});
+	expect(inspectContent("video", probe(3840, 2160), 180)).toMatchObject({
+		width: 3840,
+		height: 2160,
+	});
+	expect(inspectContent("video", probe(2160, 3840), 180)).toMatchObject({
+		width: 2160,
+		height: 3840,
+	});
+	expect(() => inspectContent("video", probe(2400, 3840), 180)).toThrow();
+	expect(() => inspectContent("video", probe(2160, 4096), 180)).toThrow();
+});
+
 test("READY row describes the stored object while the upload identity stays readable", () => {
 	const upload = { byteSize: 10, sha256: "a".repeat(64) };
 	const stored = {

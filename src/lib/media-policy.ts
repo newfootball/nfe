@@ -104,8 +104,8 @@ export function inspectContent(
 		videos.length !== 1 ||
 		!v?.width ||
 		!v.height ||
-		v.width > (kind === "video" ? 3840 : 2048) ||
-		v.height > (kind === "video" ? 2160 : 2048)
+		Math.max(v.width, v.height) > (kind === "video" ? 3840 : 2048) ||
+		Math.min(v.width, v.height) > (kind === "video" ? 2160 : 2048)
 	)
 		throw new Error("Invalid dimensions");
 	if (kind === "video") {
