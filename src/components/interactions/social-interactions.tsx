@@ -23,6 +23,7 @@ import {
 } from "../../lib/interactions-contract";
 import { interactionMessages } from "../../lib/interactions-messages";
 import { type Locale, messages } from "../../lib/messages";
+import { pop } from "../../lib/motion";
 import { Icon } from "../home/icon";
 import { Jersey } from "../home/jersey";
 import { ReportForm } from "../moderation/report-form";
@@ -225,7 +226,10 @@ export function SocialInteractions({
 						aria-pressed={s.liked}
 						aria-label={s.liked ? t.unlike : t.like}
 						disabled={change.isPending}
-						onClick={() => change.mutate({ kind: "like", active: !s.liked })}
+						onClick={(event) => {
+							if (!s.liked) pop(event.currentTarget.querySelector("svg"));
+							change.mutate({ kind: "like", active: !s.liked });
+						}}
 						className={action}
 					>
 						<Icon

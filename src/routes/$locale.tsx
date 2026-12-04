@@ -83,13 +83,14 @@ const navIcon = {
 	messages: "comment",
 } as const;
 const tab =
-	"flex w-[62px] flex-col items-center gap-1 text-[10px] tracking-[0.01em] text-muted-foreground/70 data-[status=active]:font-medium data-[status=active]:text-foreground";
+	"flex w-[62px] flex-col items-center gap-1 text-[10px] tracking-[0.01em] text-muted-foreground/70 transition-[color,transform] duration-150 active:scale-90 motion-reduce:active:scale-100 data-[status=active]:font-medium data-[status=active]:text-foreground [&[data-status=active]_svg]:animate-[tab-in_0.3s_cubic-bezier(0.3,1.6,0.5,1)]";
 function BottomBar({ locale }: { locale: Locale }) {
 	const t = homeMessages[locale];
 	const leading = useMainNav().filter((item) => item !== "messages");
 	return (
 		<nav
 			aria-label={messages[locale].mainNavigation}
+			style={{ viewTransitionName: "bottom-bar" }}
 			className="fixed inset-x-0 bottom-0 z-30 flex items-start justify-around h-[calc(68px+env(safe-area-inset-bottom))] border-t border-hair pt-2.5 bg-background/96 backdrop-blur sm:hidden"
 		>
 			<Link
@@ -111,7 +112,7 @@ function BottomBar({ locale }: { locale: Locale }) {
 				to="/$locale/publish"
 				params={{ locale }}
 				aria-label={t.publish}
-				className="grid place-items-center size-[46px] rounded-[14px] bg-primary text-primary-foreground -mt-1"
+				className="grid place-items-center size-[46px] rounded-[14px] bg-primary text-primary-foreground transition-transform duration-150 -mt-1 active:scale-90 motion-reduce:active:scale-100"
 			>
 				<Icon name="plus" className="size-[22px]" strokeWidth={1.6} />
 			</Link>
@@ -136,7 +137,10 @@ function Layout() {
 	});
 	return (
 		<div className="min-h-screen">
-			<header className="sticky top-0 z-30 border-b border-hair bg-background/95 backdrop-blur">
+			<header
+				style={{ viewTransitionName: "site-header" }}
+				className="sticky top-0 z-30 border-b border-hair bg-background/95 backdrop-blur"
+			>
 				<PageContainer
 					size={wide ? "wide" : "default"}
 					className="flex items-center gap-5 h-13"

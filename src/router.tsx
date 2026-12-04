@@ -15,6 +15,7 @@ export function getRouter() {
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
 		scrollRestoration: true,
+		defaultViewTransition: true,
 		ssr: { nonce: readCspNonce() },
 		defaultErrorComponent: RouteError,
 		defaultPendingComponent: RoutePending,
