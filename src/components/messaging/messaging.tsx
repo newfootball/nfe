@@ -241,15 +241,28 @@ export function MessageThread({
 					{t.refresh}
 				</Button>
 			</PageHead>
-			<div className="flex items-center gap-3">
-				<Jersey
-					number={null}
-					name={peer?.name ?? null}
-					image={peer?.image}
-					size={40}
-				/>
-				<p className="truncate text-sm font-semibold">{peer?.name ?? peerId}</p>
-			</div>
+			{peer ? (
+				<Link
+					to="/$locale/user/$id"
+					params={{ locale, id: peerId }}
+					className="flex items-center gap-3 w-fit max-w-full rounded-md hover:opacity-80"
+				>
+					<Jersey
+						number={null}
+						name={peer.name ?? null}
+						image={peer.image}
+						size={40}
+					/>
+					<p className="truncate text-sm font-semibold">
+						{peer.name ?? peerId}
+					</p>
+				</Link>
+			) : (
+				<div className="flex items-center gap-3">
+					<Jersey number={null} name={null} size={40} />
+					<p className="truncate text-sm font-semibold">{peerId}</p>
+				</div>
+			)}
 			{history.isPending && <Status>{common[locale].loading}</Status>}
 			{history.isError && (
 				<Failure onRetry={() => history.refetch()} label={common[locale].retry}>
