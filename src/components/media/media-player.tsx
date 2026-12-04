@@ -8,6 +8,20 @@ import { Button } from "../ui/button";
 
 class ExpiredMediaCapability extends Error {}
 
+function frame(ratio: number | null, bleed: boolean) {
+	if (ratio === null || ratio >= 1)
+		return {
+			className: bleed
+				? "object-cover block aspect-video w-full pitch"
+				: "aspect-video w-full rounded-lg bg-muted",
+		};
+	return {
+		style: { aspectRatio: ratio, height: "min(75vh, 640px)" },
+		className: bleed
+			? "object-cover mx-auto block w-auto max-w-full pitch"
+			: "mx-auto block w-auto max-w-full rounded-lg bg-muted",
+	};
+}
 export function MediaPlayer({
 	postId,
 	locale,
@@ -40,6 +54,21 @@ export function MediaPlayer({
 	const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(
 		"idle",
 	);
+	const [ratio, setRatio] = useState<number | null>(null);
+	useEffect(() => {
+		setRatio(null);
+		const poster = new Image();
+		poster.onload = () => {
+			if (poster.naturalWidth && poster.naturalHeight)
+				setRatio(
+					(known) => known ?? poster.naturalWidth / poster.naturalHeight,
+				);
+		};
+		poster.src = postMediaPath(postId, "thumbnail");
+		return () => {
+			poster.onload = null;
+		};
+	}, [postId]);
 	const renew = useRef<((play?: boolean) => void) | null>(null);
 	useEffect(() => {
 		let alive = true,
@@ -224,11 +253,11 @@ export function MediaPlayer({
 					preload={status === "idle" ? "none" : "auto"}
 					poster={postMediaPath(postId, "thumbnail")}
 					aria-label={title}
-					className={
-						bleed
-							? "object-cover block aspect-video w-full pitch"
-							: "aspect-video w-full rounded-lg bg-muted"
-					}
+					onLoadedMetadata={(event) => {
+						const { videoWidth, videoHeight } = event.currentTarget;
+						if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight);
+					}}
+					{...frame(ratio, bleed)}
 				>
 					<track kind="captions" />
 				</video>
