@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 import { AppwriteException } from "node-appwrite";
 import {
 	activeAccountsWith,
@@ -297,8 +297,13 @@ describe("suspend and reinstate", () => {
 			}),
 		]);
 		expect(h.revoked).toEqual(["target"]);
-		const active = await activeAccountsWith(h.db, "db", ["target", "admin"]);
-		expect([...active]).toEqual(["admin"]);
+		setSystemTime(NOW);
+		try {
+			const active = await activeAccountsWith(h.db, "db", ["target", "admin"]);
+			expect([...active]).toEqual(["admin"]);
+		} finally {
+			setSystemTime();
+		}
 		const listed = await suspensionsWith(h.db, "db", ["target", "admin"], NOW);
 		expect(listed.get("target")).toMatchObject({ reason, endsAt });
 		expect(listed.has("admin")).toBe(false);
