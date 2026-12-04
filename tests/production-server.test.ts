@@ -350,6 +350,7 @@ test("HTML responses carry a nonce CSP that forbids framing", () => {
 	expect(directives["script-src"]).toEqual([
 		"'self'",
 		`'nonce-${nonce}'`,
+		"'wasm-unsafe-eval'",
 		"https://umami.msadawaheri.fr",
 	]);
 	expect(directives["script-src"]).not.toContain("'unsafe-inline'");
