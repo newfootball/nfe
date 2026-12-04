@@ -26,6 +26,7 @@ import {
 } from "./oauth-flow.server";
 import {
 	attachIdentity,
+	detachIdentity,
 	identityAuthority,
 	identityByUser,
 	identityRows,
@@ -231,6 +232,10 @@ export async function completeGoogle(url: URL) {
 				// No account id, email or subject: `oauth:identity orphans` finds it.
 				trace: (event) => console.error(JSON.stringify({ oauth: event })),
 			});
+		},
+		forget: (identity) => {
+			const { db, databaseId } = identityAuthority();
+			return detachIdentity(db, databaseId, { ...identity, actor: "system" });
 		},
 		target: (userId) => broker.get({ userId }),
 		issue: (userId) => broker.createSession({ userId }),

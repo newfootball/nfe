@@ -210,6 +210,28 @@ function refusedPath(
 	return `/${tx.locale}/sign-in?oauth=failed`;
 }
 
+/**
+ * An account removed outside the deletion lifecycle, for instance from the
+ * Appwrite console, leaves its identity behind. Only a definite 404 counts.
+ */
+async function accountGone(
+	userId: string,
+	target: (userId: string) => Promise<unknown>,
+) {
+	try {
+		await target(userId);
+		return false;
+	} catch (error) {
+		if (
+			error instanceof AppwriteException &&
+			error.code === 404 &&
+			error.type === "user_not_found"
+		)
+			return true;
+		throw error;
+	}
+}
+
 type Issued = { $id: string; userId: string; secret: string; expire: string };
 type Target = { $id: string; status: boolean; mfa: boolean };
 export type CallbackDeps<T extends Issued> = {
@@ -220,6 +242,8 @@ export type CallbackDeps<T extends Issued> = {
 	rows: (subject: string) => Promise<readonly unknown[]>;
 	link: (item: LinkedIdentity) => Promise<unknown>;
 	signup: (claims: Claims) => Promise<unknown>;
+	/** Removes a stored identity whose account no longer exists. */
+	forget: (item: LinkedIdentity) => Promise<unknown>;
 	target: (userId: string) => Promise<Target>;
 	issue: (userId: string) => Promise<T>;
 	issuedAccount: (issued: T) => Promise<Target>;
@@ -254,10 +278,16 @@ export async function completeCallback<T extends Issued>(
 		const claims = await deps.claims();
 		const { subject } = claims;
 		let rows = await deps.rows(subject);
+		let found = singleIdentity(rows, { subject });
+		if (found && (await accountGone(found.userId, deps.target))) {
+			await deps.forget(found);
+			rows = [];
+			found = null;
+		}
 		const decision = resolveCallback({
 			intent: tx.intent,
 			currentId: tx.currentId,
-			found: singleIdentity(rows, { subject }),
+			found,
 		});
 		if (decision.action === "linked") return securityPath(tx.locale, "linked");
 		if (decision.action === "link") {
