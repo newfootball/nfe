@@ -472,6 +472,10 @@ function callback(
 			log.push(`signup:${accepted.subject}`);
 			stored.push({ userId: "user-new", subject: accepted.subject });
 		},
+		forget: async (identity) => {
+			log.push(`forget:${identity.userId}`);
+			stored.splice(stored.indexOf(identity), 1);
+		},
 		target: async (userId) => account(userId),
 		issue: async (userId) => {
 			log.push(`issue:${userId}`);
@@ -601,6 +605,49 @@ test("an issued session is revoked when a later check fails", async () => {
 	);
 	expect(await disabled.run()).toBe(failed);
 	expect(disabled.log).toEqual(["claims"]);
+});
+
+test("an identity left by an account removed outside the app is forgotten", async () => {
+	const gone = async (userId: string) => {
+		if (userId === "user-a")
+			throw new AppwriteException("User not found", 404, "user_not_found");
+		return { $id: userId, status: true, mfa: false };
+	};
+	const signin = callback(
+		{ intent: "signin", stored: [{ userId: "user-a", subject: "sub-a" }] },
+		{ target: gone },
+	);
+	expect(await signin.run()).toBe("/en/onboarding");
+	expect(signin.log).toEqual([
+		"claims",
+		"forget:user-a",
+		"signup:sub-a",
+		"issue:user-new",
+		"active:user-new",
+		"publish:user-new",
+	]);
+	const link = callback(
+		{
+			intent: "link",
+			currentId: "user-b",
+			signedIn: true,
+			stored: [{ userId: "user-a", subject: "sub-a" }],
+		},
+		{ target: gone },
+	);
+	expect(await link.run()).toBe(security("linked"));
+	expect(link.log).toEqual(["claims", "forget:user-a", "link:user-b:sub-a"]);
+	// Any other failure keeps the identity and refuses.
+	const unavailable = callback(
+		{ intent: "signin", stored: mapped },
+		{
+			target: async () => {
+				throw new AppwriteException("Server error", 500, "general_unknown");
+			},
+		},
+	);
+	expect(await unavailable.run()).toBe(failed);
+	expect(unavailable.log).toEqual(["claims"]);
 });
 
 test("sign-up issues a session only once the identity is stored", async () => {
