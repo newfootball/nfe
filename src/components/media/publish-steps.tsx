@@ -34,7 +34,7 @@ export function FrameChoice({
 			<img
 				src={url || undefined}
 				alt={`${t.frame} ${(FRAME_FRACTIONS[index] ?? 0) * 100}%`}
-				className="object-contain aspect-video w-full rounded-xs bg-muted"
+				className="mx-auto block h-auto max-h-40 w-auto max-w-full rounded-xs bg-muted"
 			/>
 			<span
 				className={`block py-1 text-center font-label tracking-[0.12em] uppercase text-[11px] tabular-nums ${checked ? "text-foreground" : "text-muted-foreground"}`}
