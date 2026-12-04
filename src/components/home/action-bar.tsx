@@ -5,6 +5,7 @@ import { interactionOptions, setInteraction } from "../../lib/interactions";
 import { optimisticInteraction } from "../../lib/interactions-contract";
 import { interactionMessages } from "../../lib/interactions-messages";
 import type { Locale } from "../../lib/messages";
+import { pop } from "../../lib/motion";
 import { ShareButton } from "../interactions/share-button";
 import { Icon } from "./icon";
 
@@ -63,7 +64,10 @@ export function ActionBar({
 				aria-pressed={liked}
 				aria-label={liked ? t.unlike : t.like}
 				disabled={!state || toggle.isPending}
-				onClick={() => act("like", !liked)}
+				onClick={(event) => {
+					if (!liked) pop(event.currentTarget.querySelector("svg"));
+					act("like", !liked);
+				}}
 				className={base}
 			>
 				<Icon
