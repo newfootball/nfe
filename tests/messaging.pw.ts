@@ -707,6 +707,24 @@ test("legacy conversation links preserve recipient, preferred FR/EN and guest re
 	}
 });
 
+test("conversation peer header opens the peer profile", async ({
+	page,
+	context,
+}) => {
+	await context.addCookies([
+		{
+			name: "nfe-session-dev",
+			value: fixture.actors[1]!.secondarySecret,
+			url: origin,
+		},
+	]);
+	await page.goto("/fr/messages/actor-A");
+	const peer = page.getByRole("link", { name: "actor-A", exact: true });
+	await expect(peer).toHaveAttribute("href", "/fr/user/actor-A");
+	await peer.click();
+	await expect(page).toHaveURL(`${origin}/fr/user/actor-A`);
+});
+
 test.describe("live conversation updates", () => {
 	test.use({ serviceWorkers: "block" });
 
