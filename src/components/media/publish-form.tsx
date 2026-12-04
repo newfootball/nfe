@@ -232,7 +232,7 @@ function Publication({
 							playsInline
 							preload="metadata"
 							src={videoUrl}
-							className="mx-auto block h-auto max-h-[70vh] w-auto max-w-full rounded-sm bg-muted"
+							className="block h-auto max-h-[70vh] w-auto max-w-full rounded-sm mx-auto bg-muted"
 							aria-label={t.video}
 						>
 							<track kind="captions" />
@@ -320,7 +320,7 @@ function Publication({
 						<img
 							src={coverUrl}
 							alt={t.thumbnail}
-							className="mx-auto block h-auto max-h-[60vh] w-auto max-w-full rounded-sm bg-muted"
+							className="block h-auto max-h-[60vh] w-auto max-w-full rounded-sm mx-auto bg-muted"
 						/>
 					)}
 					{thumbnail && (

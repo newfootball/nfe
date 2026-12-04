@@ -245,7 +245,7 @@ export function MessageThread({
 				<Link
 					to="/$locale/user/$id"
 					params={{ locale, id: peerId }}
-					className="flex w-fit max-w-full items-center gap-3 rounded-md hover:opacity-80"
+					className="flex items-center gap-3 w-fit max-w-full rounded-md hover:opacity-80"
 				>
 					<Jersey
 						number={null}
