@@ -30,7 +30,7 @@ export function contentSecurityPolicy(
 	const reports = reportOrigins.join(" ");
 	const directives = [
 		"default-src 'self'",
-		`script-src 'self' 'nonce-${nonce}' ${umamiOrigin}`,
+		`script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval' ${umamiOrigin}`,
 		"style-src 'self' 'unsafe-inline'",
 		`img-src 'self' data: blob: ${media}`.trim(),
 		`media-src 'self' blob: ${media}`.trim(),

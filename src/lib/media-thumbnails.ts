@@ -1,15 +1,28 @@
 export const FRAME_FRACTIONS = [0.1, 0.25, 0.5, 0.75, 0.9] as const;
-function canvasFile(canvas: HTMLCanvasElement, name: string): Promise<File> {
-	return new Promise((resolve, reject) =>
+function nativeWebp(canvas: HTMLCanvasElement): Promise<Blob | null> {
+	return new Promise((resolve) =>
 		canvas.toBlob(
-			(blob) =>
-				blob?.type === "image/webp"
-					? resolve(new File([blob], name, { type: "image/webp" }))
-					: reject(new Error("invalid")),
+			(blob) => resolve(blob?.type === "image/webp" ? blob : null),
 			"image/webp",
 			0.85,
 		),
 	);
+}
+async function encodedWebp(canvas: HTMLCanvasElement): Promise<Blob> {
+	const context = canvas.getContext("2d");
+	if (!context) throw new Error("unavailable");
+	const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+	const { default: encode } = await import("@jsquash/webp/encode");
+	return new Blob([await encode(pixels, { quality: 85 })], {
+		type: "image/webp",
+	});
+}
+async function canvasFile(
+	canvas: HTMLCanvasElement,
+	name: string,
+): Promise<File> {
+	const blob = (await nativeWebp(canvas)) ?? (await encodedWebp(canvas));
+	return new File([blob], name, { type: "image/webp" });
 }
 function draw(source: CanvasImageSource, width: number, height: number) {
 	if (!width || !height) throw new Error("invalid");
