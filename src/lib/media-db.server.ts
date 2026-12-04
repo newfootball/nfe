@@ -1,6 +1,6 @@
 import { fenceAccounts } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
-import { type Models, Permission, Role, TablesDB } from "node-appwrite";
+import { type Models, Permission, Query, Role, TablesDB } from "node-appwrite";
 import {
 	AuthFailure,
 	appwriteDatabaseId,
@@ -10,7 +10,12 @@ import {
 	withTransaction,
 } from "./auth-context.server";
 import type { UploadAsset } from "./media-contract";
-import { acceptsOperationResult, uploadIdentity } from "./media-policy";
+import {
+	ABANDONED_AFTER_MS,
+	acceptsOperationResult,
+	MediaRetryError,
+	uploadIdentity,
+} from "./media-policy";
 
 export const assetTable = "media_assets";
 export const databaseId = appwriteDatabaseId;
@@ -74,11 +79,49 @@ export async function patch(
 		transactionId,
 	});
 }
-export async function transaction<T>(
+// The database and account fence a media transaction runs against; tests inject both.
+export type MediaIO = {
+	db: TablesDB;
+	fence: (transactionId: string, ids: readonly string[]) => Promise<void>;
+	pause: (ms: number) => Promise<void>;
+};
+const liveIO = (): MediaIO => ({
+	db: mediaDB(true),
+	fence: fenceAccounts,
+	pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+});
+const CONTENTION_ATTEMPTS = 5;
+// Every fenced transaction of one account writes its anchor row, so two concurrent ones
+// (a video and its thumbnail) always collide. The loser committed nothing and is replayed.
+export async function transactionWith<T>(
+	io: Pick<MediaIO, "db" | "pause">,
 	run: (db: TablesDB, transactionId: string) => Promise<T>,
 ) {
-	const db = mediaDB(true);
-	return withTransaction(db, (transactionId) => run(db, transactionId));
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await withTransaction(io.db, (transactionId) =>
+				run(io.db, transactionId),
+			);
+		} catch (e) {
+			if (
+				!isAppwrite(e, 409) ||
+				!["transaction_conflict", "account_anchor_conflict"].includes(e.type)
+			)
+				throw e;
+			if (attempt >= CONTENTION_ATTEMPTS) {
+				console.error(
+					JSON.stringify({ event: "media_contention_exhausted", type: e.type }),
+				);
+				throw new MediaRetryError("busy");
+			}
+			await io.pause(20 * attempt + Math.random() * 30);
+		}
+	}
+}
+export function transaction<T>(
+	run: (db: TablesDB, transactionId: string) => Promise<T>,
+) {
+	return transactionWith(liveIO(), run);
 }
 export function uploadDTO(
 	a: Models.DefaultRow,
@@ -93,21 +136,21 @@ export function uploadDTO(
 		parts,
 	};
 }
-export async function claim(
+export async function claimWith(
+	io: MediaIO,
 	id: string,
 	ownerId: string,
 	target: string,
 	allowed: string[],
 ) {
-	return transaction(async (db, tx) => {
-		await fenceAccounts(tx, [ownerId]);
+	return transactionWith(io, async (db, tx) => {
+		await io.fence(tx, [ownerId]);
 		const a = await row(db, assetTable, id, tx);
 		assertOwner(a, ownerId);
-		if (
-			!allowed.includes(a.state) ||
-			(a.leaseUntil && Date.parse(a.leaseUntil) > Date.now())
-		)
-			throw new AuthFailure("forbidden");
+		if (!allowed.includes(a.state)) throw new AuthFailure("forbidden");
+		// Another request of this owner holds the asset; it is free again once that one ends.
+		if (a.leaseUntil && Date.parse(a.leaseUntil) > Date.now())
+			throw new MediaRetryError("busy");
 		const token = crypto.randomUUID();
 		await patch(
 			db,
@@ -122,15 +165,24 @@ export async function claim(
 		return { asset: a, token };
 	});
 }
-export async function fencedPatch(
+export function claim(
+	id: string,
+	ownerId: string,
+	target: string,
+	allowed: string[],
+) {
+	return claimWith(liveIO(), id, ownerId, target, allowed);
+}
+export async function fencedPatchWith(
+	io: MediaIO,
 	id: string,
 	ownerId: string,
 	expectedState: string,
 	token: string,
 	data: Record<string, unknown>,
 ) {
-	return transaction(async (db, tx) => {
-		await fenceAccounts(tx, [ownerId]);
+	return transactionWith(io, async (db, tx) => {
+		await io.fence(tx, [ownerId]);
 		const a = await row(db, assetTable, id, tx);
 		assertOwner(a, ownerId);
 		if (
@@ -148,4 +200,60 @@ export async function fencedPatch(
 			throw new AuthFailure("forbidden");
 		return patch(db, id, data, tx);
 	});
+}
+export function fencedPatch(
+	id: string,
+	ownerId: string,
+	expectedState: string,
+	token: string,
+	data: Record<string, unknown>,
+) {
+	return fencedPatchWith(liveIO(), id, ownerId, expectedState, token, data);
+}
+// Runs one leased step. A failure frees the lease so the next attempt can claim at once.
+export async function leasedWith<T>(
+	io: MediaIO,
+	id: string,
+	ownerId: string,
+	target: string,
+	allowed: string[],
+	run: (claimed: { asset: Models.DefaultRow; token: string }) => Promise<T>,
+) {
+	const claimed = await claimWith(io, id, ownerId, target, allowed);
+	try {
+		return await run(claimed);
+	} catch (e) {
+		// A superseding claim owns the row by then; a stale worker cannot clear its lease.
+		await fencedPatchWith(io, id, ownerId, target, claimed.token, {
+			leaseUntil: null,
+		}).catch(() => {});
+		throw e;
+	}
+}
+export function leased<T>(
+	id: string,
+	ownerId: string,
+	target: string,
+	allowed: string[],
+	run: (claimed: { asset: Models.DefaultRow; token: string }) => Promise<T>,
+) {
+	return leasedWith(liveIO(), id, ownerId, target, allowed, run);
+}
+// Unattached assets count toward the owner's limit until they are abandoned.
+export function activeAssetQueries(ownerId: string, now = Date.now()) {
+	return [
+		Query.equal("ownerId", ownerId),
+		Query.equal("state", [
+			"ALLOCATED",
+			"INITIALIZING",
+			"UPLOADING",
+			"FINALIZING",
+			"READY",
+		]),
+		Query.greaterThan(
+			"updatedAt",
+			new Date(now - ABANDONED_AFTER_MS).toISOString(),
+		),
+		Query.limit(20),
+	];
 }

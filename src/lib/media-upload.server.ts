@@ -22,11 +22,13 @@ import {
 	type PartRequest,
 } from "./media-contract";
 import {
+	activeAssetQueries,
 	assertOwner,
 	assetTable,
 	claim,
 	databaseId,
 	fencedPatch,
+	leased,
 	maybeRow,
 	mediaDB,
 	mediaSelf,
@@ -72,11 +74,16 @@ async function parts(a: Models.DefaultRow) {
 		s3.destroy();
 	}
 }
-async function initialize(a: Models.DefaultRow, ownerId: string) {
-	const { token } = await claim(a.$id, ownerId, "INITIALIZING", [
-		"ALLOCATED",
+function initialize(a: Models.DefaultRow, ownerId: string) {
+	return leased(
+		a.$id,
+		ownerId,
 		"INITIALIZING",
-	]);
+		["ALLOCATED", "INITIALIZING"],
+		({ token }) => initiate(a, ownerId, token),
+	);
+}
+async function initiate(a: Models.DefaultRow, ownerId: string, token: string) {
 	const { s3 } = storage();
 	try {
 		// Recover an initiation whose response/DB write was lost, by this random key only.
@@ -132,17 +139,7 @@ export async function allocate(input: AllocateAsset) {
 		const active = await db.listRows({
 			databaseId: databaseId(),
 			tableId: assetTable,
-			queries: [
-				Query.equal("ownerId", ownerId),
-				Query.equal("state", [
-					"ALLOCATED",
-					"INITIALIZING",
-					"UPLOADING",
-					"FINALIZING",
-					"READY",
-				]),
-				Query.limit(20),
-			],
+			queries: activeAssetQueries(ownerId),
 			total: false,
 		});
 		if (active.rows.length >= 20) throw new MediaRetryError("limit");
@@ -198,8 +195,10 @@ export async function allocate(input: AllocateAsset) {
 				});
 			});
 		} catch (e) {
-			if (!isAppwrite(e, 409)) throw e;
-			a = await row(db, assetTable, v.requestId);
+			// A replayed request may find its allocation already committed.
+			if (!isAppwrite(e, 409) && !(e instanceof MediaRetryError)) throw e;
+			a = await maybeRow(db, assetTable, v.requestId);
+			if (!a) throw e;
 		}
 	}
 	if (!a) throw new AuthFailure("unavailable");
