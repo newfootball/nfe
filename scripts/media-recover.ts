@@ -15,6 +15,7 @@ import {
 	row,
 	transaction,
 } from "../src/lib/media-db.server";
+import { ABANDONED_AFTER_MS } from "../src/lib/media-policy";
 import { objectRef, storage } from "../src/lib/media-storage.server";
 
 const { values } = parseArgs({
@@ -39,7 +40,7 @@ try {
 			if (a.leaseUntil && Date.parse(a.leaseUntil) > Date.now()) return false;
 			if (
 				a.state !== "CANCELLED" &&
-				Date.parse(a.updatedAt) > Date.now() - 24 * 3600_000
+				Date.parse(a.updatedAt) > Date.now() - ABANDONED_AFTER_MS
 			)
 				return false;
 			if (a.state === "ATTACHED") {
