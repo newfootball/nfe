@@ -5,6 +5,7 @@ import { mediaMessages } from "../../lib/media-messages";
 import { unwrapMedia } from "../../lib/media-upload";
 import { type Locale, messages } from "../../lib/messages";
 import { Button } from "../ui/button";
+import { useAutoplay } from "./use-autoplay";
 
 class ExpiredMediaCapability extends Error {}
 
@@ -35,7 +36,7 @@ export function MediaPlayer({
 	title: string;
 	// Edge-to-edge broadcast frame with an overlaid play control.
 	bleed?: boolean;
-	// Fired once per mount, on the first frame actually played.
+	// Fired once per mount, after two seconds of actual playback.
 	onPlaying?: () => void;
 	children?: ReactNode;
 }) {
@@ -47,9 +48,28 @@ export function MediaPlayer({
 	useEffect(() => {
 		const element = video.current;
 		if (!element) return;
-		const once = () => played.current?.();
-		element.addEventListener("playing", once, { once: true });
-		return () => element.removeEventListener("playing", once);
+		let watched = 0,
+			last = -1,
+			done = false;
+		const progress = () => {
+			const now = element.currentTime;
+			if (last >= 0 && now > last && now - last < 1) watched += now - last;
+			last = now;
+			if (done || watched < 2) return;
+			done = true;
+			played.current?.();
+		};
+		const reset = () => {
+			last = -1;
+		};
+		element.addEventListener("timeupdate", progress);
+		element.addEventListener("seeking", reset);
+		element.addEventListener("pause", reset);
+		return () => {
+			element.removeEventListener("timeupdate", progress);
+			element.removeEventListener("seeking", reset);
+			element.removeEventListener("pause", reset);
+		};
 	}, [postId]);
 	const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(
 		"idle",
@@ -70,6 +90,12 @@ export function MediaPlayer({
 		};
 	}, [postId]);
 	const renew = useRef<((play?: boolean) => void) | null>(null);
+	const offscreen = useAutoplay(
+		video,
+		status === "idle",
+		() => renew.current?.(true),
+		postId,
+	);
 	useEffect(() => {
 		let alive = true,
 			pending = false,
@@ -186,7 +212,7 @@ export function MediaPlayer({
 				// A new source must finish metadata/seek restoration before another renewal.
 				timer = setTimeout(
 					() => {
-						void load();
+						if (!(element.paused && offscreen.current)) void load();
 					},
 					Math.max(500, expiresAt - Date.now() - renewalMargin),
 				);
@@ -242,7 +268,11 @@ export function MediaPlayer({
 				element.load();
 			}
 		};
-	}, [postId]);
+	}, [postId, offscreen]);
+	const playWithSound = () => {
+		if (video.current) video.current.muted = false;
+		renew.current?.(true);
+	};
 	return (
 		<figure className={bleed ? "flex flex-col" : "flex flex-col gap-3"}>
 			<div className="relative">
@@ -266,7 +296,7 @@ export function MediaPlayer({
 					<button
 						type="button"
 						aria-label={t.play}
-						onClick={() => renew.current?.(true)}
+						onClick={playWithSound}
 						className="absolute top-1/2 left-1/2 grid place-items-center size-13 rounded-full border border-white/85 transition duration-300 group -translate-x-1/2 -translate-y-1/2 hover:border-primary focus-visible:outline-2 focus-visible:outline-primary hover:bg-primary/90 hover:scale-105"
 					>
 						<span className="border-y-8 border-l-[13px] border-y-transparent border-l-white ml-1 transition-colors group-hover:border-l-primary-foreground" />
@@ -274,11 +304,7 @@ export function MediaPlayer({
 				)}
 			</div>
 			{!bleed && status === "idle" && (
-				<Button
-					type="button"
-					variant="secondary"
-					onClick={() => renew.current?.(true)}
-				>
+				<Button type="button" variant="secondary" onClick={playWithSound}>
 					{t.play}
 				</Button>
 			)}

@@ -172,12 +172,30 @@ async function checkDiagnostics(smoke: Smoke) {
 	);
 }
 
-async function checkMedia(smoke: Smoke, mediaPath: string | undefined) {
-	if (!mediaPath)
+async function checkCover(smoke: Smoke, coverPath: string) {
+	const cover = await smoke.get(coverPath);
+	await cover.arrayBuffer();
+	smoke.record(
+		"cover_cacheable",
+		cover.status === 200 &&
+			/^image\//.test(cover.headers.get("content-type") ?? "") &&
+			/max-age=\d+/.test(cover.headers.get("cache-control") ?? "") &&
+			!!cover.headers.get("etag"),
+		`GET ${coverPath} ${cover.status} ${cover.headers.get("cache-control")}`,
+	);
+}
+
+async function checkMedia(smoke: Smoke, found: string | undefined) {
+	if (!found)
 		return smoke.skip(
 			"media_signed_redirect",
 			"no public media on /fr and SMOKE_MEDIA_PATH unset",
 		);
+	let mediaPath = found;
+	if (found.endsWith("/thumbnail")) {
+		await checkCover(smoke, found);
+		mediaPath = found.replace(/\/thumbnail$/, "/video");
+	}
 	const media = await smoke.get(mediaPath);
 	const location = media.headers.get("location");
 	if (!location || media.status < 300 || media.status > 399)
