@@ -73,6 +73,19 @@ function event(target: HTMLVideoElement, name: string, signal: AbortSignal) {
 		if (signal.aborted) aborted();
 	});
 }
+async function frameAt(
+	video: HTMLVideoElement,
+	time: number,
+	signal: AbortSignal,
+) {
+	const seeked = event(video, "seeked", signal);
+	video.currentTime = time;
+	await seeked;
+	if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)
+		await event(video, "canplay", signal);
+	return draw(video, video.videoWidth, video.videoHeight);
+}
+// iOS Safari ignores preload on a detached element: it needs playsinline and an explicit load().
 export async function videoFrames(
 	file: File,
 	signal: AbortSignal,
@@ -80,30 +93,55 @@ export async function videoFrames(
 	const url = URL.createObjectURL(file),
 		video = document.createElement("video");
 	video.muted = true;
+	video.playsInline = true;
+	video.setAttribute("playsinline", "");
+	video.setAttribute("muted", "");
 	video.preload = "auto";
 	try {
-		const loaded = event(video, "loadeddata", signal);
+		const loaded = event(video, "loadedmetadata", signal);
 		video.src = url;
+		video.load();
 		await loaded;
 		if (!Number.isFinite(video.duration) || video.duration <= 0)
 			throw new Error("invalid");
 		const frames: File[] = [];
 		for (const fraction of FRAME_FRACTIONS) {
 			signal.throwIfAborted();
-			const seeked = event(video, "seeked", signal);
-			video.currentTime = video.duration * fraction;
-			await seeked;
-			frames.push(
-				await canvasFile(
-					draw(video, video.videoWidth, video.videoHeight),
-					`frame-${fraction}.webp`,
-				),
-			);
+			try {
+				const canvas = await frameAt(video, video.duration * fraction, signal);
+				frames.push(await canvasFile(canvas, `frame-${fraction}.webp`));
+			} catch (error) {
+				if (signal.aborted) throw error;
+			}
 		}
+		if (frames.length === 0) throw new Error("invalid");
 		return frames;
 	} finally {
 		video.removeAttribute("src");
 		video.load();
 		URL.revokeObjectURL(url);
 	}
+}
+export async function defaultCover(): Promise<File> {
+	const canvas = document.createElement("canvas");
+	canvas.width = 720;
+	canvas.height = 1280;
+	const context = canvas.getContext("2d");
+	if (!context) throw new Error("unavailable");
+	context.fillStyle = "#1c1400";
+	context.fillRect(0, 0, canvas.width, canvas.height);
+	const x = canvas.width / 2,
+		y = canvas.height / 2;
+	context.fillStyle = "#f5c842";
+	context.beginPath();
+	context.arc(x, y, 72, 0, Math.PI * 2);
+	context.fill();
+	context.fillStyle = "#1c1400";
+	context.beginPath();
+	context.moveTo(x - 22, y - 34);
+	context.lineTo(x + 36, y);
+	context.lineTo(x - 22, y + 34);
+	context.closePath();
+	context.fill();
+	return canvasFile(canvas, "default-cover.webp");
 }
