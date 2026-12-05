@@ -141,6 +141,10 @@ export function inspectContent(
 	return { width: v.width, height: v.height, codec: "webp" };
 }
 
+// An unattached asset untouched for this long is abandoned: operations may reclaim it
+// (scripts/media-recover.ts) and it stops counting toward its owner's active assets.
+export const ABANDONED_AFTER_MS = 24 * 3600_000;
+
 export class MediaRetryError extends Error {
 	constructor(readonly reason: "busy" | "limit") {
 		super(`Media ${reason}`);
