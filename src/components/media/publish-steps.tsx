@@ -79,19 +79,19 @@ export function CoverField({
 	if (preparing) summary = t.preparing;
 	else if (!thumbnail) summary = t.frames;
 	return (
-		<fieldset className="min-w-0 space-y-3 border-t border-hair pt-4">
+		<fieldset className="space-y-3 min-w-0 border-t border-hair pt-4">
 			<legend className="sr-only">{t.thumbnail}</legend>
 			<div className="flex items-center gap-3">
 				{coverUrl ? (
 					<img
 						src={coverUrl}
 						alt={t.thumbnail}
-						className="block h-16 w-12 shrink-0 rounded-xs object-cover bg-muted"
+						className="object-cover block shrink-0 h-16 w-12 rounded-xs bg-muted"
 					/>
 				) : (
 					<span
 						aria-hidden="true"
-						className="block h-16 w-12 shrink-0 rounded-xs bg-muted"
+						className="block shrink-0 h-16 w-12 rounded-xs bg-muted"
 					/>
 				)}
 				<div className="min-w-0">
@@ -103,7 +103,7 @@ export function CoverField({
 			</div>
 			{thumbnail && stalled && status}
 			<details className="group">
-				<summary className="flex items-center gap-2 w-fit list-none cursor-pointer text-[13px] underline underline-offset-4 [&::-webkit-details-marker]:hidden">
+				<summary className="flex items-center gap-2 w-fit list-none underline text-[13px] cursor-pointer underline-offset-4 [&::-webkit-details-marker]:hidden">
 					{t.editCover}
 					<span className="transition-transform group-open:rotate-90">
 						<Chevron />
