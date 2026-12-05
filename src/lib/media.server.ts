@@ -253,17 +253,23 @@ export async function signedMedia(id: string) {
 			url,
 			expiresAt: Date.now() + config.START_MEDIA_READ_TTL_SECONDS * 1000,
 			mimetype: String(a.mimetype),
+			version: String(a.versionId),
 		};
 	} finally {
 		s3.destroy();
 	}
 }
+const capability = (m: Awaited<ReturnType<typeof signedMedia>>) => ({
+	url: m.url,
+	expiresAt: m.expiresAt,
+	mimetype: m.mimetype,
+});
 export const readMedia = (v: AssetRequest) =>
-	boundary(() => signedMedia(v.assetId));
+	boundary(async () => capability(await signedMedia(v.assetId)));
 export const readPostMediaValue = (v: {
 	postId: string;
 	kind: "video" | "thumbnail";
-}) => boundary(() => signedPostMedia(v.postId, v.kind));
+}) => boundary(async () => capability(await signedPostMedia(v.postId, v.kind)));
 export async function signedPostMedia(
 	postId: string,
 	kind: "video" | "thumbnail",

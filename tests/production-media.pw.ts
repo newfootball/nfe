@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const ttl = 120_000;
+test.use({ reducedMotion: "reduce" });
 
 async function videoPostId(page: Page) {
 	if (process.env.SMOKE_VIDEO_POST_ID) return process.env.SMOKE_VIDEO_POST_ID;

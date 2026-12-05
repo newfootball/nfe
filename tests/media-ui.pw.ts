@@ -516,6 +516,7 @@ async function playbackProof(page: Page, locale: Locale) {
 }
 
 test.describe("mounted MediaPlayer engines (requires author published.json and TTL=3)", () => {
+	test.use({ reducedMotion: "reduce" });
 	test.setTimeout(90_000);
 	test("Chrome desktop: native seek and renewal preserve paused and playing state", async ({
 		page,

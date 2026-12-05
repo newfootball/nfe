@@ -49,6 +49,14 @@ function fakeDeployment(
 		"GET /assets/index-AbCdEf12.js": () => immutable(""),
 		"POST /_diag/client-error": () => new Response(null, { status: 403 }),
 		"GET /post-media/p1/thumbnail": () =>
+			new Response(new Uint8Array(16), {
+				headers: {
+					"content-type": "image/webp",
+					"cache-control": "private, max-age=300",
+					etag: '"abc"',
+				},
+			}),
+		"GET /post-media/p1/video": () =>
 			new Response(null, {
 				status: 307,
 				headers: {
@@ -97,7 +105,7 @@ const immutable = (body: string) =>
 test("a healthy deployment passes every check", async () => {
 	const results = await runSmoke(origin, { fetch: fakeDeployment() });
 	expect(results.filter((r) => r.status !== "pass")).toEqual([]);
-	expect(results).toHaveLength(12);
+	expect(results).toHaveLength(13);
 	expect(JSON.stringify(results)).not.toContain("SECRET");
 });
 
