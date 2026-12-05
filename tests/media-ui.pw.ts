@@ -61,10 +61,7 @@ function sections(page: Page, locale: Locale) {
 	const t = mediaMessages[locale];
 	return {
 		video: page.getByRole("group", { name: `01 · ${t.video}`, exact: true }),
-		cover: page.getByRole("group", {
-			name: `02 · ${t.thumbnail}`,
-			exact: true,
-		}),
+		cover: page.getByRole("group", { name: t.thumbnail, exact: true }),
 	};
 }
 async function openPublication(page: Page, locale: Locale) {
@@ -78,20 +75,25 @@ async function openPublication(page: Page, locale: Locale) {
 	return sections(page, locale);
 }
 async function selectVideo(page: Page, locale: Locale) {
+	const t = mediaMessages[locale];
 	const { video, cover } = sections(page, locale);
 	await video
 		.getByLabel(mediaMessages[locale].chooseVideo)
 		.setInputFiles(videoPath);
+	await expect(cover.getByText(t.coverAuto, { exact: true })).toBeVisible();
+	await cover.getByText(t.editCover, { exact: true }).click();
 	await expect(cover.getByRole("radio")).toHaveCount(5);
+	await expect(cover.getByRole("radio").first()).toBeChecked();
 	return { video, cover };
 }
 async function upload(section: Locator, locale: Locale) {
 	const t = mediaMessages[locale];
-	await section.getByRole("button", { name: t.upload, exact: true }).click();
-	await expect(section.getByRole("status")).toHaveText(t.phases.ready, {
+	const start = section.getByRole("button", { name: t.upload, exact: true });
+	if (await start.first().isVisible()) await start.first().click();
+	await expect(section.getByRole("status").first()).toHaveText(t.phases.ready, {
 		timeout: 120_000,
 	});
-	await expect(section.getByRole("progressbar")).toHaveAttribute(
+	await expect(section.getByRole("progressbar").first()).toHaveAttribute(
 		"value",
 		"100",
 	);

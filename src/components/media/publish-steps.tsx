@@ -5,7 +5,7 @@ import type { Locale } from "../../lib/messages";
 import { Chevron, fieldClass, labelClass } from "../settings";
 import { useObjectUrl } from "./use-transfer";
 
-export function FrameChoice({
+function FrameChoice({
 	file,
 	index,
 	checked,
@@ -43,6 +43,107 @@ export function FrameChoice({
 				{checked ? ` · ${t.selected}` : ""}
 			</span>
 		</label>
+	);
+}
+export type CoverSource = "frame" | "custom" | "default";
+const coverLabel = {
+	frame: "coverAuto",
+	custom: "coverCustom",
+	default: "coverDefault",
+} as const;
+export function CoverField({
+	locale,
+	frames,
+	thumbnail,
+	coverUrl,
+	preparing,
+	source,
+	stalled,
+	status,
+	onFrame,
+	onImport,
+}: {
+	locale: Locale;
+	frames: File[];
+	thumbnail: File | null;
+	coverUrl: string;
+	preparing: boolean;
+	source: CoverSource;
+	stalled: boolean;
+	status: ReactNode;
+	onFrame: (file: File) => void;
+	onImport: (file: File) => void;
+}) {
+	const t = mediaMessages[locale];
+	let summary: string = t[coverLabel[source]];
+	if (preparing) summary = t.preparing;
+	else if (!thumbnail) summary = t.frames;
+	return (
+		<fieldset className="space-y-3 min-w-0 border-t border-hair pt-4">
+			<legend className="sr-only">{t.thumbnail}</legend>
+			<div className="flex items-center gap-3">
+				{coverUrl ? (
+					<img
+						src={coverUrl}
+						alt={t.thumbnail}
+						className="object-cover block shrink-0 h-16 w-12 rounded-xs bg-muted"
+					/>
+				) : (
+					<span
+						aria-hidden="true"
+						className="block shrink-0 h-16 w-12 rounded-xs bg-muted"
+					/>
+				)}
+				<div className="min-w-0">
+					<p className={labelClass}>{t.thumbnail}</p>
+					<p aria-live="polite" className="text-[13px] text-muted-foreground">
+						{summary}
+					</p>
+				</div>
+			</div>
+			{thumbnail && stalled && status}
+			<details className="group">
+				<summary className="flex items-center gap-2 w-fit list-none underline text-[13px] cursor-pointer underline-offset-4 [&::-webkit-details-marker]:hidden">
+					{t.editCover}
+					<span className="transition-transform group-open:rotate-90">
+						<Chevron />
+					</span>
+				</summary>
+				<div className="space-y-4 mt-4">
+					{frames.length > 0 && (
+						<fieldset disabled={preparing} className="min-w-0">
+							<legend className={`${labelClass} mb-3`}>{t.frames}</legend>
+							<div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+								{frames.map((file, index) => (
+									<FrameChoice
+										key={file.name}
+										file={file}
+										index={index}
+										checked={thumbnail === file}
+										locale={locale}
+										onChange={() => onFrame(file)}
+									/>
+								))}
+							</div>
+						</fieldset>
+					)}
+					<FilePicker
+						label={t.manual}
+						action={t.chooseImage}
+						empty={t.noFile}
+						accept="image/*"
+						disabled={preparing}
+						onChange={(event) => {
+							const input = event.currentTarget,
+								file = input.files?.[0];
+							input.value = "";
+							if (file) onImport(file);
+						}}
+					/>
+					{thumbnail && !stalled && status}
+				</div>
+			</details>
+		</fieldset>
 	);
 }
 // Keeps the labelled native input reachable and replaces only the browser's "Choose file" face.

@@ -5,14 +5,19 @@ import { publishPost } from "../../lib/media";
 import { PublishPostSchema } from "../../lib/media-contract";
 import { mediaError, mediaMessages } from "../../lib/media-messages";
 import { isHevcVideo } from "../../lib/media-metadata";
-import { imageToWebp, videoFrames } from "../../lib/media-thumbnails";
+import {
+	defaultCover,
+	imageToWebp,
+	videoFrames,
+} from "../../lib/media-thumbnails";
 import { isVideoFile, unwrapMedia, VIDEO_ACCEPT } from "../../lib/media-upload";
 import type { Locale } from "../../lib/messages";
 import { fieldClass, labelClass, SettingsHeader } from "../settings";
 import { Button } from "../ui/button";
 import {
+	CoverField,
+	type CoverSource,
 	FilePicker,
-	FrameChoice,
 	MatchFields,
 	readMatch,
 	Step,
@@ -54,7 +59,8 @@ function Publication({
 	const [frames, setFrames] = useState<File[]>([]),
 		[preparing, setPreparing] = useState(false),
 		[error, setError] = useState("");
-	const [changing, setChanging] = useState(false);
+	const [changing, setChanging] = useState(false),
+		[coverSource, setCoverSource] = useState<CoverSource>("frame");
 	const title = useRef<HTMLInputElement>(null),
 		description = useRef<HTMLTextAreaElement>(null),
 		match = useRef<HTMLFieldSetElement>(null);
@@ -78,15 +84,24 @@ function Publication({
 		setThumbnail(null);
 		if (!video) return;
 		setPreparing(true);
+		const aborted = () => controller.signal.aborted;
 		videoFrames(video, controller.signal)
 			.then((choices) => {
-				if (!controller.signal.aborted) {
-					setFrames(choices);
-					setThumbnail(choices[0] ?? null);
-				}
+				if (aborted()) return;
+				setFrames(choices);
+				setThumbnail(choices[0] ?? null);
+				setCoverSource("frame");
 			})
-			.catch(() => {
-				if (!controller.signal.aborted) setError(t.errors.invalid);
+			.catch(async () => {
+				if (aborted()) return;
+				try {
+					const fallback = await defaultCover();
+					if (aborted()) return;
+					setThumbnail(fallback);
+					setCoverSource("default");
+				} catch {
+					if (!aborted()) setError(t.errors.invalid);
+				}
 			})
 			.finally(() => {
 				if (!controller.signal.aborted) setPreparing(false);
@@ -150,13 +165,16 @@ function Publication({
 		onError: (error) => setError(mediaError(locale, error.message)),
 	});
 	const busy = publication.isPending || changing;
-	async function changeCover(file: File) {
+	async function changeCover(file: File, source: "frame" | "custom") {
 		const version = ++generation.current;
 		setChanging(true);
 		setError("");
 		try {
 			await coverUpload.cancel();
-			if (mounted.current && version === generation.current) setThumbnail(file);
+			if (mounted.current && version === generation.current) {
+				setThumbnail(file);
+				setCoverSource(source);
+			}
 		} catch {
 			if (mounted.current) setError(t.errors.unavailable);
 		} finally {
@@ -192,6 +210,21 @@ function Publication({
 			setChanging(false);
 		}
 	}
+	const coverStatus = (
+		<TransferStatus
+			locale={locale}
+			snapshot={coverUpload.snapshot}
+			onPause={coverUpload.pause}
+			onResume={() => {
+				void verify().then((ok) => {
+					if (ok) void coverUpload.start();
+				});
+			}}
+			onCancel={() => {
+				void cancel("thumbnail");
+			}}
+		/>
+	);
 	return (
 		<section>
 			<SettingsHeader eyebrow={t.eyebrow} title={t.publish}>
@@ -253,61 +286,26 @@ function Publication({
 							}}
 						/>
 					)}
-				</Step>
-				<Step index="02" title={t.thumbnail} disabled={busy || preparing}>
-					{preparing && (
-						<p role="status" className="text-muted-foreground">
-							{t.preparing}
-						</p>
-					)}
-					{frames.length > 0 && (
-						<fieldset className="min-w-0">
-							<legend className={`${labelClass} mb-3`}>{t.frames}</legend>
-							<div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-								{frames.map((file, index) => (
-									<FrameChoice
-										key={file.name}
-										file={file}
-										index={index}
-										checked={thumbnail === file}
-										locale={locale}
-										onChange={() => {
-											void changeCover(file);
-										}}
-									/>
-								))}
-							</div>
-						</fieldset>
-					)}
-					{frames.length > 0 ? (
-						<p
-							aria-hidden="true"
-							className="flex items-center gap-3 font-label tracking-[0.16em] uppercase text-[11.5px] text-muted-foreground before:flex-1 after:flex-1 before:h-px after:h-px before:bg-hair after:bg-hair"
-						>
-							{t.or}
-						</p>
-					) : (
-						!video && (
-							<p className="text-[13px] text-muted-foreground">{t.coverHint}</p>
-						)
-					)}
-					{frames.length === 0 && (
-						<FilePicker
-							label={t.manual}
-							action={t.chooseImage}
-							empty={t.noFile}
-							accept="image/*"
-							onChange={async (event) => {
-								const input = event.currentTarget,
-									file = input.files?.[0];
-								input.value = "";
-								if (!file) return;
+					{video && (
+						<CoverField
+							locale={locale}
+							frames={frames}
+							thumbnail={thumbnail}
+							coverUrl={coverUrl}
+							preparing={preparing}
+							source={coverSource}
+							stalled={["error", "paused"].includes(coverUpload.snapshot.phase)}
+							status={coverStatus}
+							onFrame={(file) => {
+								void changeCover(file, "frame");
+							}}
+							onImport={async (file) => {
 								const version = ++generation.current;
 								setChanging(true);
 								try {
 									const converted = await imageToWebp(file);
 									if (mounted.current && generation.current === version)
-										await changeCover(converted);
+										await changeCover(converted, "custom");
 								} catch {
 									if (mounted.current) setError(t.errors.invalid);
 								} finally {
@@ -316,30 +314,8 @@ function Publication({
 							}}
 						/>
 					)}
-					{coverUrl && (
-						<img
-							src={coverUrl}
-							alt={t.thumbnail}
-							className="block h-auto max-h-[60vh] w-auto max-w-full rounded-sm mx-auto bg-muted"
-						/>
-					)}
-					{thumbnail && (
-						<TransferStatus
-							locale={locale}
-							snapshot={coverUpload.snapshot}
-							onPause={coverUpload.pause}
-							onResume={() => {
-								void verify().then((ok) => {
-									if (ok) void coverUpload.start();
-								});
-							}}
-							onCancel={() => {
-								void cancel("thumbnail");
-							}}
-						/>
-					)}
 				</Step>
-				<Step index="03" title={t.description} disabled={busy}>
+				<Step index="02" title={t.description} disabled={busy}>
 					<label className="block space-y-2">
 						<span className={labelClass}>{t.type}</span>
 						<input
