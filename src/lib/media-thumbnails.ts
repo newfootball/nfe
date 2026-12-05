@@ -73,17 +73,53 @@ function event(target: HTMLVideoElement, name: string, signal: AbortSignal) {
 		if (signal.aborted) aborted();
 	});
 }
+function presented(video: HTMLVideoElement) {
+	if (!("requestVideoFrameCallback" in video)) return Promise.resolve();
+	return new Promise<void>((resolve) => {
+		const timer = setTimeout(resolve, 1_000);
+		video.requestVideoFrameCallback(() => {
+			clearTimeout(timer);
+			resolve();
+		});
+	});
+}
+function isBlank(canvas: HTMLCanvasElement) {
+	const probe = document.createElement("canvas");
+	probe.width = 16;
+	probe.height = 16;
+	const context = probe.getContext("2d", { willReadFrequently: true });
+	if (!context) return false;
+	context.drawImage(canvas, 0, 0, 16, 16);
+	const { data } = context.getImageData(0, 0, 16, 16);
+	let brightest = 0;
+	for (let i = 0; i < data.length; i += 4) {
+		const [r = 0, g = 0, b = 0, a = 0] = data.subarray(i, i + 4);
+		if (a < 250) return true;
+		brightest = Math.max(brightest, r, g, b);
+	}
+	return brightest < 12;
+}
+async function nudge(video: HTMLVideoElement) {
+	await video.play().catch(() => {});
+	video.pause();
+}
 async function frameAt(
 	video: HTMLVideoElement,
 	time: number,
 	signal: AbortSignal,
 ) {
-	const seeked = event(video, "seeked", signal);
-	video.currentTime = time;
-	await seeked;
-	if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)
-		await event(video, "canplay", signal);
-	return draw(video, video.videoWidth, video.videoHeight);
+	for (let attempt = 0; attempt < 2; attempt++) {
+		const seeked = event(video, "seeked", signal);
+		video.currentTime = time;
+		await seeked;
+		if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)
+			await event(video, "canplay", signal);
+		await presented(video);
+		const canvas = draw(video, video.videoWidth, video.videoHeight);
+		if (!isBlank(canvas)) return canvas;
+		await nudge(video);
+	}
+	throw new Error("blank");
 }
 // iOS Safari ignores preload on a detached element: it needs playsinline and an explicit load().
 export async function videoFrames(
@@ -104,6 +140,7 @@ export async function videoFrames(
 		await loaded;
 		if (!Number.isFinite(video.duration) || video.duration <= 0)
 			throw new Error("invalid");
+		await nudge(video);
 		const frames: File[] = [];
 		for (const fraction of FRAME_FRACTIONS) {
 			signal.throwIfAborted();
