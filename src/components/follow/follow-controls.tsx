@@ -301,7 +301,7 @@ function BlockButton({
 	return (
 		<div
 			className={
-				confirming ? "flex basis-full flex-col items-start gap-2" : "contents"
+				confirming ? "flex flex-col items-start gap-2 basis-full" : "contents"
 			}
 		>
 			{confirming ? (
