@@ -329,7 +329,7 @@ export function MediaPlayer({
 							type="button"
 							aria-label={playing ? t.pause : t.play}
 							onClick={toggle}
-							className="absolute inset-0 grid place-items-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+							className="absolute inset-0 grid place-items-center focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
 						>
 							{!playing && status === "ready" && (
 								<span className="grid place-items-center size-13 rounded-full bg-black/45">
@@ -368,7 +368,7 @@ export function MediaPlayer({
 							className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25 pointer-events-none"
 						>
 							<span
-								className="block h-full bg-primary origin-left transition-transform duration-300 ease-linear"
+								className="block h-full bg-primary transition-transform duration-300 ease-linear origin-left"
 								style={{ transform: `scaleX(${progress})` }}
 							/>
 						</span>
