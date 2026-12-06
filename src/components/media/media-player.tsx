@@ -279,6 +279,7 @@ export function MediaPlayer({
 				<video
 					ref={video}
 					controls={!bleed || status !== "idle"}
+					loop
 					playsInline
 					preload={status === "idle" ? "none" : "auto"}
 					poster={postMediaPath(postId, "thumbnail")}
