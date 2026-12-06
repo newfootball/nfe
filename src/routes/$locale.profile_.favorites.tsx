@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { PostCard } from "../components/feed/posts";
 import { Button } from "../components/ui/button";
 import { getSession } from "../lib/auth";
-import { favoritesOptions } from "../lib/interactions";
+import { savedOptions } from "../lib/interactions";
 import { interactionMessages } from "../lib/interactions-messages";
 import { messages } from "../lib/messages";
 import { titleHead } from "../lib/page-title";
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/$locale/profile_/favorites")({
 function Page() {
 	const { locale } = Route.useRouteContext(),
 		t = interactionMessages[locale],
-		q = useInfiniteQuery(favoritesOptions()),
+		q = useInfiniteQuery(savedOptions("favorites")),
 		posts = q.data?.pages.flatMap((p) => p.posts) ?? [];
 	return (
 		<section className="space-y-5">

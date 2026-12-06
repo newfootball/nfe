@@ -23,7 +23,8 @@ const InteractionPageSchema = z.strictObject({
 	id,
 	cursor,
 });
-const FavoritePageSchema = z.strictObject({ cursor });
+export const savedKinds = ["likes", "favorites"] as const;
+const SavedPageSchema = z.strictObject({ kind: z.enum(savedKinds), cursor });
 export const validateInteractionTarget = (v: unknown) =>
 	validate(InteractionTargetSchema, v);
 export const validateInteractionPair = (v: unknown) =>
@@ -34,13 +35,13 @@ export const validateCommentDelete = (v: unknown) =>
 	validate(CommentDeleteSchema, v);
 export const validateInteractionPage = (v: unknown) =>
 	validate(InteractionPageSchema, v);
-export const validateFavoritePage = (v: unknown) =>
-	validate(FavoritePageSchema, v);
+export const validateSavedPage = (v: unknown) => validate(SavedPageSchema, v);
 export type PairInput = z.infer<typeof InteractionPairSchema>;
 export type CommentInput = z.infer<typeof CommentCreateSchema>;
 export type DeleteInput = z.infer<typeof CommentDeleteSchema>;
 export type PageInput = z.infer<typeof InteractionPageSchema>;
-export type FavoriteInput = z.infer<typeof FavoritePageSchema>;
+export type SavedInput = z.infer<typeof SavedPageSchema>;
+export type SavedKind = SavedInput["kind"];
 
 const CursorSchema = z.strictObject({
 	version: z.literal(1),

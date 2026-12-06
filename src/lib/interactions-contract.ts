@@ -40,7 +40,7 @@ export type CommentPage = {
 	comments: PublicComment[];
 	nextCursor: string | null;
 };
-export type FavoritePage = {
+export type SavedPage = {
 	viewerId: string;
 	posts: PublicPost[];
 	nextCursor: string | null;

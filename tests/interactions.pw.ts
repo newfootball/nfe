@@ -12,8 +12,8 @@ import { fromCrossJSON, toJSON } from "seroval";
 import { suiteOrigin } from "../scripts/e2e-suites";
 import { localStacks } from "../scripts/local-stacks";
 import type {
-	FavoritePage,
 	InteractionChange,
+	SavedPage,
 } from "../src/lib/interactions-contract";
 import { expectSignedInAs } from "./signed-in";
 
@@ -267,7 +267,7 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 	expect(
 		await result(await request.get(listUrl, { headers: headers("") })),
 	).toEqual({ ok: false, error: "unauthorized" });
-	const other = await result<{ ok: true; value: FavoritePage }>(
+	const other = await result<{ ok: true; value: SavedPage }>(
 		await request.get(listUrl, { headers: headers(b.secret) }),
 	);
 	expect(other.value.posts).toEqual([]);
@@ -282,6 +282,28 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 			await request.get(forged.href, { headers: headers(b.secret) }),
 		),
 	).toEqual({ ok: false, error: "invalid" });
+	expect((await pair(true)).ok).toBe(true);
+	const likesRequest = page.waitForRequest(
+		(r) =>
+			r.url().includes("/_serverFn/") &&
+			decodeURIComponent(r.url()).includes('"kind"'),
+	);
+	await page.goto("/en/explore?tab=likes");
+	const likesUrl = (await likesRequest).url();
+	const savedRow = page
+		.getByRole("link")
+		.filter({ hasText: "Public social-public" });
+	await expect(savedRow).toBeVisible();
+	const otherLikes = await result<{ ok: true; value: SavedPage }>(
+		await request.get(likesUrl, { headers: headers(b.secret) }),
+	);
+	expect(otherLikes.value.posts).toEqual([]);
+	expect(
+		await result(await request.get(likesUrl, { headers: headers("") })),
+	).toEqual({ ok: false, error: "unauthorized" });
+	await page.goto("/en/explore?tab=favorites");
+	await expect(savedRow).toBeVisible();
+	expect((await pair(false)).ok).toBe(true);
 	// Favorites are private even to an admin and through direct Appwrite clients.
 	const favoriteId = (await rows("favorites", id, a.id)).rows[0]?.$id;
 	if (!favoriteId) throw new Error("Missing favorite");

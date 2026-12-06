@@ -108,6 +108,8 @@ describe("auth boundary policy", () => {
 			"/en/scouting",
 			"/fr/scouting?next=//evil.test",
 			"/fr/explore/../private",
+			"/fr/explore?tab=comments",
+			"/fr/explore?tab=likes&next=//evil.test",
 			"/fr/user/",
 			"/fr/user/../private",
 			"/fr/user/.hidden",
@@ -124,6 +126,8 @@ describe("auth boundary policy", () => {
 		for (const path of [
 			"/fr/scouting",
 			"/fr/explore",
+			"/fr/explore?tab=likes",
+			"/fr/explore?tab=favorites",
 			"/fr/profile",
 			"/fr/profile/follows",
 			"/fr/user/abc123",
