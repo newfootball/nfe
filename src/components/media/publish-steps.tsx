@@ -88,12 +88,12 @@ export function CoverField({
 						<img
 							src={coverUrl}
 							alt=""
-							className="object-cover block aspect-3/4 w-10 shrink-0 rounded-xs bg-muted"
+							className="object-cover block shrink-0 aspect-3/4 w-10 rounded-xs bg-muted"
 						/>
 					) : (
 						<span
 							aria-hidden="true"
-							className="block aspect-3/4 w-10 shrink-0 rounded-xs bg-muted animate-pulse"
+							className="block shrink-0 aspect-3/4 w-10 rounded-xs bg-muted animate-pulse"
 						/>
 					)}
 					<span className="min-w-0">
