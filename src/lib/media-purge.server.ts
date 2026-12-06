@@ -4,6 +4,7 @@ import {
 	DeleteObjectCommand,
 	ListMultipartUploadsCommand,
 	ListObjectVersionsCommand,
+	type S3Client,
 } from "@aws-sdk/client-s3";
 import { type Models, Query, type TablesDB } from "node-appwrite";
 import { AuthFailure } from "./auth-context.server";
@@ -38,42 +39,58 @@ async function referenced(db: TablesDB, a: Models.DefaultRow) {
 	});
 	return media.rows.length > 0 || profiles.rows.length > 0;
 }
-async function purgeKey(ref: { Bucket: string; Key: string }) {
+type ObjectRef = { Bucket: string; Key: string };
+// Every pending multipart upload, version and delete marker stored under exactly this key.
+export async function listKey(s3: S3Client, ref: ObjectRef) {
+	const uploads = await s3.send(
+		new ListMultipartUploadsCommand({
+			Bucket: ref.Bucket,
+			Prefix: ref.Key,
+			MaxUploads: 100,
+		}),
+	);
+	const versions = await s3.send(
+		new ListObjectVersionsCommand({
+			Bucket: ref.Bucket,
+			Prefix: ref.Key,
+			MaxKeys: 100,
+		}),
+	);
+	if (uploads.IsTruncated || versions.IsTruncated)
+		throw new AuthFailure("invalid");
+	const ids = (values: (string | undefined)[]) =>
+		values.filter((value): value is string => Boolean(value));
+	return {
+		uploads: ids(
+			(uploads.Uploads ?? [])
+				.filter((u) => u.Key === ref.Key)
+				.map((u) => u.UploadId),
+		),
+		versions: ids(
+			[...(versions.Versions ?? []), ...(versions.DeleteMarkers ?? [])]
+				.filter((v) => v.Key === ref.Key)
+				.map((v) => v.VersionId),
+		),
+	};
+}
+export async function deleteListed(
+	s3: S3Client,
+	ref: ObjectRef,
+	listed: Awaited<ReturnType<typeof listKey>>,
+) {
+	for (const UploadId of listed.uploads)
+		try {
+			await s3.send(new AbortMultipartUploadCommand({ ...ref, UploadId }));
+		} catch (e) {
+			if ((e as { name?: string }).name !== "NoSuchUpload") throw e;
+		}
+	for (const VersionId of listed.versions)
+		await s3.send(new DeleteObjectCommand({ ...ref, VersionId }));
+}
+async function purgeKey(ref: ObjectRef) {
 	const { s3 } = storage();
 	try {
-		const uploads = await s3.send(
-			new ListMultipartUploadsCommand({
-				Bucket: ref.Bucket,
-				Prefix: ref.Key,
-				MaxUploads: 100,
-			}),
-		);
-		const versions = await s3.send(
-			new ListObjectVersionsCommand({
-				Bucket: ref.Bucket,
-				Prefix: ref.Key,
-				MaxKeys: 100,
-			}),
-		);
-		if (uploads.IsTruncated || versions.IsTruncated)
-			throw new AuthFailure("invalid");
-		for (const u of uploads.Uploads ?? [])
-			if (u.Key === ref.Key && u.UploadId)
-				try {
-					await s3.send(
-						new AbortMultipartUploadCommand({ ...ref, UploadId: u.UploadId }),
-					);
-				} catch (e) {
-					if ((e as { name?: string }).name !== "NoSuchUpload") throw e;
-				}
-		for (const v of [
-			...(versions.Versions ?? []),
-			...(versions.DeleteMarkers ?? []),
-		])
-			if (v.Key === ref.Key && v.VersionId)
-				await s3.send(
-					new DeleteObjectCommand({ ...ref, VersionId: v.VersionId }),
-				);
+		await deleteListed(s3, ref, await listKey(s3, ref));
 	} finally {
 		s3.destroy();
 	}

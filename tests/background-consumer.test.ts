@@ -240,3 +240,96 @@ test("the worker keeps the last outbox gauge for the metrics window", async () =
 	expect(consumer.outbox()).toEqual({ pending: 4, failed: 2 });
 	expect(events).toEqual([]);
 });
+
+test("the media reclaim runs last, only when due, and reports its counters only", async () => {
+	const order: string[] = [];
+	const base = {
+		deletions: async () => [],
+		notifications: async () => {
+			order.push("notifications");
+			return { examined: 0, delivered: 0, failed: 0 };
+		},
+		media: async () => {
+			order.push("media");
+			return { examined: 0, purged: 0, failed: 0 };
+		},
+		outbox: async () => {
+			order.push("outbox");
+			return { pending: 0, failed: 0 };
+		},
+	};
+	const ran = await runBackgroundConsumers({
+		...base,
+		reclaim: async () => {
+			order.push("reclaim");
+			return { scanned: 4, reclaimed: 2, skipped: 1, failed: 1, more: true };
+		},
+	});
+	expect(order).toEqual(["notifications", "media", "outbox", "reclaim"]);
+	expect(ran.reclaim).toEqual({
+		scanned: 4,
+		reclaimed: 2,
+		skipped: 1,
+		failed: 1,
+	});
+	const throttled = await runBackgroundConsumers({
+		...base,
+		reclaim: async () => undefined,
+	});
+	expect("reclaim" in throttled).toBe(false);
+	const failing = await runBackgroundConsumers({
+		...base,
+		reclaim: async () => {
+			throw new TypeError("key=secret");
+		},
+	});
+	expect(failing.reclaim).toEqual({ error: "TypeError" });
+	expect(JSON.stringify(failing)).not.toContain("secret");
+});
+
+test("a throttled run comes back sooner only while it reports more work", async () => {
+	let clock = 0;
+	const batches = [{ more: true }, { more: true }, { more: false }];
+	let runs = 0;
+	const reclaim = throttledCounts(
+		async () => batches[runs++] ?? { more: false },
+		3_600_000,
+		() => clock,
+		(batch) => (batch.more ? 60_000 : undefined),
+	);
+	// The first tick after boot runs; a full page asks for the next one a minute later.
+	expect(await reclaim()).toEqual({ more: true });
+	clock = 59_999;
+	expect(await reclaim()).toBeUndefined();
+	clock = 60_000;
+	expect(await reclaim()).toEqual({ more: true });
+	clock = 120_000;
+	expect(await reclaim()).toEqual({ more: false });
+	// Drained: back to the hourly interval.
+	clock = 120_000 + 3_599_999;
+	expect(await reclaim()).toBeUndefined();
+	clock = 120_000 + 3_600_000;
+	expect(await reclaim()).toEqual({ more: false });
+	expect(runs).toBe(4);
+});
+
+test("the worker logs one line per reclaim run, even when it found nothing", async () => {
+	const events: [string, Record<string, unknown>][] = [];
+	const idle = {
+		deletions: { steps: 0, done: 0 },
+		notifications: { examined: 0 },
+	};
+	const reclaim = { scanned: 0, reclaimed: 0, skipped: 0, failed: 0 };
+	let runs = 0;
+	const consumer = startConsumer({
+		intervalMs: 1,
+		emit: (event, fields) => events.push([event, fields]),
+		run: () => Response.json(runs++ === 1 ? { ...idle, reclaim } : idle),
+	});
+	await wait(40);
+	await consumer.stop();
+	expect(runs).toBeGreaterThan(2);
+	expect(events).toHaveLength(1);
+	expect(events[0]?.[0]).toBe("consumer");
+	expect(events[0]?.[1].reclaim).toEqual(reclaim);
+});

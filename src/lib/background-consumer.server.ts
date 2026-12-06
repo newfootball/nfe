@@ -6,12 +6,21 @@ import {
 	throttledCounts,
 } from "./background-consumer";
 import { consumeMediaPurges } from "./media-purge.server";
+import { mediaReclaimer } from "./media-reclaim.server";
 import {
 	consumeNotifications,
 	notificationOutboxCounts,
 } from "./notification-outbox.server";
 
 const outboxCounts = throttledCounts(notificationOutboxCounts);
+// Abandoned media is reclaimed hourly, from the first tick after boot, and every minute
+// while a run leaves a backlog or avatars still to walk. Ticks never overlap, so neither do runs.
+const reclaimMedia = throttledCounts(
+	mediaReclaimer(),
+	3_600_000,
+	Date.now,
+	(batch) => (batch.more ? 60_000 : undefined),
+);
 
 const internalConsumerHeader = "x-nfe-internal";
 
@@ -30,6 +39,7 @@ export async function internalConsumeResponse(request: Request) {
 		media: () => consumeMediaPurges(10),
 		exports: () => consumeAccountExports(),
 		outbox: outboxCounts,
+		reclaim: reclaimMedia,
 	});
 	return Response.json(result, { headers });
 }

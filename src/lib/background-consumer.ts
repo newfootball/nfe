@@ -14,6 +14,12 @@ type ExportBatch = {
 	purged: number;
 };
 type OutboxCounts = { pending: number; failed: number };
+type ReclaimBatch = {
+	scanned: number;
+	reclaimed: number;
+	skipped: number;
+	failed: number;
+};
 
 type BackgroundConsumers = {
 	deletions: () => Promise<DeletionStep[]>;
@@ -21,6 +27,7 @@ type BackgroundConsumers = {
 	media?: () => Promise<MediaPurgeBatch>;
 	exports?: () => Promise<ExportBatch>;
 	outbox?: () => Promise<OutboxCounts | undefined>;
+	reclaim?: () => Promise<ReclaimBatch | undefined>;
 	budgetMs?: number;
 	now?: () => number;
 };
@@ -28,12 +35,27 @@ type BackgroundConsumers = {
 const errorName = (error: unknown) =>
 	error instanceof Error ? error.name : typeof error;
 
+// Reported only on the ticks where the reclaim was due.
+async function reclaimCounts(
+	reclaim: BackgroundConsumers["reclaim"],
+): Promise<{ reclaim?: Partial<ReclaimBatch> & { error?: string } }> {
+	try {
+		const batch = await reclaim?.();
+		if (!batch) return {};
+		const { scanned, reclaimed, skipped, failed } = batch;
+		return { reclaim: { scanned, reclaimed, skipped, failed } };
+	} catch (error) {
+		return { reclaim: { error: errorName(error) } };
+	}
+}
+
 export async function runBackgroundConsumers({
 	deletions,
 	notifications,
 	media,
 	exports,
 	outbox,
+	reclaim,
 	budgetMs = 8000,
 	now = Date.now,
 }: BackgroundConsumers) {
@@ -99,26 +121,34 @@ export async function runBackgroundConsumers({
 	} catch (error) {
 		counts = { error: errorName(error) };
 	}
+	// Last: a reclaim run is the slowest step and must not delay the others.
+	const reclaimed = await reclaimCounts(reclaim);
 	return {
 		deletions: deletion,
 		notifications: notification,
 		...(purge && { media: purge }),
 		...(exported && { exports: exported }),
 		...(counts && { outbox: counts }),
+		...reclaimed,
 	};
 }
 
-// Gauges cost two count queries: refresh them at most once per interval.
-export function throttledCounts(
-	read: () => Promise<OutboxCounts>,
+// Gauges cost two count queries: refresh them at most once per interval. `sooner` lets a
+// result ask for its next read before the interval; a failed read waits the whole interval.
+export function throttledCounts<T>(
+	read: () => Promise<T>,
 	intervalMs = 30_000,
 	now: () => number = Date.now,
+	sooner?: (value: T) => number | undefined,
 ) {
 	let next = Number.NEGATIVE_INFINITY;
 	return async () => {
 		if (now() < next) return undefined;
 		next = now() + intervalMs;
-		return read();
+		const value = await read();
+		const delay = sooner?.(value);
+		if (delay !== undefined) next = now() + delay;
+		return value;
 	};
 }
 
