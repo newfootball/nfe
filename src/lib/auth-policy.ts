@@ -10,6 +10,8 @@ export function safeReturnPath(value: unknown, locale: "fr" | "en") {
 		"/onboarding",
 		"/scouting",
 		"/explore",
+		"/explore?tab=likes",
+		"/explore?tab=favorites",
 		"/profile",
 		"/profile/favorites",
 		"/profile/follows",

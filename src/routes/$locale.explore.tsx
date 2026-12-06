@@ -332,7 +332,12 @@ function SavedPosts({
 				<Link
 					to="/$locale/sign-in"
 					params={{ locale }}
-					search={{ returnTo: `/${locale}/explore?tab=${kind}` }}
+					search={{
+						returnTo:
+							kind === "likes"
+								? `/${locale}/explore?tab=likes`
+								: `/${locale}/explore?tab=favorites`,
+					}}
 					className="mt-2 font-semibold text-[13px] text-primary hover:underline"
 				>
 					{t.signIn}
