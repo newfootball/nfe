@@ -121,10 +121,11 @@ echo "$logs" | grep -qE "smokesig|smoketoken|smokecode" && fail "logs leak query
 
 echo "8b. the background consumer runs and reports failures by name only"
 for _ in $(seq 1 30); do
-	docker logs "$name" 2>&1 | grep -q '"event":"consumer' && break
+	logs="$(docker logs "$name" 2>&1)"
+	grep -q '"event":"consumer' <<<"$logs" && break
 	sleep 0.5
 done
-docker logs "$name" 2>&1 | grep -q '"event":"consumer' || fail "background consumer never reported"
+grep -q '"event":"consumer' <<<"$logs" || fail "background consumer never reported"
 
 echo "9. runtime is unprivileged and carries no env file or sources"
 [ "$(docker exec "$name" id -u)" != "0" ] || fail "container runs as root"
@@ -137,6 +138,7 @@ echo "10. SIGTERM drains and exits 0"
 docker stop -t 15 "$name" >/dev/null
 exit_code="$(docker inspect -f '{{.State.ExitCode}}' "$name")"
 [ "$exit_code" = "0" ] || fail "exit code after SIGTERM: ${exit_code}"
-docker logs "$name" 2>&1 | grep -q "$placeholder" && fail "container logs leak configuration"
+logs="$(docker logs "$name" 2>&1)"
+grep -q "$placeholder" <<<"$logs" && fail "container logs leak configuration"
 
 echo "SMOKE OK: ${image}"
