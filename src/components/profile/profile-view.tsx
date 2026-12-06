@@ -97,7 +97,11 @@ export function ProfileView({
 				label: t.jerseyNumber,
 				value: profile.jerseyNumber === null ? "" : `#${profile.jerseyNumber}`,
 			},
-			{ icon: "location", label: t.city, value: profile.localisation ?? "" },
+			{
+				icon: "location",
+				label: t.city,
+				value: profile.localisation?.split(",")[0]?.trim() ?? "",
+			},
 		] satisfies { icon: IconName; label: string; value: string | string[] }[]
 	).filter((fact) => fact.value.length > 0);
 	return (
