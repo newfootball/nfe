@@ -269,16 +269,47 @@ export function MediaPlayer({
 			}
 		};
 	}, [postId, offscreen]);
+	const [playing, setPlaying] = useState(false),
+		[muted, setMuted] = useState(true),
+		[progress, setProgress] = useState(0);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-armed for each post on the same element.
+	useEffect(() => {
+		const element = video.current;
+		if (!element) return;
+		const sync = () => {
+			setPlaying(!element.paused && !element.ended);
+			setMuted(element.muted);
+			setProgress(
+				element.duration > 0 ? element.currentTime / element.duration : 0,
+			);
+		};
+		const events = ["play", "pause", "ended", "volumechange", "timeupdate"];
+		for (const name of events) element.addEventListener(name, sync);
+		sync();
+		return () => {
+			for (const name of events) element.removeEventListener(name, sync);
+		};
+	}, [postId]);
 	const playWithSound = () => {
 		if (video.current) video.current.muted = false;
 		renew.current?.(true);
 	};
+	const toggle = () => {
+		const element = video.current;
+		if (!element) return;
+		if (element.paused) void element.play().catch(() => {});
+		else element.pause();
+	};
+	const toggleSound = () => {
+		if (video.current) video.current.muted = !video.current.muted;
+	};
+	const controlled = bleed && status !== "idle";
 	return (
 		<figure className={bleed ? "flex flex-col" : "flex flex-col gap-3"}>
 			<div className="relative">
 				<video
 					ref={video}
-					controls={!bleed || status !== "idle"}
+					controls={!bleed}
 					loop
 					playsInline
 					preload={status === "idle" ? "none" : "auto"}
@@ -292,6 +323,57 @@ export function MediaPlayer({
 				>
 					<track kind="captions" />
 				</video>
+				{controlled && (
+					<>
+						<button
+							type="button"
+							aria-label={playing ? t.pause : t.play}
+							onClick={toggle}
+							className="absolute inset-0 grid place-items-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+						>
+							{!playing && status === "ready" && (
+								<span className="grid place-items-center size-13 rounded-full bg-black/45">
+									<span className="border-y-8 border-l-[13px] border-y-transparent border-l-white ml-1" />
+								</span>
+							)}
+						</button>
+						<button
+							type="button"
+							aria-label={muted ? t.unmute : t.mute}
+							aria-pressed={!muted}
+							onClick={toggleSound}
+							className="absolute right-2.5 bottom-3 grid place-items-center size-8 rounded-full bg-black/60 text-white focus-visible:outline-2 focus-visible:outline-primary"
+						>
+							<svg
+								aria-hidden="true"
+								width="16"
+								height="16"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								strokeWidth="2"
+								strokeLinecap="round"
+								strokeLinejoin="round"
+							>
+								<path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" />
+								{muted ? (
+									<path d="m22 9-6 6M16 9l6 6" />
+								) : (
+									<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+								)}
+							</svg>
+						</button>
+						<span
+							aria-hidden="true"
+							className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25 pointer-events-none"
+						>
+							<span
+								className="block h-full bg-primary origin-left transition-transform duration-300 ease-linear"
+								style={{ transform: `scaleX(${progress})` }}
+							/>
+						</span>
+					</>
+				)}
 				{children}
 				{bleed && status === "idle" && (
 					<button
@@ -312,11 +394,7 @@ export function MediaPlayer({
 			{status === "loading" && (
 				<p
 					role="status"
-					className={
-						bleed
-							? "px-4 pt-2 text-xs text-muted-foreground sm:px-0"
-							: "text-sm text-muted-foreground"
-					}
+					className={bleed ? "sr-only" : "text-sm text-muted-foreground"}
 				>
 					{t.loading}
 				</p>
