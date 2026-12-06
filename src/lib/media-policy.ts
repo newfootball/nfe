@@ -145,17 +145,21 @@ export function inspectContent(
 // owner's active assets and the background consumer reclaims it (media-reclaim.server.ts).
 export const ABANDONED_AFTER_MS = 24 * 3600_000;
 
-// Whether an asset may be reclaimed. Attached post media never is; an attached avatar
-// only once it is no longer its owner's profile image, which the caller looks up.
+// Whether an asset may be reclaimed. Media a post names never is, whatever its state: an
+// imported original stays REJECTED beside its delivery and the post lifecycle needs both.
+// An attached avatar only once it is no longer its owner's profile image, which the
+// caller looks up.
 export function reclaimVerdict(
 	asset: {
 		state: string;
 		kind: string;
+		postId: string | null | undefined;
 		leaseUntil?: string | null;
 		updatedAt: string;
 	},
 	now: number,
 ): "free" | "superseded-avatar-only" | "held" {
+	if (asset.kind !== "avatar" && asset.postId) return "held";
 	if (asset.leaseUntil && Date.parse(asset.leaseUntil) > now) return "held";
 	if (
 		asset.state !== "CANCELLED" &&

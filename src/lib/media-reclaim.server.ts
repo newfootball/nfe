@@ -1,5 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { type Models, Query, type TablesDB } from "node-appwrite";
+import { fenceAccounts } from "./account-lifecycle-anchor.server";
+import { AuthFailure } from "./auth-context.server";
 import { mediaPath } from "./media-contract";
 import {
 	assetTable,
@@ -28,6 +30,7 @@ export async function reclaimable(
 		{
 			state: a.state,
 			kind: a.kind,
+			postId: a.postId,
 			leaseUntil: a.leaseUntil,
 			updatedAt: a.updatedAt,
 		},
@@ -39,7 +42,7 @@ export async function reclaimable(
 }
 
 type Pass = "unattached" | "avatars";
-export type ReclaimIO = Pick<MediaIO, "db" | "pause"> & {
+export type ReclaimIO = MediaIO & {
 	now: () => number;
 	candidates: (
 		pass: Pass,
@@ -50,16 +53,27 @@ export type ReclaimIO = Pick<MediaIO, "db" | "pause"> & {
 };
 
 class Ineligible extends Error {}
-// Discards the row in the transaction that re-checks it; a concurrent writer of the
-// row makes that transaction replay. Returns null when the asset is no longer eligible.
+// Discards the row in the transaction that re-checks it. That transaction is fenced on
+// the owner like every request that publishes an asset or makes it the profile image, so
+// one of the two replays and sees what the other committed. Returns null when the asset
+// is no longer eligible, or while its owner's account is suspended or being deleted.
 export async function discardAbandonedWith(
-	io: Pick<ReclaimIO, "db" | "pause" | "now">,
+	io: Pick<ReclaimIO, "db" | "fence" | "pause" | "now">,
 	id: string,
+	ownerId: string,
 ) {
 	try {
 		return await transactionWith(io, async (db, tx) => {
+			try {
+				await io.fence(tx, [ownerId]);
+			} catch (e) {
+				if (e instanceof AuthFailure && e.reason === "forbidden")
+					throw new Ineligible();
+				throw e;
+			}
 			const a = await row(db, assetTable, id, tx);
-			if (!(await reclaimable(a, db, tx, io.now()))) throw new Ineligible();
+			if (a.ownerId !== ownerId || !(await reclaimable(a, db, tx, io.now())))
+				throw new Ineligible();
 			await patch(
 				db,
 				id,
@@ -83,39 +97,34 @@ const unattached = [
 	"READY",
 	"REJECTED",
 ];
+// Both sets are walked by id, a page per run. A row that cannot be reclaimed stays in
+// its set (a current avatar, the upload of a suspended account): the walk moves past it
+// instead of meeting it again at the head of every page.
 export function reclaimQueries(
 	pass: Pass,
 	limit: number,
 	now: number,
 	after?: string,
 ) {
-	const stale = Query.lessThan(
-		"updatedAt",
-		new Date(now - ABANDONED_AFTER_MS).toISOString(),
-	);
-	// A reclaimed row leaves the first set, so its oldest page always moves on. A current
-	// avatar stays attached for good: that set is walked by id, a page per run.
-	return pass === "unattached"
-		? [
-				Query.equal("state", unattached),
-				stale,
-				Query.orderAsc("updatedAt"),
-				Query.limit(limit),
-			]
-		: [
-				Query.equal("state", "ATTACHED"),
-				Query.equal("kind", "avatar"),
-				stale,
-				...(after ? [Query.greaterThan("$id", after)] : []),
-				Query.orderAsc("$id"),
-				Query.limit(limit),
-			];
+	return [
+		...(pass === "unattached"
+			? [Query.equal("state", unattached), Query.isNull("postId")]
+			: [Query.equal("state", "ATTACHED"), Query.equal("kind", "avatar")]),
+		Query.lessThan(
+			"updatedAt",
+			new Date(now - ABANDONED_AFTER_MS).toISOString(),
+		),
+		...(after ? [Query.greaterThan("$id", after)] : []),
+		Query.orderAsc("$id"),
+		Query.limit(limit),
+	];
 }
 
 const liveIO = (): ReclaimIO => {
 	const db = mediaDB(true);
 	return {
 		db,
+		fence: fenceAccounts,
 		pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 		now: Date.now,
 		purge: purgeQuietly,
@@ -130,15 +139,20 @@ const liveIO = (): ReclaimIO => {
 			).rows,
 	};
 };
-export function discardAbandoned(id: string) {
-	return discardAbandonedWith(liveIO(), id);
+export function discardAbandoned(id: string, ownerId: string) {
+	return discardAbandonedWith(liveIO(), id, ownerId);
 }
 
 async function reclaim(io: ReclaimIO, candidate: Models.DefaultRow) {
 	try {
 		if (!(await reclaimable(candidate, io.db, undefined, io.now())))
 			return "skipped";
-		if (!(await discardAbandonedWith(io, candidate.$id))) return "skipped";
+		const discarded = await discardAbandonedWith(
+			io,
+			candidate.$id,
+			String(candidate.ownerId),
+		);
+		if (!discarded) return "skipped";
 		// A failed purge leaves a discarded row that the purge consumer retries.
 		return (await io.purge(candidate.$id)) ? "reclaimed" : "failed";
 	} catch {
@@ -153,47 +167,31 @@ export function mediaReclaimer(
 	io: () => ReclaimIO = liveIO,
 	{ limit = 10, avatarLimit = 50, budgetMs = 4_000 } = {},
 ) {
-	let avatarCursor: string | undefined;
+	const cursors: Partial<Record<Pass, string>> = {};
 	return async () => {
 		const live = io(),
 			until = live.now() + budgetMs,
 			counts = { scanned: 0, reclaimed: 0, skipped: 0, failed: 0 };
-		// Returns how many rows of the page were examined before the budget ran out.
-		const examine = async (
-			page: Models.DefaultRow[],
-			examined?: (a: Models.DefaultRow) => void,
-		) => {
-			let done = 0;
+		// Examines one page of a set; true while its walk has not reached the end.
+		const walk = async (pass: Pass, size: number) => {
+			if (live.now() >= until) return false;
+			const page = await live.candidates(pass, size, cursors[pass]);
+			let walked = 0;
 			for (const a of page) {
 				if (live.now() >= until) break;
 				counts.scanned++;
 				counts[await reclaim(live, a)]++;
-				examined?.(a);
-				done++;
+				cursors[pass] = a.$id;
+				walked++;
 			}
-			return done;
-		};
-		const abandoned = await live.candidates("unattached", limit);
-		const done = await examine(abandoned);
-		// Rows are left behind this page: the caller may run again before its interval.
-		let more =
-			counts.reclaimed > 0 &&
-			(abandoned.length >= limit || done < abandoned.length);
-		if (live.now() < until) {
-			const avatars = await live.candidates(
-				"avatars",
-				avatarLimit,
-				avatarCursor,
-			);
-			const walked = await examine(avatars, (a) => {
-				avatarCursor = a.$id;
-			});
 			// The last page was walked to its end: the next run starts over. Until then the
-			// walk only moves forward, so it may also continue before the interval.
-			if (walked === avatars.length && avatars.length < avatarLimit)
-				avatarCursor = undefined;
-			else if (walked > 0) more = true;
-		}
-		return { ...counts, more };
+			// walk only moves forward, so it may continue before the interval.
+			if (walked < page.length || page.length >= size) return walked > 0;
+			delete cursors[pass];
+			return false;
+		};
+		const unattachedLeft = await walk("unattached", limit);
+		const avatarsLeft = await walk("avatars", avatarLimit);
+		return { ...counts, more: unattachedLeft || avatarsLeft };
 	};
 }
