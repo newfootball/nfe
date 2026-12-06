@@ -112,7 +112,7 @@ function rowProblems(row: DemoRow, known: Record<string, Def>) {
 }
 
 describe("demo dataset", () => {
-	test("has the accounts and interactions the demo script walks through", () => {
+	test("has the accounts and interactions the demo script walks through, and no posts", () => {
 		const types = DEMO_ACCOUNTS.map((a) => a.userType);
 		expect(types.filter((t) => t === "PLAYER")).toHaveLength(5);
 		expect(types.filter((t) => t === "COACH")).toHaveLength(1);
@@ -121,12 +121,10 @@ describe("demo dataset", () => {
 		expect(demo.users).toHaveLength(8);
 		for (const t of ["profiles", "private_profiles", "profile_locations"])
 			expect(table(t)).toHaveLength(8);
-		expect(table("posts").length).toBeGreaterThanOrEqual(10);
-		expect(table("posts").length).toBeLessThanOrEqual(20);
 		expect(table("follows")).toHaveLength(11);
-		expect(table("likes")).toHaveLength(15);
-		expect(table("comments")).toHaveLength(6);
 		expect(table("messages")).toHaveLength(2);
+		for (const t of ["posts", "likes", "comments"])
+			expect(table(t)).toHaveLength(0);
 		expect(table("message_conversations")).toHaveLength(1);
 	});
 
@@ -147,43 +145,15 @@ describe("demo dataset", () => {
 
 	test("every reference points at a demo row", () => {
 		const users = new Set(demo.users.map((u) => u.id));
-		const posts = new Set(table("posts").map((r) => r.rowId));
-		for (const r of table("posts"))
-			expect(users).toContain(String(r.data.userId));
 		for (const r of table("follows")) {
 			expect(users).toContain(String(r.data.followerId));
 			expect(users).toContain(String(r.data.followingId));
 			expect(r.data.followerId).not.toBe(r.data.followingId);
 		}
-		for (const r of [...table("likes"), ...table("comments")]) {
-			expect(users).toContain(String(r.data.userId));
-			expect(posts).toContain(String(r.data.postId));
-		}
 		const pairs = table("follows").map(
 			(r) => `${r.data.followerId}>${r.data.followingId}`,
 		);
 		expect(new Set(pairs).size).toBe(pairs.length);
-	});
-
-	test("posts are published, recent and never older than their author", () => {
-		const joined = new Map(
-			table("profiles").map((r) => [r.rowId, String(r.data.createdAt)]),
-		);
-		for (const r of table("posts")) {
-			expect(r.data.status).toBe("PUBLISHED");
-			const created = String(r.data.createdAt);
-			expect(created >= String(joined.get(String(r.data.userId)))).toBe(true);
-			expect(created <= now.toISOString()).toBe(true);
-			expect(Date.parse(created)).toBeGreaterThan(
-				now.getTime() - 15 * 86_400_000,
-			);
-		}
-		for (const r of [...table("likes"), ...table("comments")]) {
-			const post = table("posts").find((p) => p.rowId === r.data.postId);
-			expect(String(r.data.createdAt) >= String(post?.data.createdAt)).toBe(
-				true,
-			);
-		}
 	});
 
 	test("profiles are geolocated in their city and scoutable", () => {
