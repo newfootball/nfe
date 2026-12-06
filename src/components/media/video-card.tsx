@@ -33,7 +33,7 @@ export function VideoCard({
 						playsInline
 						preload="metadata"
 						src={src}
-						className="block h-auto max-h-[70vh] w-full bg-black object-contain"
+						className="object-contain block h-auto max-h-[70vh] w-full bg-black"
 						aria-label={t.video}
 					>
 						<track kind="captions" />
@@ -43,7 +43,7 @@ export function VideoCard({
 					type="button"
 					aria-label={t.remove}
 					onClick={onRemove}
-					className="grid absolute top-2 right-2 size-11 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur-sm transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+					className="absolute top-2 right-2 grid place-items-center size-11 rounded-full bg-background/80 text-foreground backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring hover:bg-background"
 				>
 					<svg
 						aria-hidden="true"
@@ -60,7 +60,7 @@ export function VideoCard({
 				</button>
 			</div>
 			<progress
-				className="block h-[3px] w-full appearance-none bg-hair accent-primary [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-hair [&::-webkit-progress-value]:bg-primary"
+				className="block h-[3px] w-full bg-hair accent-primary appearance-none [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-hair [&::-webkit-progress-value]:bg-primary"
 				value={phase === "hashing" ? undefined : snapshot.progress}
 				max={100}
 				aria-label={t.phases[phase]}

@@ -37,10 +37,10 @@ function FrameChoice({
 			<img
 				src={url || undefined}
 				alt={`${t.frame} ${percent}%`}
-				className="object-cover block aspect-[3/4] w-full rounded-xs bg-muted"
+				className="object-cover block aspect-3/4 w-full rounded-xs bg-muted"
 			/>
 			<span
-				className={`block pt-1 text-center tabular-nums text-[11px] ${checked ? "text-foreground" : "text-muted-foreground"}`}
+				className={`block pt-1 text-center text-[11px] tabular-nums ${checked ? "text-foreground" : "text-muted-foreground"}`}
 			>
 				{percent}%
 			</span>
@@ -100,7 +100,7 @@ export function CoverField({
 						<span
 							key={fraction}
 							aria-hidden="true"
-							className="block aspect-[3/4] rounded-sm bg-muted animate-pulse"
+							className="block aspect-3/4 rounded-sm bg-muted animate-pulse"
 						/>
 					))}
 				{frames.map((file, index) => (
@@ -114,18 +114,18 @@ export function CoverField({
 					/>
 				))}
 				{source !== "frame" && coverUrl && (
-					<figure className={`${tile} m-0 border-primary`}>
+					<figure className={`${tile} border-primary m-0`}>
 						<img
 							src={coverUrl}
 							alt={t.thumbnail}
-							className="object-cover block aspect-[3/4] w-full rounded-xs bg-muted"
+							className="object-cover block aspect-3/4 w-full rounded-xs bg-muted"
 						/>
 						<figcaption className="block pt-1 text-center text-[11px] text-foreground">
 							{source === "custom" ? t.coverCustom : t.coverDefault}
 						</figcaption>
 					</figure>
 				)}
-				<label className="flex flex-col items-center justify-center gap-1.5 min-h-24 rounded-sm border border-dashed border-hair p-2 text-center text-[12px] text-muted-foreground transition-colors cursor-pointer hover:border-primary hover:text-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring has-disabled:opacity-60 has-disabled:cursor-not-allowed">
+				<label className="flex flex-col items-center justify-center gap-1.5 min-h-24 rounded-sm border border-dashed border-hair p-2 text-center text-[12px] text-muted-foreground transition-colors cursor-pointer hover:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:text-foreground has-disabled:opacity-60 has-disabled:cursor-not-allowed">
 					<input
 						type="file"
 						accept="image/*"
