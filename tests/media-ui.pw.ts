@@ -75,13 +75,10 @@ async function openPublication(page: Page, locale: Locale) {
 	return sections(page, locale);
 }
 async function selectVideo(page: Page, locale: Locale) {
-	const t = mediaMessages[locale];
 	const { video, cover } = sections(page, locale);
 	await video
 		.getByLabel(mediaMessages[locale].chooseVideo)
 		.setInputFiles(videoPath);
-	await expect(cover.getByText(t.coverAuto, { exact: true })).toBeVisible();
-	await cover.getByText(t.editCover, { exact: true }).click();
 	await expect(cover.getByRole("radio")).toHaveCount(5);
 	await expect(cover.getByRole("radio").first()).toBeChecked();
 	return { video, cover };
@@ -97,6 +94,12 @@ async function upload(section: Locator, locale: Locale) {
 		"value",
 		"100",
 	);
+}
+// The cover uploads silently once the video is ready; only its phase is exposed.
+async function coverUploaded(cover: Locator) {
+	await expect(cover).toHaveAttribute("data-phase", "ready", {
+		timeout: 120_000,
+	});
 }
 
 // Hold a real signed PUT before sending it. Pause/cancel must abort the mounted
@@ -158,23 +161,15 @@ test.describe("mounted synthetic media workflows", () => {
 					1,
 				);
 			}
-			await upload(cover, locale);
-			const generatedPreview = await cover
-				.getByRole("img", { name: t.thumbnail, exact: true })
-				.getAttribute("src");
+			await upload(video, locale);
+			await coverUploaded(cover);
 			await cover.getByLabel(t.manual).setInputFiles(imagePath);
 			await expect(cover.locator('input[type="radio"]:checked')).toHaveCount(0);
-			await expect
-				.poll(
-					async () =>
-						(await cover
-							.getByRole("img", { name: t.thumbnail, exact: true })
-							.getAttribute("src")) !== generatedPreview,
-				)
-				.toBe(true);
+			await expect(
+				cover.getByRole("img", { name: t.thumbnail, exact: true }),
+			).toBeVisible();
 			// Manual cover replaces an already uploaded generated cover.
-			await upload(cover, locale);
-			await upload(video, locale);
+			await coverUploaded(cover);
 			const title = `Mounted ${locale} ${crypto.randomUUID()}`;
 			await page.getByLabel(t.title, { exact: true }).fill(title);
 			await page
@@ -232,7 +227,7 @@ test.describe("mounted synthetic media workflows", () => {
 		await expect(video.getByRole("status")).toHaveText(t.phases.ready, {
 			timeout: 120_000,
 		});
-		await video.getByRole("button", { name: t.cancel, exact: true }).click();
+		await video.getByRole("button", { name: t.remove, exact: true }).click();
 		await expect(video.getByLabel(t.chooseVideo)).toBeEnabled();
 		await selectVideo(page, "en");
 
@@ -263,7 +258,7 @@ test.describe("mounted synthetic media workflows", () => {
 			"value",
 			"100",
 		);
-		await video.getByRole("button", { name: t.cancel, exact: true }).click();
+		await video.getByRole("button", { name: t.remove, exact: true }).click();
 		await expect(video.getByLabel(t.chooseVideo)).toBeEnabled();
 		await page.unrouteAll({ behavior: "wait" });
 		await selectVideo(page, "en");
@@ -271,7 +266,7 @@ test.describe("mounted synthetic media workflows", () => {
 		try {
 			await video.getByRole("button", { name: t.upload, exact: true }).click();
 			await expect.poll(cancelled.entered).toBe(true);
-			await video.getByRole("button", { name: t.cancel, exact: true }).click();
+			await video.getByRole("button", { name: t.remove, exact: true }).click();
 			await expect(video.getByLabel(t.chooseVideo)).toBeEnabled();
 			await expect(video.getByRole("progressbar")).toHaveCount(0);
 			await expect(

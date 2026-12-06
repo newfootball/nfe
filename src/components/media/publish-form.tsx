@@ -24,6 +24,10 @@ import {
 } from "./publish-steps";
 import { TransferStatus } from "./transfer-status";
 import { useIdentityGuard, useObjectUrl, useTransfer } from "./use-transfer";
+import { VideoCard } from "./video-card";
+
+// The server refuses a second upload while the video is still being checked.
+const BUSY_RETRIES = [2_000, 4_000, 8_000, 16_000];
 
 export function PublishForm({
 	viewerId,
@@ -121,9 +125,28 @@ function Publication({
 	useEffect(() => {
 		if (video) autoStartVideo();
 	}, [video]);
+	const videoReady = videoUpload.snapshot.phase === "ready";
 	useEffect(() => {
-		if (thumbnail) autoStartCover();
-	}, [thumbnail]);
+		if (thumbnail && videoReady) autoStartCover();
+	}, [thumbnail, videoReady]);
+	const [busyRetry, setBusyRetry] = useState<{
+		file: File | null;
+		count: number;
+	}>({ file: null, count: 0 });
+	const retries = busyRetry.file === thumbnail ? busyRetry.count : 0;
+	const coverBusy =
+		coverUpload.snapshot.phase === "error" &&
+		coverUpload.snapshot.error === "busy";
+	const retryDelay = coverBusy ? BUSY_RETRIES[retries] : undefined;
+	useEffect(() => {
+		if (retryDelay === undefined) return;
+		const timer = setTimeout(() => {
+			setBusyRetry({ file: thumbnail, count: retries + 1 });
+			autoStartCover();
+		}, retryDelay);
+		return () => clearTimeout(timer);
+	}, [retryDelay, retries, thumbnail]);
+	const coverSilent = coverBusy && retryDelay !== undefined;
 	const publication = useMutation({
 		mutationFn: async () => {
 			if (!(await verify())) throw new Error("unavailable");
@@ -238,41 +261,9 @@ function Publication({
 				}}
 			>
 				<Step index="01" title={t.video} disabled={busy}>
-					<FilePicker
-						label={t.video}
-						action={t.chooseVideo}
-						empty={t.noFile}
-						selected={video?.name}
-						accept={VIDEO_ACCEPT}
-						disabled={Boolean(video)}
-						describedBy="media-format"
-						onChange={(event) => {
-							const input = event.currentTarget,
-								file = input.files?.[0];
-							input.value = "";
-							if (file) void selectVideo(file);
-						}}
-					/>
-					<p
-						id="media-format"
-						className="leading-relaxed text-[13px] text-muted-foreground"
-					>
-						{t.format}
-					</p>
-					{videoUrl && (
-						<video
-							controls
-							playsInline
-							preload="metadata"
+					{video ? (
+						<VideoCard
 							src={videoUrl}
-							className="block h-auto max-h-[70vh] w-auto max-w-full rounded-sm mx-auto bg-muted"
-							aria-label={t.video}
-						>
-							<track kind="captions" />
-						</video>
-					)}
-					{video && (
-						<TransferStatus
 							locale={locale}
 							snapshot={videoUpload.snapshot}
 							onPause={videoUpload.pause}
@@ -281,20 +272,46 @@ function Publication({
 									if (ok) void videoUpload.start();
 								});
 							}}
-							onCancel={() => {
+							onRemove={() => {
 								void cancel("video");
 							}}
 						/>
+					) : (
+						<>
+							<FilePicker
+								label={t.video}
+								action={t.chooseVideo}
+								empty={t.noFile}
+								accept={VIDEO_ACCEPT}
+								describedBy="media-format"
+								onChange={(event) => {
+									const input = event.currentTarget,
+										file = input.files?.[0];
+									input.value = "";
+									if (file) void selectVideo(file);
+								}}
+							/>
+							<p
+								id="media-format"
+								className="leading-relaxed text-[13px] text-muted-foreground"
+							>
+								{t.format}
+							</p>
+						</>
 					)}
 					{video && (
 						<CoverField
 							locale={locale}
 							frames={frames}
-							thumbnail={thumbnail}
+							selected={thumbnail}
+							phase={coverUpload.snapshot.phase}
 							coverUrl={coverUrl}
 							preparing={preparing}
 							source={coverSource}
-							stalled={["error", "paused"].includes(coverUpload.snapshot.phase)}
+							stalled={
+								!coverSilent &&
+								["error", "paused"].includes(coverUpload.snapshot.phase)
+							}
 							status={coverStatus}
 							onFrame={(file) => {
 								void changeCover(file, "frame");
@@ -316,14 +333,6 @@ function Publication({
 					)}
 				</Step>
 				<Step index="02" title={t.description} disabled={busy}>
-					<label className="block space-y-2">
-						<span className={labelClass}>{t.type}</span>
-						<input
-							className={`${fieldClass} h-11 text-muted-foreground`}
-							value={t.videoType}
-							readOnly
-						/>
-					</label>
 					<label className="block space-y-2">
 						<span className={labelClass}>{t.title}</span>
 						<input
