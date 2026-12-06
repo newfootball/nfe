@@ -79,6 +79,8 @@ async function selectVideo(page: Page, locale: Locale) {
 	await video
 		.getByLabel(mediaMessages[locale].chooseVideo)
 		.setInputFiles(videoPath);
+	await expect(cover.locator("details")).not.toHaveAttribute("open");
+	await cover.locator("summary").click();
 	await expect(cover.getByRole("radio")).toHaveCount(5);
 	await expect(cover.getByRole("radio").first()).toBeChecked();
 	return { video, cover };

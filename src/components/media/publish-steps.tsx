@@ -82,78 +82,98 @@ export function CoverField({
 			className="space-y-3 min-w-0 border-t border-hair pt-4"
 		>
 			<legend className="sr-only">{t.thumbnail}</legend>
-			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-				<p aria-hidden="true" className={labelClass}>
-					{t.thumbnail}
-				</p>
-				<p aria-live="polite" className="text-[13px] text-muted-foreground">
-					{preparing ? t.preparing : t.coverHint}
-				</p>
-			</div>
-			<div
-				role="radiogroup"
-				aria-label={t.frames}
-				className="grid grid-cols-3 gap-2 sm:grid-cols-6"
-			>
-				{preparing &&
-					FRAME_FRACTIONS.map((fraction) => (
-						<span
-							key={fraction}
-							aria-hidden="true"
-							className="block aspect-3/4 rounded-sm bg-muted animate-pulse"
-						/>
-					))}
-				{frames.map((file, index) => (
-					<FrameChoice
-						key={file.name}
-						file={file}
-						index={index}
-						checked={selected === file}
-						locale={locale}
-						onChange={() => onFrame(file)}
-					/>
-				))}
-				{source !== "frame" && coverUrl && (
-					<figure className={`${tile} border-primary m-0`}>
+			<details className="group">
+				<summary className="flex items-center gap-3 list-none cursor-pointer [&::-webkit-details-marker]:hidden">
+					{coverUrl ? (
 						<img
 							src={coverUrl}
-							alt={t.thumbnail}
-							className="object-cover block aspect-3/4 w-full rounded-xs bg-muted"
+							alt=""
+							className="object-cover block aspect-3/4 w-10 shrink-0 rounded-xs bg-muted"
 						/>
-						<figcaption className="block pt-1 text-center text-[11px] text-foreground">
-							{source === "custom" ? t.coverCustom : t.coverDefault}
-						</figcaption>
-					</figure>
-				)}
-				<label className="flex flex-col items-center justify-center gap-1.5 min-h-24 rounded-sm border border-dashed border-hair p-2 text-center text-[12px] text-muted-foreground transition-colors cursor-pointer hover:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:text-foreground has-disabled:opacity-60 has-disabled:cursor-not-allowed">
-					<input
-						type="file"
-						accept="image/*"
-						className="sr-only"
-						onChange={(event) => {
-							const input = event.currentTarget,
-								file = input.files?.[0];
-							input.value = "";
-							if (file) onImport(file);
-						}}
-					/>
-					<svg
-						aria-hidden="true"
-						width="20"
-						height="20"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="1.8"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-					>
-						<rect x="3" y="4" width="18" height="16" rx="2" />
-						<path d="M12 9v6M9 12h6" />
-					</svg>
-					{t.manual}
-				</label>
-			</div>
+					) : (
+						<span
+							aria-hidden="true"
+							className="block aspect-3/4 w-10 shrink-0 rounded-xs bg-muted animate-pulse"
+						/>
+					)}
+					<span className="min-w-0">
+						<span className={`${labelClass} block`}>{t.thumbnail}</span>
+						<span
+							aria-live="polite"
+							className="block text-[13px] text-muted-foreground"
+						>
+							{preparing ? t.preparing : t.coverHint}
+						</span>
+					</span>
+					<span className="ml-auto transition-transform group-open:rotate-90">
+						<Chevron />
+					</span>
+				</summary>
+				<div
+					role="radiogroup"
+					aria-label={t.frames}
+					className="grid grid-cols-3 gap-2 mt-4 sm:grid-cols-6"
+				>
+					{preparing &&
+						FRAME_FRACTIONS.map((fraction) => (
+							<span
+								key={fraction}
+								aria-hidden="true"
+								className="block aspect-3/4 rounded-sm bg-muted animate-pulse"
+							/>
+						))}
+					{frames.map((file, index) => (
+						<FrameChoice
+							key={file.name}
+							file={file}
+							index={index}
+							checked={selected === file}
+							locale={locale}
+							onChange={() => onFrame(file)}
+						/>
+					))}
+					{source !== "frame" && coverUrl && (
+						<figure className={`${tile} border-primary m-0`}>
+							<img
+								src={coverUrl}
+								alt={t.thumbnail}
+								className="object-cover block aspect-3/4 w-full rounded-xs bg-muted"
+							/>
+							<figcaption className="block pt-1 text-center text-[11px] text-foreground">
+								{source === "custom" ? t.coverCustom : t.coverDefault}
+							</figcaption>
+						</figure>
+					)}
+					<label className="flex flex-col items-center justify-center gap-1.5 min-h-24 rounded-sm border border-dashed border-hair p-2 text-center text-[12px] text-muted-foreground transition-colors cursor-pointer hover:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:text-foreground has-disabled:opacity-60 has-disabled:cursor-not-allowed">
+						<input
+							type="file"
+							accept="image/*"
+							className="sr-only"
+							onChange={(event) => {
+								const input = event.currentTarget,
+									file = input.files?.[0];
+								input.value = "";
+								if (file) onImport(file);
+							}}
+						/>
+						<svg
+							aria-hidden="true"
+							width="20"
+							height="20"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="1.8"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+						>
+							<rect x="3" y="4" width="18" height="16" rx="2" />
+							<path d="M12 9v6M9 12h6" />
+						</svg>
+						{t.manual}
+					</label>
+				</div>
+			</details>
 			{stalled && status}
 		</fieldset>
 	);
