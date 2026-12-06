@@ -1,5 +1,7 @@
 // Explicit operational command for named assets. Dry-run by default. The background
 // consumer reclaims abandoned assets on its own under the same rules (media-reclaim.server.ts).
+// --execute discards under the owner's account fence: it needs the account lifecycle
+// writer key beside the media keys.
 import { chmod, open } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { AssetIdSchema } from "../src/lib/media-contract";
@@ -31,7 +33,7 @@ try {
 			continue;
 		}
 		if (values.execute) {
-			const discarded = await discardAbandoned(id);
+			const discarded = await discardAbandoned(id, String(asset.ownerId));
 			if (!discarded) throw new Error("Asset became ineligible");
 			asset = discarded;
 		}
