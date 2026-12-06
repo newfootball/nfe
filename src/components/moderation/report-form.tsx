@@ -75,7 +75,7 @@ export function ReportForm({
 	});
 	const title = t.reportTitles[target.type],
 		box = compact ? "text-[12.5px]" : "rounded border mt-6 p-4",
-		panel = compact ? "text-[12.5px]" : "mt-6";
+		panel = compact ? "contents" : "mt-6";
 	if (session.isPending) return null;
 	if (!session.data)
 		return compact ? null : (
@@ -99,7 +99,7 @@ export function ReportForm({
 					aria-controls={`${formId}-form`}
 					aria-label={title}
 					onClick={() => setOpen(!open)}
-					className={`inline-flex items-center gap-1 mt-1 text-[11.5px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary hover:text-foreground ${open ? "text-foreground" : "text-muted-foreground"}`}
+					className={`inline-flex items-center gap-1 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary hover:text-foreground ${open ? "text-foreground" : "text-muted-foreground"}`}
 				>
 					<Icon name="flag" className="size-3.5" />
 					{t.reportShort}
@@ -120,7 +120,7 @@ export function ReportForm({
 			<form
 				id={`${formId}-form`}
 				hidden={!open}
-				className={`space-y-4 mt-4${compact ? "" : " rounded border p-4"}`}
+				className={`space-y-4${compact ? " basis-full" : " mt-4 rounded border p-4"}`}
 				onSubmit={(e) => {
 					e.preventDefault();
 					change.mutate();

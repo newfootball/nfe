@@ -117,7 +117,7 @@ export function FollowControls({
 				{shareable && <ShareButton locale={locale} />}
 			</div>
 			{state.viewerId && state.viewerId !== id && (
-				<div className="flex flex-col gap-2 text-[12.5px]">
+				<div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-[12.5px]">
 					{state.blocked ? (
 						<p role="status">{safetyMessages[locale].blockedNotice}</p>
 					) : (
@@ -241,6 +241,7 @@ function ViewerActions({
 			<Button
 				variant="outline"
 				size="lg"
+				className="flex-1 sm:flex-none"
 				disabled={pending}
 				title={following ? undefined : t.messageHint}
 				onClick={() => void onMessage().catch(() => {})}
@@ -298,7 +299,11 @@ function BlockButton({
 			</>
 		);
 	return (
-		<div className="flex flex-col items-start gap-2">
+		<div
+			className={
+				confirming ? "flex basis-full flex-col items-start gap-2" : "contents"
+			}
+		>
 			{confirming ? (
 				<>
 					<p>{t.blockConfirm}</p>
@@ -323,9 +328,10 @@ function BlockButton({
 			) : (
 				<button
 					type="button"
-					className="text-muted-foreground underline-offset-4 hover:underline"
+					className="inline-flex items-center gap-1 text-muted-foreground transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary hover:text-foreground"
 					onClick={() => setConfirming(true)}
 				>
+					<Icon name="close" className="size-3.5" />
 					{t.block}
 				</button>
 			)}
