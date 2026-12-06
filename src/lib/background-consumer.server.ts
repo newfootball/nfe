@@ -14,7 +14,7 @@ import {
 
 const outboxCounts = throttledCounts(notificationOutboxCounts);
 // Abandoned media is reclaimed hourly, from the first tick after boot, and every minute
-// while a run leaves a backlog. Ticks never overlap, so neither do runs.
+// while a run leaves a backlog or avatars still to walk. Ticks never overlap, so neither do runs.
 const reclaimMedia = throttledCounts(
 	mediaReclaimer(),
 	3_600_000,

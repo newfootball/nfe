@@ -246,7 +246,7 @@ test("a run stops starting assets once its time budget is spent", async () => {
 	expect(lookups.map(([pass]) => pass)).toEqual(["unattached"]);
 });
 
-test("attached avatars are walked a page per run, past current ones, then from the start", async () => {
+test("attached avatars are walked a page per run, continuing early until the walk wraps", async () => {
 	const rows: Record<string, Record<string, unknown>> = {};
 	for (let n = 1; n <= 5; n++)
 		rows[id(n)] = asset({
@@ -262,10 +262,16 @@ test("attached avatars are walked a page per run, past current ones, then from t
 			image: n === 3 ? `/media/${id(9)}` : `/media/${id(n)}`,
 		});
 	const run = mediaReclaimer(() => io, { avatarLimit: 2 });
-	expect(await run()).toMatchObject({ scanned: 2, skipped: 2, more: false });
-	expect(await run()).toMatchObject({ scanned: 2, reclaimed: 1, skipped: 1 });
-	expect(await run()).toMatchObject({ scanned: 1, skipped: 1 });
-	expect(await run()).toMatchObject({ scanned: 2, skipped: 2 });
+	expect(await run()).toMatchObject({ scanned: 2, skipped: 2, more: true });
+	expect(await run()).toMatchObject({
+		scanned: 2,
+		reclaimed: 1,
+		skipped: 1,
+		more: true,
+	});
+	// A short page ends the walk: nothing asks for an early run, the next one starts over.
+	expect(await run()).toMatchObject({ scanned: 1, skipped: 1, more: false });
+	expect(await run()).toMatchObject({ scanned: 2, skipped: 2, more: true });
 	expect(purged).toEqual([id(3)]);
 	expect(
 		lookups.filter(([pass]) => pass === "avatars").map(([, , after]) => after),

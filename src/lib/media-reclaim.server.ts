@@ -147,7 +147,8 @@ async function reclaim(io: ReclaimIO, candidate: Models.DefaultRow) {
 }
 
 // One bounded run: at most `limit` unattached assets and `avatarLimit` attached avatars
-// are examined, and no asset is started once `budgetMs` has elapsed.
+// are examined, and no asset is started once `budgetMs` has elapsed. `more` asks the
+// caller for the next run before its interval.
 export function mediaReclaimer(
 	io: () => ReclaimIO = liveIO,
 	{ limit = 10, avatarLimit = 50, budgetMs = 4_000 } = {},
@@ -175,7 +176,7 @@ export function mediaReclaimer(
 		const abandoned = await live.candidates("unattached", limit);
 		const done = await examine(abandoned);
 		// Rows are left behind this page: the caller may run again before its interval.
-		const more =
+		let more =
 			counts.reclaimed > 0 &&
 			(abandoned.length >= limit || done < abandoned.length);
 		if (live.now() < until) {
@@ -187,9 +188,11 @@ export function mediaReclaimer(
 			const walked = await examine(avatars, (a) => {
 				avatarCursor = a.$id;
 			});
-			// The last page was walked to its end: the next run starts over.
+			// The last page was walked to its end: the next run starts over. Until then the
+			// walk only moves forward, so it may also continue before the interval.
 			if (walked === avatars.length && avatars.length < avatarLimit)
 				avatarCursor = undefined;
+			else if (walked > 0) more = true;
 		}
 		return { ...counts, more };
 	};
