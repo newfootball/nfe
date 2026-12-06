@@ -33,3 +33,6 @@ infra/*/node_modules/
 
 # Local git worktrees used by agents.
 .worktrees/
+
+# Local proof reports written by scripts/*-proof.ts.
+evidence/
