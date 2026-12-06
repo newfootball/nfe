@@ -5,6 +5,8 @@ import type { Locale } from "../../lib/messages";
 import { Chevron, fieldClass, labelClass } from "../settings";
 import { useObjectUrl } from "./use-transfer";
 
+const tile =
+	"block overflow-hidden relative rounded-sm border-2 p-0.5 transition-colors";
 function FrameChoice({
 	file,
 	index,
@@ -19,10 +21,11 @@ function FrameChoice({
 	locale: Locale;
 }) {
 	const url = useObjectUrl(file),
-		t = mediaMessages[locale];
+		t = mediaMessages[locale],
+		percent = (FRAME_FRACTIONS[index] ?? 0) * 100;
 	return (
 		<label
-			className={`overflow-hidden relative block rounded-sm border p-0.5 transition-colors cursor-pointer focus-within:border-primary ${checked ? "border-primary" : "border-hair hover:border-foreground/40"}`}
+			className={`${tile} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring ${checked ? "border-primary" : "border-transparent hover:border-foreground/40"}`}
 		>
 			<input
 				type="radio"
@@ -33,28 +36,22 @@ function FrameChoice({
 			/>
 			<img
 				src={url || undefined}
-				alt={`${t.frame} ${(FRAME_FRACTIONS[index] ?? 0) * 100}%`}
-				className="block h-auto max-h-40 w-auto max-w-full rounded-xs mx-auto bg-muted"
+				alt={`${t.frame} ${percent}%`}
+				className="object-cover block aspect-3/4 w-full rounded-xs bg-muted"
 			/>
 			<span
-				className={`block py-1 text-center font-label tracking-[0.12em] uppercase text-[11px] tabular-nums ${checked ? "text-foreground" : "text-muted-foreground"}`}
+				className={`block pt-1 text-center text-[11px] tabular-nums ${checked ? "text-foreground" : "text-muted-foreground"}`}
 			>
-				{(FRAME_FRACTIONS[index] ?? 0) * 100}%
-				{checked ? ` · ${t.selected}` : ""}
+				{percent}%
 			</span>
 		</label>
 	);
 }
 export type CoverSource = "frame" | "custom" | "default";
-const coverLabel = {
-	frame: "coverAuto",
-	custom: "coverCustom",
-	default: "coverDefault",
-} as const;
+// The cover upload stays silent; `status` only surfaces when it needs the user.
 export function CoverField({
 	locale,
 	frames,
-	thumbnail,
 	coverUrl,
 	preparing,
 	source,
@@ -62,10 +59,11 @@ export function CoverField({
 	status,
 	onFrame,
 	onImport,
+	selected,
+	phase,
 }: {
 	locale: Locale;
 	frames: File[];
-	thumbnail: File | null;
 	coverUrl: string;
 	preparing: boolean;
 	source: CoverSource;
@@ -73,66 +71,65 @@ export function CoverField({
 	status: ReactNode;
 	onFrame: (file: File) => void;
 	onImport: (file: File) => void;
+	selected: File | null;
+	phase: string;
 }) {
 	const t = mediaMessages[locale];
-	let summary: string = t[coverLabel[source]];
-	if (preparing) summary = t.preparing;
-	else if (!thumbnail) summary = t.frames;
 	return (
-		<fieldset className="space-y-3 min-w-0 border-t border-hair pt-4">
+		<fieldset
+			disabled={preparing}
+			data-phase={phase}
+			className="space-y-3 min-w-0 border-t border-hair pt-4"
+		>
 			<legend className="sr-only">{t.thumbnail}</legend>
-			<div className="flex items-center gap-3">
-				{coverUrl ? (
-					<img
-						src={coverUrl}
-						alt={t.thumbnail}
-						className="object-cover block shrink-0 h-16 w-12 rounded-xs bg-muted"
-					/>
-				) : (
-					<span
-						aria-hidden="true"
-						className="block shrink-0 h-16 w-12 rounded-xs bg-muted"
-					/>
-				)}
-				<div className="min-w-0">
-					<p className={labelClass}>{t.thumbnail}</p>
-					<p aria-live="polite" className="text-[13px] text-muted-foreground">
-						{summary}
-					</p>
-				</div>
+			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+				<p aria-hidden="true" className={labelClass}>
+					{t.thumbnail}
+				</p>
+				<p aria-live="polite" className="text-[13px] text-muted-foreground">
+					{preparing ? t.preparing : t.coverHint}
+				</p>
 			</div>
-			{thumbnail && stalled && status}
-			<details className="group">
-				<summary className="flex items-center gap-2 w-fit list-none underline text-[13px] cursor-pointer underline-offset-4 [&::-webkit-details-marker]:hidden">
-					{t.editCover}
-					<span className="transition-transform group-open:rotate-90">
-						<Chevron />
-					</span>
-				</summary>
-				<div className="space-y-4 mt-4">
-					{frames.length > 0 && (
-						<fieldset disabled={preparing} className="min-w-0">
-							<legend className={`${labelClass} mb-3`}>{t.frames}</legend>
-							<div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-								{frames.map((file, index) => (
-									<FrameChoice
-										key={file.name}
-										file={file}
-										index={index}
-										checked={thumbnail === file}
-										locale={locale}
-										onChange={() => onFrame(file)}
-									/>
-								))}
-							</div>
-						</fieldset>
-					)}
-					<FilePicker
-						label={t.manual}
-						action={t.chooseImage}
-						empty={t.noFile}
+			<div
+				role="radiogroup"
+				aria-label={t.frames}
+				className="grid grid-cols-3 gap-2 sm:grid-cols-6"
+			>
+				{preparing &&
+					FRAME_FRACTIONS.map((fraction) => (
+						<span
+							key={fraction}
+							aria-hidden="true"
+							className="block aspect-3/4 rounded-sm bg-muted animate-pulse"
+						/>
+					))}
+				{frames.map((file, index) => (
+					<FrameChoice
+						key={file.name}
+						file={file}
+						index={index}
+						checked={selected === file}
+						locale={locale}
+						onChange={() => onFrame(file)}
+					/>
+				))}
+				{source !== "frame" && coverUrl && (
+					<figure className={`${tile} border-primary m-0`}>
+						<img
+							src={coverUrl}
+							alt={t.thumbnail}
+							className="object-cover block aspect-3/4 w-full rounded-xs bg-muted"
+						/>
+						<figcaption className="block pt-1 text-center text-[11px] text-foreground">
+							{source === "custom" ? t.coverCustom : t.coverDefault}
+						</figcaption>
+					</figure>
+				)}
+				<label className="flex flex-col items-center justify-center gap-1.5 min-h-24 rounded-sm border border-dashed border-hair p-2 text-center text-[12px] text-muted-foreground transition-colors cursor-pointer hover:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:text-foreground has-disabled:opacity-60 has-disabled:cursor-not-allowed">
+					<input
+						type="file"
 						accept="image/*"
-						disabled={preparing}
+						className="sr-only"
 						onChange={(event) => {
 							const input = event.currentTarget,
 								file = input.files?.[0];
@@ -140,9 +137,24 @@ export function CoverField({
 							if (file) onImport(file);
 						}}
 					/>
-					{thumbnail && !stalled && status}
-				</div>
-			</details>
+					<svg
+						aria-hidden="true"
+						width="20"
+						height="20"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.8"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+					>
+						<rect x="3" y="4" width="18" height="16" rx="2" />
+						<path d="M12 9v6M9 12h6" />
+					</svg>
+					{t.manual}
+				</label>
+			</div>
+			{stalled && status}
 		</fieldset>
 	);
 }
