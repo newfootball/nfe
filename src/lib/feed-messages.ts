@@ -30,6 +30,11 @@ export const feedMessages = {
 		ctaClear: "Effacer la recherche",
 		discoverPeople: "Profils à suivre",
 		discoverPosts: "Dernières vidéos",
+		favorites: "Favoris",
+		emptyLikes: "Les vidéos que tu aimes apparaîtront ici.",
+		emptyFavorites: "Les vidéos que tu enregistres apparaîtront ici.",
+		savedSignIn: "Connecte-toi pour retrouver tes j’aime et tes favoris.",
+		signIn: "Se connecter",
 	},
 	en: {
 		feed: "Posts",
@@ -62,5 +67,10 @@ export const feedMessages = {
 		ctaClear: "Clear search",
 		discoverPeople: "Profiles to follow",
 		discoverPosts: "Latest videos",
+		favorites: "Saved",
+		emptyLikes: "Videos you like will show up here.",
+		emptyFavorites: "Videos you save will show up here.",
+		savedSignIn: "Sign in to find your likes and saved videos.",
+		signIn: "Sign in",
 	},
 } as const;

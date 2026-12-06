@@ -4,9 +4,9 @@ import {
 	Link,
 	stripSearchParams,
 } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { z } from "zod/mini";
-import { ExploreEmpty } from "../components/feed/empty-state";
+import { EmptyState, ExploreEmpty } from "../components/feed/empty-state";
 import {
 	ExplorePostRow,
 	ExploreUserRow,
@@ -27,12 +27,17 @@ import { PlaceIdSchema } from "../lib/geo-contract";
 import { geoMessages } from "../lib/geo-messages";
 import { badgeOptions } from "../lib/home";
 import { homeMessages } from "../lib/home-messages";
-import { messages, toLocale } from "../lib/messages";
+import { savedOptions } from "../lib/interactions";
+import { type SavedKind, savedKinds } from "../lib/interactions-input";
+import { type Locale, messages, toLocale } from "../lib/messages";
 import { getPublicPageContext } from "../lib/public-pages";
 import { publicHead, siteSeo } from "../lib/seo";
 export const ExploreSearchSchema = z.object({
 	q: z._default(z.catch(SearchTextSchema, ""), ""),
-	tab: z._default(z.catch(z.enum(["top", "users", "posts"]), "top"), "top"),
+	tab: z._default(
+		z.catch(z.enum(["top", "users", "posts", ...savedKinds]), "top"),
+		"top",
+	),
 	sort: z._default(z.catch(z.enum(exploreSorts), "for-you"), "for-you"),
 	city: z.catch(z.optional(PlaceIdSchema), undefined),
 	cityLabel: z.catch(
@@ -45,28 +50,37 @@ export const exploreSearchDefaults = {
 	tab: "top",
 	sort: "for-you",
 } as const;
-function exploreRequest(search: z.infer<typeof ExploreSearchSchema>) {
+type ExploreSearch = z.infer<typeof ExploreSearchSchema>;
+const isSaved = (tab: ExploreSearch["tab"]): tab is SavedKind =>
+	(savedKinds as readonly string[]).includes(tab);
+function exploreRequest(search: ExploreSearch) {
+	const tab = isSaved(search.tab) ? "top" : search.tab;
 	return {
 		q: search.q,
-		tab: search.tab,
-		...(search.tab === "users" && search.city ? { city: search.city } : {}),
+		tab,
+		...(tab === "users" && search.city ? { city: search.city } : {}),
 	};
 }
 const viewerSignedIn = (badge: unknown) =>
 	badge === undefined ? null : badge !== null;
 
-const exploreFiltered = (search: z.infer<typeof ExploreSearchSchema>) =>
+const exploreFiltered = (search: ExploreSearch) =>
 	Boolean(search.q || (search.tab === "users" && search.city));
 export const Route = createFileRoute("/$locale/explore")({
 	validateSearch: ExploreSearchSchema,
 	search: { middlewares: [stripSearchParams(exploreSearchDefaults)] },
-	loaderDeps: ({ search }) => exploreRequest(search),
-	loader: async ({ context, deps }) => {
+	loaderDeps: ({ search }) => ({
+		...exploreRequest(search),
+		saved: isSaved(search.tab),
+	}),
+	loader: async ({ context, deps: { saved, ...deps } }) => {
 		const [seo] = await Promise.all([
 			getPublicPageContext(),
-			context.queryClient.ensureInfiniteQueryData(
-				exploreOptions(context.locale, deps),
-			),
+			saved
+				? null
+				: context.queryClient.ensureInfiniteQueryData(
+						exploreOptions(context.locale, deps),
+					),
 		]);
 		return { origin: seo.origin };
 	},
@@ -92,8 +106,13 @@ function Page() {
 		search = Route.useSearch(),
 		navigate = Route.useNavigate();
 	const t = feedMessages[locale],
-		query = useInfiniteQuery(exploreOptions(locale, exploreRequest(search))),
+		saved = isSaved(search.tab) ? search.tab : null,
+		query = useInfiniteQuery({
+			...exploreOptions(locale, exploreRequest(search)),
+			enabled: !saved,
+		}),
 		badge = useQuery(badgeOptions).data,
+		signedIn = viewerSignedIn(badge),
 		scout = badge?.scout === true;
 	const [text, setText] = useState(search.q);
 	useEffect(() => {
@@ -106,8 +125,13 @@ function Page() {
 		}, 400);
 		return () => clearTimeout(timer);
 	}, [text, search, navigate]);
-	const tabs = ["top", "users", "posts"] as const;
-	const pages = query.data?.pages,
+	const tabs = [
+		"top",
+		"users",
+		"posts",
+		...(signedIn || saved ? savedKinds : []),
+	] as const;
+	const pages = saved ? undefined : query.data?.pages,
 		data = pages && {
 			users: pages.flatMap((page) => page.users),
 			posts: pages.flatMap((page) => page.posts),
@@ -124,7 +148,7 @@ function Page() {
 				<h1 className="font-oswald text-2xl font-bold tracking-wide uppercase">
 					{t.explore}
 				</h1>
-				<label className="relative block mt-5">
+				<label className={saved ? "hidden" : "relative block mt-5"}>
 					<span className="sr-only">{t.search}</span>
 					<Icon
 						name="search"
@@ -142,7 +166,7 @@ function Page() {
 			</header>
 			<nav
 				aria-label={t.explore}
-				className="flex gap-6 border-b border-hair mt-4 px-4 sm:px-0"
+				className="overflow-x-auto flex gap-6 border-b border-hair mt-4 px-4 whitespace-nowrap sm:px-0"
 			>
 				{tabs.map((tab) => (
 					<Link
@@ -221,8 +245,9 @@ function Page() {
 					))}
 				</nav>
 			)}
-			{query.isPending && <FeedPending locale={locale} />}
-			{query.isError && (
+			{saved && <SavedPosts kind={saved} locale={locale} signedIn={signedIn} />}
+			{!saved && query.isPending && <FeedPending locale={locale} />}
+			{!saved && query.isError && (
 				<div role="alert" className="space-y-3 px-4 py-10 sm:px-0">
 					<p className="text-sm text-muted-foreground">{t.error}</p>
 					<Button variant="outline" onClick={() => query.refetch()}>
@@ -230,11 +255,11 @@ function Page() {
 					</Button>
 				</div>
 			)}
-			{empty && (
+			{empty && !isSaved(search.tab) && (
 				<ExploreEmpty
 					locale={locale}
 					tab={search.tab}
-					signedIn={viewerSignedIn(badge)}
+					signedIn={signedIn}
 					filtered={exploreFiltered(search)}
 				/>
 			)}
@@ -269,7 +294,7 @@ function Page() {
 					))}
 				</div>
 			)}
-			{query.hasNextPage && (
+			{!saved && query.hasNextPage && (
 				<div className="flex justify-center px-4 py-6 sm:px-0">
 					<Button
 						variant="outline"
@@ -281,5 +306,87 @@ function Page() {
 				</div>
 			)}
 		</div>
+	);
+}
+function SavedPosts({
+	kind,
+	locale,
+	signedIn,
+}: {
+	kind: SavedKind;
+	locale: Locale;
+	signedIn: boolean | null;
+}) {
+	const t = feedMessages[locale],
+		query = useInfiniteQuery({
+			...savedOptions(kind),
+			enabled: signedIn === true,
+		}),
+		posts = query.data?.pages.flatMap((page) => page.posts) ?? [];
+	let body: ReactNode = null;
+	if (signedIn === false)
+		body = (
+			<div className="flex flex-col items-center gap-3 px-4 py-14 text-center text-muted-foreground">
+				<Icon name={kind === "likes" ? "heart" : "save"} className="size-10" />
+				<p className="text-sm">{t.savedSignIn}</p>
+				<Link
+					to="/$locale/sign-in"
+					params={{ locale }}
+					search={{ returnTo: `/${locale}/explore?tab=${kind}` }}
+					className="mt-2 font-semibold text-[13px] text-primary hover:underline"
+				>
+					{t.signIn}
+				</Link>
+			</div>
+		);
+	else if (signedIn === null || query.isPending)
+		body = <FeedPending locale={locale} />;
+	else if (query.isError)
+		body = (
+			<div role="alert" className="space-y-3 px-4 py-10 sm:px-0">
+				<p className="text-sm text-muted-foreground">{t.error}</p>
+				<Button variant="outline" onClick={() => query.refetch()}>
+					{messages[locale].retry}
+				</Button>
+			</div>
+		);
+	else if (!posts.length)
+		body = (
+			<EmptyState
+				locale={locale}
+				icon={kind === "likes" ? "heart" : "save"}
+				title={t.empty}
+				hint={kind === "likes" ? t.emptyLikes : t.emptyFavorites}
+				actions={["explore"]}
+			/>
+		);
+	else
+		body = (
+			<div className="divide-y divide-hair border-b border-hair">
+				{posts.map((post) => (
+					<ExplorePostRow
+						key={post.id}
+						post={post}
+						locale={locale}
+						now={query.dataUpdatedAt}
+					/>
+				))}
+			</div>
+		);
+	return (
+		<>
+			{body}
+			{query.hasNextPage && (
+				<div className="flex justify-center px-4 py-6 sm:px-0">
+					<Button
+						variant="outline"
+						disabled={query.isFetchingNextPage}
+						onClick={() => void query.fetchNextPage()}
+					>
+						{t.more}
+					</Button>
+				</div>
+			)}
+		</>
 	);
 }

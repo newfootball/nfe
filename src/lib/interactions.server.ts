@@ -9,9 +9,9 @@ import {
 } from "./auth-context.server";
 import { readPost } from "./feed.server";
 import type {
-	FavoritePage,
 	InteractionChange,
 	InteractionEvent,
+	SavedPage,
 } from "./interactions-contract";
 import {
 	atomic,
@@ -23,7 +23,7 @@ import {
 	snapshot,
 	visible,
 } from "./interactions-db.server";
-import type { FavoriteInput, PairInput } from "./interactions-input";
+import type { PairInput, SavedInput } from "./interactions-input";
 import {
 	interactionCursor,
 	parseInteractionCursor,
@@ -116,11 +116,14 @@ export function changeInteraction(input: Validated<PairInput>) {
 		return { state: await snapshot(id, viewer.id), event: emitted };
 	});
 }
-export function readFavorites(input: Validated<FavoriteInput>) {
-	return boundary(async (): Promise<FavoritePage> => {
+// Likes rows carry no read permission, so they are listed with the feed reader
+// key, always scoped to the signed-in viewer.
+export function readSaved(input: Validated<SavedInput>) {
+	return boundary(async (): Promise<SavedPage> => {
 		const { viewer, sessionClient } = await identity();
 		if (!input.valid) throw new AuthFailure("invalid");
-		const c = connection(),
+		const { kind } = input.data,
+			c = connection(),
 			queries = [
 				Query.equal("userId", viewer.id),
 				Query.orderDesc("createdAt"),
@@ -128,7 +131,7 @@ export function readFavorites(input: Validated<FavoriteInput>) {
 				Query.limit(21),
 				Query.select(["$id", "userId", "postId", "createdAt"]),
 			];
-		const scope = `favorites:${viewer.id}`;
+		const scope = `${kind}:${viewer.id}`;
 		let pivot: ReturnType<typeof parseInteractionCursor>;
 		try {
 			pivot = parseInteractionCursor(scope, input.data.cursor);
@@ -145,9 +148,10 @@ export function readFavorites(input: Validated<FavoriteInput>) {
 					]),
 				]),
 			);
-		const r = await new TablesDB(sessionClient).listRows({
+		const db = kind === "likes" ? c.reader() : new TablesDB(sessionClient);
+		const r = await db.listRows({
 			databaseId: c.databaseId,
-			tableId: "favorites",
+			tableId: kind,
 			queries,
 			total: false,
 		});

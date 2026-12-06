@@ -16,8 +16,8 @@ import {
 	parseInteractionCursor,
 	validateCommentCreate,
 	validateCommentDelete,
-	validateFavoritePage,
 	validateInteractionPair,
+	validateSavedPage,
 } from "../src/lib/interactions-input";
 
 const state: InteractionState = {
@@ -43,7 +43,11 @@ describe("interaction boundaries", () => {
 			validateInteractionPair({ id: "post", kind: "like", active: "false" })
 				.valid,
 		).toBe(false);
-		expect(validateFavoritePage({ userId: "b" }).valid).toBe(false);
+		expect(validateSavedPage({ userId: "b" }).valid).toBe(false);
+		expect(validateSavedPage({ kind: "likes" }).valid).toBe(true);
+		expect(validateSavedPage({ kind: "favorites" }).valid).toBe(true);
+		expect(validateSavedPage({ kind: "comments" }).valid).toBe(false);
+		expect(validateSavedPage({ kind: "likes", userId: "b" }).valid).toBe(false);
 		expect(
 			validateCommentDelete({ id: "post", commentId: "comment", userId: "a" })
 				.valid,

@@ -2,8 +2,8 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import {
 	changeInteraction,
-	readFavorites,
 	readInteractionState,
+	readSaved,
 } from "./interactions.server";
 import {
 	createComment,
@@ -11,12 +11,13 @@ import {
 	removeComment,
 } from "./interactions-comments.server";
 import {
+	type SavedKind,
 	validateCommentCreate,
 	validateCommentDelete,
-	validateFavoritePage,
 	validateInteractionPage,
 	validateInteractionPair,
 	validateInteractionTarget,
+	validateSavedPage,
 } from "./interactions-input";
 
 const getInteractionState = createServerFn({ method: "GET" })
@@ -34,9 +35,9 @@ export const deletePostComment = createServerFn({ method: "POST" })
 const getComments = createServerFn({ method: "GET" })
 	.validator(validateInteractionPage)
 	.handler(({ data }) => readComments(data));
-const getFavorites = createServerFn({ method: "GET" })
-	.validator(validateFavoritePage)
-	.handler(({ data }) => readFavorites(data));
+const getSaved = createServerFn({ method: "GET" })
+	.validator(validateSavedPage)
+	.handler(({ data }) => readSaved(data));
 export const interactionOptions = (id: string) =>
 	queryOptions({
 		queryKey: ["interactions", "state", id],
@@ -65,12 +66,12 @@ export const commentsOptions = (id: string) =>
 		gcTime: 0,
 		retry: false,
 	});
-export const favoritesOptions = () =>
+export const savedOptions = (kind: SavedKind) =>
 	infiniteQueryOptions({
-		queryKey: ["interactions", "favorites"],
+		queryKey: ["interactions", kind],
 		initialPageParam: null as string | null,
 		queryFn: async ({ pageParam, signal }) => {
-			const r = await getFavorites({ data: { cursor: pageParam } });
+			const r = await getSaved({ data: { kind, cursor: pageParam } });
 			signal.throwIfAborted();
 			if (!r.ok) throw new Error(r.error);
 			return r.value;
