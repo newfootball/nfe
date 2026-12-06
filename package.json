@@ -40,6 +40,7 @@
 		"feed:proof": "bun scripts/feed-proof.ts",
 		"media:proof": "bun scripts/media-proof.ts",
 		"media:recover": "bun scripts/media-recover.ts",
+		"media:covers": "bun scripts/media-covers.ts",
 		"local": "bun scripts/local-runtime.ts",
 		"local:proof": "bun scripts/local-runtime-proof.ts",
 		"local:repro": "bun scripts/local-runtime-repro.ts",
