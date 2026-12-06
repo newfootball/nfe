@@ -4,6 +4,8 @@ type Counts = {
 	notifications?: { examined?: number; error?: string };
 	exports?: { examined?: number; purged?: number; error?: string };
 	outbox?: { pending?: number; failed?: number; error?: string };
+	// Present only on the ticks where a media reclaim ran: every run is logged.
+	reclaim?: object;
 };
 
 type OutboxGauge = { pending: number; failed: number };
@@ -48,7 +50,8 @@ export function startConsumer(options: {
 				counts.notifications?.error ||
 				counts.exports?.examined ||
 				counts.exports?.purged ||
-				counts.exports?.error
+				counts.exports?.error ||
+				counts.reclaim
 			)
 				options.emit("consumer", { ...counts, ms });
 		} catch (error) {

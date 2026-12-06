@@ -141,9 +141,47 @@ export function inspectContent(
 	return { width: v.width, height: v.height, codec: "webp" };
 }
 
-// An unattached asset untouched for this long is abandoned: operations may reclaim it
-// (scripts/media-recover.ts) and it stops counting toward its owner's active assets.
+// An unattached asset untouched for this long is abandoned: it stops counting toward its
+// owner's active assets and the background consumer reclaims it (media-reclaim.server.ts).
 export const ABANDONED_AFTER_MS = 24 * 3600_000;
+
+// Whether an asset may be reclaimed. Attached post media never is; an attached avatar
+// only once it is no longer its owner's profile image, which the caller looks up.
+export function reclaimVerdict(
+	asset: {
+		state: string;
+		kind: string;
+		leaseUntil?: string | null;
+		updatedAt: string;
+	},
+	now: number,
+): "free" | "superseded-avatar-only" | "held" {
+	if (asset.leaseUntil && Date.parse(asset.leaseUntil) > now) return "held";
+	if (
+		asset.state !== "CANCELLED" &&
+		Date.parse(asset.updatedAt) > now - ABANDONED_AFTER_MS
+	)
+		return "held";
+	if (asset.state !== "ATTACHED") return "free";
+	return asset.kind === "avatar" ? "superseded-avatar-only" : "held";
+}
+
+// The purge consumer retries a discarded row while it names an upload or a version. An
+// interrupted initialization may hold an upload the row never recorded: mark it pending.
+const UNRECORDED_UPLOAD = "unrecorded";
+export function discardPatch(asset: {
+	uploadId?: string | null;
+	versionId?: string | null;
+}) {
+	return {
+		state: "CANCELLED",
+		leaseUntil: null,
+		metadataJson: null,
+		...(asset.uploadId || asset.versionId
+			? {}
+			: { uploadId: UNRECORDED_UPLOAD }),
+	};
+}
 
 export class MediaRetryError extends Error {
 	constructor(readonly reason: "busy" | "limit") {
