@@ -1,7 +1,8 @@
 // Demo content set for client demos (issue #148). Every identity is fictional.
 // Pure: `buildDemo(now)` returns the rows the seed writes, with ids fixed so a
 // re-run updates the same rows and dates relative to `now` so recency lists
-// (Récents, Populaires, home activity) keep showing them.
+// keep showing them. No posts: a post without media renders as an empty card,
+// so demo videos are published through the app as each demo account.
 import { createHash } from "node:crypto";
 import { Permission, Role } from "node-appwrite";
 import {
@@ -34,7 +35,6 @@ export type DemoAccount = {
 	isOpen: boolean | null;
 	verified: boolean;
 	biography: string;
-	videos: string[];
 };
 
 // [lon, lat], the order Appwrite point columns and profile_locations use.
@@ -77,12 +77,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		verified: false,
 		biography:
 			"Attaquant pied droit, 19 ans. Appels en profondeur et finition dans la surface.",
-		videos: [
-			"Doublé contre l'US Estaque",
-			"Frappe enroulée en lucarne",
-			"Appel en profondeur et finition",
-			"Reprise de volée à l'entraînement",
-		],
 	},
 	{
 		id: "demo-lucas-ferrand",
@@ -97,11 +91,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		verified: false,
 		biography:
 			"Milieu relayeur gaucher, 21 ans. Je casse les lignes à la passe.",
-		videos: [
-			"Passe décisive entre les lignes",
-			"Séquence de conservation sous pression",
-			"Coup franc direct",
-		],
 	},
 	{
 		id: "demo-moussa-diakhaby",
@@ -115,11 +104,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		isOpen: true,
 		verified: false,
 		biography: "Ailier droit, 18 ans. Vitesse, un contre un et centres.",
-		videos: [
-			"Dribble et centre en retrait",
-			"Accélération sur 40 mètres",
-			"But après un crochet",
-		],
 	},
 	{
 		id: "demo-theo-garnier",
@@ -133,7 +117,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		isOpen: true,
 		verified: false,
 		biography: "Gardien de but, 22 ans. Jeu au pied et sorties aériennes.",
-		videos: ["Double arrêt réflexe", "Penalty repoussé en fin de match"],
 	},
 	{
 		id: "demo-ines-morel",
@@ -148,7 +131,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		verified: false,
 		biography:
 			"Latérale gauche, 20 ans. Montées offensives et centres du gauche.",
-		videos: ["Tacle glissé et relance", "Centre du gauche pour le but"],
 	},
 	{
 		id: "demo-karim-saidi",
@@ -162,7 +144,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		isOpen: null,
 		verified: false,
 		biography: "Entraîneur des U19. Pressing haut et jeu de transition.",
-		videos: ["Atelier de pressing à six", "Exercice de transition rapide"],
 	},
 	{
 		id: "demo-as-calanques-fc",
@@ -176,7 +157,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		isOpen: null,
 		verified: false,
 		biography: "Club amateur marseillais, de l'école de foot aux seniors.",
-		videos: ["Présentation du club"],
 	},
 	{
 		id: "demo-claire-dubreuil",
@@ -190,7 +170,6 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		isOpen: null,
 		verified: true,
 		biography: "Recruteuse. Je suis les jeunes talents du National.",
-		videos: [],
 	},
 ];
 
@@ -210,33 +189,6 @@ export const DEMO_FOLLOWS: [string, string][] = [
 	["demo-moussa-diakhaby", "demo-lucas-ferrand"],
 	["demo-theo-garnier", "demo-ines-morel"],
 	["demo-as-calanques-fc", yanis],
-];
-// [liker, post owner, post index]
-const LIKES: [string, string, number][] = [
-	[claire, yanis, 0],
-	[claire, yanis, 1],
-	[claire, "demo-moussa-diakhaby", 0],
-	["demo-karim-saidi", yanis, 0],
-	["demo-karim-saidi", yanis, 2],
-	["demo-lucas-ferrand", yanis, 0],
-	["demo-moussa-diakhaby", yanis, 1],
-	["demo-theo-garnier", yanis, 3],
-	["demo-ines-morel", "demo-lucas-ferrand", 0],
-	[yanis, "demo-lucas-ferrand", 1],
-	[yanis, "demo-karim-saidi", 0],
-	["demo-as-calanques-fc", yanis, 0],
-	["demo-moussa-diakhaby", "demo-theo-garnier", 0],
-	["demo-lucas-ferrand", "demo-moussa-diakhaby", 2],
-	[claire, "demo-ines-morel", 1],
-];
-// [author, post owner, post index, content]
-const COMMENTS: [string, string, number, string][] = [
-	["demo-karim-saidi", yanis, 0, "Très bon timing sur l'appel, continue."],
-	["demo-lucas-ferrand", yanis, 1, "Quelle frappe, propre !"],
-	[yanis, "demo-lucas-ferrand", 0, "La passe est parfaite, merci frère."],
-	["demo-ines-morel", "demo-moussa-diakhaby", 0, "Le crochet est superbe."],
-	["demo-as-calanques-fc", "demo-karim-saidi", 0, "Belle séance, coach."],
-	["demo-theo-garnier", yanis, 3, "Celle-là, je ne l'arrête pas."],
 ];
 // [from, to, content]
 const MESSAGES: [string, string, string][] = [
@@ -277,8 +229,6 @@ export function conversationId(a: string, b: string) {
 		.digest("hex")
 		.slice(0, 36);
 }
-export const postId = (owner: string, index: number) =>
-	`${owner.replace(/^demo-/, "demo-p-")}-${index + 1}`;
 export const emailOf = (account: DemoAccount) =>
 	`${account.id.replace(/^demo-/, "").replace(/-/g, ".")}@${DEMO_EMAIL_DOMAIN}`;
 const short = (value: string) =>
@@ -351,40 +301,9 @@ export function buildDemo(now: Date): Demo {
 	const base = now.getTime();
 	const at = (ago: number) => new Date(base - ago).toISOString();
 	const rows: DemoRow[] = [];
-	const postAt = new Map<string, number>();
 	DEMO_ACCOUNTS.forEach((a, i) => {
 		rows.push(...profileRows(a, at, i));
-		a.videos.forEach((title, v) => {
-			const id = postId(a.id, v);
-			const ago = (1 + ((i * 3 + v * 5) % 14)) * DAY + i * HOUR;
-			postAt.set(id, ago);
-			const createdAt = at(ago);
-			rows.push({
-				tableId: "posts",
-				rowId: id,
-				data: {
-					slug: id,
-					userId: a.id,
-					title,
-					titleFolded: fold(title),
-					description: `${title}. ${a.name}, ${CITY_NAMES[a.city].split(",")[0]}.`,
-					descriptionFolded: fold(
-						`${title}. ${a.name}, ${CITY_NAMES[a.city].split(",")[0]}.`,
-					),
-					type: null,
-					status: "PUBLISHED",
-					createdAt,
-					updatedAt: createdAt,
-					publishedAt: createdAt,
-					expiresAt: null,
-					validatedAt: null,
-				},
-				permissions: publicRead,
-			});
-		});
 	});
-	const after = (post: string, hours: number) =>
-		at(Math.max((postAt.get(post) ?? DAY) - hours * HOUR, HOUR));
 	DEMO_FOLLOWS.forEach(([from, to], i) => {
 		const createdAt = at((20 - i) * DAY);
 		rows.push({
@@ -397,32 +316,6 @@ export function buildDemo(now: Date): Demo {
 				updatedAt: createdAt,
 			},
 			permissions: publicRead,
-		});
-	});
-	LIKES.forEach(([user, owner, index], i) => {
-		const post = postId(owner, index);
-		const createdAt = after(post, 2 + i);
-		rows.push({
-			tableId: "likes",
-			rowId: `demo-l-${short(`${user}>${post}`)}`,
-			data: { userId: user, postId: post, createdAt, updatedAt: createdAt },
-			permissions: [],
-		});
-	});
-	COMMENTS.forEach(([user, owner, index, content], i) => {
-		const post = postId(owner, index);
-		const createdAt = after(post, 3 + i);
-		rows.push({
-			tableId: "comments",
-			rowId: `demo-c-${short(`${user}>${post}>${i}`)}`,
-			data: {
-				userId: user,
-				postId: post,
-				content,
-				createdAt,
-				updatedAt: createdAt,
-			},
-			permissions: [],
 		});
 	});
 	const conversation = conversationId(claire, yanis);

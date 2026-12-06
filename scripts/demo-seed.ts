@@ -11,8 +11,8 @@
 // START_APPWRITE_DATABASE and NFE_DEMO_SEED_KEY (users.read, users.write,
 // rows.read, rows.write). NFE_DEMO_PASSWORD, when set, becomes the password of
 // every demo account so the presenter can sign in as them.
-// No video is uploaded: posts carry no media row until videos are published
-// through the app (Backblaze is never called from here).
+// No post is seeded: a post without media is an empty card. Demo videos are
+// published through the app as each demo account (Backblaze is never called).
 import { Client, Query, TablesDB, Users } from "node-appwrite";
 import {
 	buildDemo,
@@ -59,7 +59,7 @@ const bump = (count: Count, key: string) => {
 	count[key] = (count[key] ?? 0) + 1;
 };
 
-const UNIQUE: Record<string, string> = { profiles: "name", posts: "slug" };
+const UNIQUE: Record<string, string> = { profiles: "name" };
 /** Rows of other owners already holding this row's unique value. */
 async function uniqueClashes(store: Store, row: DemoRow) {
 	const field = UNIQUE[row.tableId];

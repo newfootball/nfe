@@ -587,26 +587,25 @@ for a manual purge. Delete the key afterwards.
 `demo:seed` writes a fictional content set for client demos (`scripts/demo-dataset.ts`):
 five players (Yanis Belkacem, Lucas Ferrand, Moussa Diakhaby, Théo Garnier, Inès Morel), a
 coach (Karim Saïdi), a club (AS Calanques FC) and a verified recruiter (Claire Dubreuil), in
-Marseille, Lyon, Lille, Nantes, Bordeaux and Paris, with 17 published posts, 11 follows,
-15 likes, 6 comments and one conversation between Claire and Yanis. No real player is named.
+Marseille, Lyon, Lille, Nantes, Bordeaux and Paris, with 11 follows and one conversation
+between Claire and Yanis. No real player is named. It seeds no post, like or comment: a post
+without media shows an empty player in the feed.
 
-- Ids are fixed (`demo-<name>`, `demo-p-…`, `demo-f-…`), so a re-run updates the same rows
-  and never duplicates them. Dates are relative to the run, so re-run it before a demo to
-  keep the posts in the recent lists.
+- Ids are fixed (`demo-<name>`, `demo-f-…`, `demo-m-…`), so a re-run updates the same rows
+  and never duplicates them. Dates are relative to the run.
 - Accounts carry the Auth label `demo` and an `@demo.example.com` email. Set
   `NFE_DEMO_PASSWORD` (8+ characters) to give them a password so the presenter can sign in;
   without it the accounts cannot sign in. Their email is marked verified. A user with a demo id
   and the demo email but no label (a run cut short) is treated as a demo account.
 - The run is blocked, before any write, when a required schema marker is missing (`home-v1`,
   `geo-v1`, `scout-v1`, `scouting-v1`, `scouting-v2`, `messaging-v1`), when a demo id belongs
-  to an account without the `demo` label, or when a demo profile name or post slug is taken.
+  to an account without the `demo` label, or when a demo profile name is taken.
 - A loopback endpoint needs no flag. Any other endpoint needs `--target=<host>` equal to the
   `START_APPWRITE_ENDPOINT` host and `NFE_DEMO_SEED_CONFIRM=1`; a `COOLIFY_*` variable in the
   shell always refuses. Never point it at production without the client's agreement.
-- Videos are not uploaded: posts have no media, so the feed shows their player frame and
-  playing it fails. Before a demo, sign in as each demo account and publish its videos through
-  the app (the B2 upload goes through the normal flow), or only show profiles, scouting and
-  messages. The demo step where Yanis signs up live needs `remove` first: his name is unique.
+- Videos come from the app: before a demo, sign in as each demo account and publish its
+  videos (the B2 upload goes through the normal flow). The #148 production clips were
+  published that way. The demo step where Yanis signs up live needs `remove` first: his name is unique.
 - Key scopes: `users.read`, `users.write`, `rows.read`, `rows.write`.
 
 ```sh
