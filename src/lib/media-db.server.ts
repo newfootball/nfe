@@ -239,6 +239,33 @@ export function leased<T>(
 ) {
 	return leasedWith(liveIO(), id, ownerId, target, allowed, run);
 }
+// The owner's own cancel, fenced on the account like every request that publishes an
+// asset or makes it the profile image: one of two racing transactions replays and sees
+// what the other committed, so an attached asset is never cancelled. The asset is
+// returned as it was read, for the purge that follows.
+export async function discardOwnWith(io: MediaIO, id: string, ownerId: string) {
+	return transactionWith(io, async (db, tx) => {
+		await io.fence(tx, [ownerId]);
+		const a = await row(db, assetTable, id, tx);
+		assertOwner(a, ownerId);
+		if (
+			!["ALLOCATED", "UPLOADING", "READY", "REJECTED", "CANCELLED"].includes(
+				a.state,
+			)
+		)
+			throw new AuthFailure("forbidden");
+		await patch(
+			db,
+			id,
+			{ state: "CANCELLED", leaseUntil: null, metadataJson: null },
+			tx,
+		);
+		return a;
+	});
+}
+export function discardOwn(id: string, ownerId: string) {
+	return discardOwnWith(liveIO(), id, ownerId);
+}
 // Unattached assets count toward the owner's limit until they are abandoned.
 export function activeAssetQueries(ownerId: string, now = Date.now()) {
 	return [

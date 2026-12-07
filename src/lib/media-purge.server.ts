@@ -12,11 +12,13 @@ import { mediaPath } from "./media-contract";
 import {
 	assetTable,
 	databaseId,
+	type MediaIO,
 	mediaDB,
 	patch,
 	row,
-	transaction,
+	transactionWith,
 } from "./media-db.server";
+import { namedByPost } from "./media-policy";
 import { objectRef, storage } from "./media-storage.server";
 
 const discarded = ["CANCELLED", "REJECTED"];
@@ -95,15 +97,30 @@ async function purgeKey(ref: ObjectRef) {
 		s3.destroy();
 	}
 }
-// Deletes every version, delete marker and pending multipart upload of a discarded asset key.
-async function purgeDiscarded(id: string) {
-	const db = mediaDB(true),
-		a = await row(db, assetTable, id);
-	if (!discarded.includes(a.state)) throw new AuthFailure("forbidden");
-	const ref = objectRef(a);
-	if (await referenced(db, a)) throw new AuthFailure("forbidden");
-	await purgeKey(ref);
-	await transaction(async (db, tx) => {
+// The database and storage a purge runs against; tests inject both.
+export type PurgeIO = Pick<MediaIO, "db" | "pause"> & {
+	objectRef: (a: Models.DefaultRow) => ObjectRef;
+	purgeKey: (ref: ObjectRef) => Promise<void>;
+};
+const liveIO = (): PurgeIO => ({
+	db: mediaDB(true),
+	pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+	objectRef,
+	purgeKey,
+});
+// Deletes every version, delete marker and pending multipart upload of a discarded asset
+// key. Media a post names is refused before storage is touched, like the reclaimer holds it.
+export async function purgeDiscardedWith(io: PurgeIO, id: string) {
+	const a = await row(io.db, assetTable, id);
+	if (
+		!discarded.includes(a.state) ||
+		namedByPost({ kind: a.kind, postId: a.postId })
+	)
+		throw new AuthFailure("forbidden");
+	const ref = io.objectRef(a);
+	if (await referenced(io.db, a)) throw new AuthFailure("forbidden");
+	await io.purgeKey(ref);
+	await transactionWith(io, async (db, tx) => {
 		const current = await row(db, assetTable, id, tx);
 		if (!discarded.includes(current.state)) throw new AuthFailure("forbidden");
 		await patch(db, id, { uploadId: null, versionId: null }, tx);
@@ -111,24 +128,30 @@ async function purgeDiscarded(id: string) {
 }
 export async function purgeQuietly(id: string) {
 	try {
-		await purgeDiscarded(id);
+		await purgeDiscardedWith(liveIO(), id);
 		return true;
 	} catch {
 		return false;
 	}
+}
+// The purge queue: discarded rows that still name an upload or a version, oldest first.
+// A row that carries a post is never queued: the purge would refuse it on every run.
+export function purgeQueries(limit: number, now: number) {
+	return [
+		Query.equal("state", discarded),
+		Query.isNull("postId"),
+		Query.or([Query.isNotNull("versionId"), Query.isNotNull("uploadId")]),
+		Query.lessThan("updatedAt", new Date(now - 60_000).toISOString()),
+		Query.orderAsc("updatedAt"),
+		Query.limit(limit),
+	];
 }
 export async function consumeMediaPurges(limit: number) {
 	const db = mediaDB(true);
 	const pending = await db.listRows({
 		databaseId: databaseId(),
 		tableId: assetTable,
-		queries: [
-			Query.equal("state", discarded),
-			Query.or([Query.isNotNull("versionId"), Query.isNotNull("uploadId")]),
-			Query.lessThan("updatedAt", new Date(Date.now() - 60_000).toISOString()),
-			Query.orderAsc("updatedAt"),
-			Query.limit(limit),
-		],
+		queries: purgeQueries(limit, Date.now()),
 		total: false,
 	});
 	let purged = 0,
