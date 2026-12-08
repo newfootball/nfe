@@ -327,6 +327,33 @@ test("a publish committing under the cancel's read makes it replay and refuse", 
 	});
 });
 
+test("a cancel refuses media a post names and leaves the row untouched", async () => {
+	const { store, io } = scene();
+	// An imported original stays REJECTED beside its delivery; the post lifecycle needs it so.
+	const original = {
+		ownerId: owner,
+		kind: "original-video",
+		state: "REJECTED",
+		postId: "post",
+		leaseUntil: null,
+		metadataJson: JSON.stringify({
+			role: "original",
+			source: "media",
+			sourceId: "video",
+		}),
+		versionId: "v1",
+	};
+	store.seed(assets, "original", original);
+	const error = await failure(() => discardOwnWith(io, "original", owner));
+	expect(error).toBeInstanceOf(AuthFailure);
+	expect((error as InstanceType<typeof AuthFailure>).reason).toBe("forbidden");
+	expect(store.value(assets, "original")).toEqual(original);
+	// The same row without a post is an ordinary rejected upload and can be cancelled.
+	store.seed(assets, "rejected", { ...original, kind: "video", postId: null });
+	await discardOwnWith(io, "rejected", owner);
+	expect(store.value(assets, "rejected")?.state).toBe("CANCELLED");
+});
+
 test("a cancel is refused while the owner's account is under deletion", async () => {
 	const { store, io, pauses } = scene();
 	store.seed(anchors, owner, { state: "PREPARING" });

@@ -14,6 +14,7 @@ import {
 	ABANDONED_AFTER_MS,
 	acceptsOperationResult,
 	MediaRetryError,
+	namedByPost,
 	uploadIdentity,
 } from "./media-policy";
 
@@ -241,8 +242,9 @@ export function leased<T>(
 }
 // The owner's own cancel, fenced on the account like every request that publishes an
 // asset or makes it the profile image: one of two racing transactions replays and sees
-// what the other committed, so an attached asset is never cancelled. The asset is
-// returned as it was read, for the purge that follows.
+// what the other committed, so an attached asset is never cancelled. Media a post names
+// is refused in every state: an imported original must stay REJECTED beside its delivery.
+// The asset is returned as it was read, for the purge that follows.
 export async function discardOwnWith(io: MediaIO, id: string, ownerId: string) {
 	return transactionWith(io, async (db, tx) => {
 		await io.fence(tx, [ownerId]);
@@ -251,7 +253,8 @@ export async function discardOwnWith(io: MediaIO, id: string, ownerId: string) {
 		if (
 			!["ALLOCATED", "UPLOADING", "READY", "REJECTED", "CANCELLED"].includes(
 				a.state,
-			)
+			) ||
+			namedByPost({ kind: a.kind, postId: a.postId })
 		)
 			throw new AuthFailure("forbidden");
 		await patch(
