@@ -10,6 +10,7 @@ const { AuthFailure } = await import("../src/lib/auth-context.server");
 const {
 	activeAssetQueries,
 	claimWith,
+	discardOwnWith,
 	fencedPatchWith,
 	leasedWith,
 	transactionWith,
@@ -262,6 +263,105 @@ test("a stale worker cannot free the lease of the claim that replaced it", async
 		replacement,
 	);
 	expect(Date.parse(String(current?.leaseUntil))).toBeGreaterThan(Date.now());
+});
+
+test("a cancel discards the owner's unattached asset and returns it as it was", async () => {
+	const { store, io } = scene();
+	store.seed(assets, "video", {
+		...store.value(assets, "video"),
+		state: "READY",
+		versionId: "v1",
+	});
+	expect(await discardOwnWith(io, "video", owner)).toMatchObject({
+		$id: "video",
+		state: "READY",
+		versionId: "v1",
+	});
+	expect(store.value(assets, "video")).toMatchObject({
+		state: "CANCELLED",
+		versionId: "v1",
+	});
+	store.seed(anchors, "mallory", { state: "ACTIVE" });
+	const foreign = await failure(() =>
+		discardOwnWith(io, "thumbnail", "mallory"),
+	);
+	expect(foreign).toBeInstanceOf(AuthFailure);
+	expect(store.value(assets, "thumbnail")?.state).toBe("ALLOCATED");
+});
+
+test("a publish committing under the cancel's read makes it replay and refuse", async () => {
+	const { store, io } = scene();
+	store.seed(assets, "video", {
+		...store.value(assets, "video"),
+		state: "READY",
+		postId: null,
+		versionId: "v1",
+	});
+	const get = store.getRow.bind(store);
+	let published = false;
+	store.getRow = async (input) => {
+		const value = await get(input);
+		// The owner's fenced publish commits right after the cancel read the asset.
+		if (!published && input.transactionId && input.tableId === assets) {
+			published = true;
+			const tx = (await store.createTransaction()).$id;
+			await io.fence(tx, [owner]);
+			await store.updateRow({
+				tableId: assets,
+				rowId: "video",
+				transactionId: tx,
+				data: { state: "ATTACHED", postId: "post" },
+			});
+			await store.updateTransaction({ transactionId: tx, commit: true });
+		}
+		return value;
+	};
+	const error = await failure(() => discardOwnWith(io, "video", owner));
+	expect(error).toBeInstanceOf(AuthFailure);
+	expect((error as InstanceType<typeof AuthFailure>).reason).toBe("forbidden");
+	expect(store.conflicts).toBe(1);
+	expect(store.value(assets, "video")).toMatchObject({
+		state: "ATTACHED",
+		postId: "post",
+		versionId: "v1",
+	});
+});
+
+test("a cancel refuses media a post names and leaves the row untouched", async () => {
+	const { store, io } = scene();
+	// An imported original stays REJECTED beside its delivery; the post lifecycle needs it so.
+	const original = {
+		ownerId: owner,
+		kind: "original-video",
+		state: "REJECTED",
+		postId: "post",
+		leaseUntil: null,
+		metadataJson: JSON.stringify({
+			role: "original",
+			source: "media",
+			sourceId: "video",
+		}),
+		versionId: "v1",
+	};
+	store.seed(assets, "original", original);
+	const error = await failure(() => discardOwnWith(io, "original", owner));
+	expect(error).toBeInstanceOf(AuthFailure);
+	expect((error as InstanceType<typeof AuthFailure>).reason).toBe("forbidden");
+	expect(store.value(assets, "original")).toEqual(original);
+	// The same row without a post is an ordinary rejected upload and can be cancelled.
+	store.seed(assets, "rejected", { ...original, kind: "video", postId: null });
+	await discardOwnWith(io, "rejected", owner);
+	expect(store.value(assets, "rejected")?.state).toBe("CANCELLED");
+});
+
+test("a cancel is refused while the owner's account is under deletion", async () => {
+	const { store, io, pauses } = scene();
+	store.seed(anchors, owner, { state: "PREPARING" });
+	const error = await failure(() => discardOwnWith(io, "video", owner));
+	expect(error).toBeInstanceOf(AuthFailure);
+	expect((error as InstanceType<typeof AuthFailure>).reason).toBe("forbidden");
+	expect(pauses).toHaveLength(0);
+	expect(store.value(assets, "video")?.state).toBe("ALLOCATED");
 });
 
 test("assets untouched for a day no longer count toward the active limit", () => {

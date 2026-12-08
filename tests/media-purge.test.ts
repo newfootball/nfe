@@ -1,8 +1,16 @@
-import { expect, mock, test } from "bun:test";
+import { beforeAll, expect, mock, test } from "bun:test";
 import type { S3Client } from "@aws-sdk/client-s3";
+import { Store } from "./transaction-store";
 
 mock.module("@tanstack/react-start/server-only", () => ({}));
-const { deleteListed, listKey } = await import("../src/lib/media-purge.server");
+const { AuthFailure } = await import("../src/lib/auth-context.server");
+const { deleteListed, listKey, purgeDiscardedWith, purgeQueries } =
+	await import("../src/lib/media-purge.server");
+type PurgeIO = import("../src/lib/media-purge.server").PurgeIO;
+
+beforeAll(() => {
+	process.env.START_APPWRITE_DATABASE ??= "db";
+});
 
 const ref = { Bucket: "bucket", Key: "prefix/asset" };
 type Sent = { name: string; input: Record<string, unknown> };
@@ -101,4 +109,80 @@ test("an upload that is already gone does not stop the cleanup, any other failur
 		deleteListed(denied.s3, ref, { uploads: ["u1", "u2"], versions: ["v1"] }),
 	).rejects.toThrow("storage");
 	expect(denied.sent).toHaveLength(1);
+});
+
+const assets = "media_assets";
+const original = {
+	ownerId: "alice",
+	kind: "original-video",
+	state: "REJECTED",
+	postId: "post",
+	provider: "B2",
+	bucket: "bucket",
+	objectKey: "prefix/asset",
+	uploadId: null,
+	versionId: "v1",
+};
+// The store stands for Appwrite; no media or profile row references the asset. Storage
+// is reduced to the keys it was asked to empty.
+function purgeScene(row: Record<string, unknown>) {
+	const store = new Store();
+	store.seed(assets, "asset", row);
+	const emptied: string[] = [];
+	const io: PurgeIO = {
+		db: Object.assign(store.db(), { listRows: async () => ({ rows: [] }) }),
+		pause: async () => {},
+		objectRef: (a) => ({ Bucket: String(a.bucket), Key: String(a.objectKey) }),
+		purgeKey: async ({ Key }) => {
+			emptied.push(Key);
+		},
+	};
+	return { store, io, emptied };
+}
+
+test("a discarded asset no post names is emptied and its upload and version are cleared", async () => {
+	const { store, io, emptied } = purgeScene({ ...original, postId: null });
+	await purgeDiscardedWith(io, "asset");
+	expect(emptied).toEqual(["prefix/asset"]);
+	expect(store.value(assets, "asset")).toMatchObject({
+		state: "REJECTED",
+		uploadId: null,
+		versionId: null,
+	});
+});
+
+test("media a post names is never purged, whatever its discarded state", async () => {
+	for (const state of ["REJECTED", "CANCELLED"]) {
+		const { store, io, emptied } = purgeScene({ ...original, state });
+		const error = await purgeDiscardedWith(io, "asset").then(
+			() => undefined,
+			(e: unknown) => e,
+		);
+		expect(error).toBeInstanceOf(AuthFailure);
+		expect((error as InstanceType<typeof AuthFailure>).reason).toBe(
+			"forbidden",
+		);
+		expect(emptied).toEqual([]);
+		expect(store.value(assets, "asset")).toEqual({ ...original, state });
+	}
+});
+
+test("the purge queue leaves out rows that carry a post", () => {
+	const now = Date.parse("2026-12-07T12:00:00.000Z");
+	const queries = purgeQueries(10, now).map((q) => JSON.parse(q));
+	expect(queries).toContainEqual({
+		method: "isNull",
+		attribute: "postId",
+	});
+	expect(queries).toContainEqual({
+		method: "equal",
+		attribute: "state",
+		values: ["CANCELLED", "REJECTED"],
+	});
+	expect(queries).toContainEqual({
+		method: "lessThan",
+		attribute: "updatedAt",
+		values: ["2026-12-07T11:59:00.000Z"],
+	});
+	expect(queries).toContainEqual({ method: "limit", values: [10] });
 });

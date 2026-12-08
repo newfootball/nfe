@@ -27,15 +27,14 @@ import {
 	assetTable,
 	claim,
 	databaseId,
+	discardOwn,
 	fencedPatch,
 	leased,
 	maybeRow,
 	mediaDB,
 	mediaSelf,
 	ownAsset,
-	patch,
 	privateACL,
-	row,
 	transaction,
 	uploadDTO,
 } from "./media-db.server";
@@ -368,23 +367,7 @@ async function finalizeClaimed(asset: Models.DefaultRow, ownerId: string) {
 }
 export async function cancel(input: AssetRequest) {
 	const { ownerId } = await mediaSelf();
-	const a = await transaction(async (db, tx) => {
-		const current = await row(db, assetTable, input.assetId, tx);
-		assertOwner(current, ownerId);
-		if (
-			!["ALLOCATED", "UPLOADING", "READY", "REJECTED", "CANCELLED"].includes(
-				current.state,
-			)
-		)
-			throw new AuthFailure("forbidden");
-		await patch(
-			db,
-			current.$id,
-			{ state: "CANCELLED", leaseUntil: null, metadataJson: null },
-			tx,
-		);
-		return current;
-	});
+	const a = await discardOwn(input.assetId, ownerId);
 	// Storage is freed now; the background consumer retries a failed purge.
 	await purgeQuietly(a.$id);
 	return { cancelled: true as const };
