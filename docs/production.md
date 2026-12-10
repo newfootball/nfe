@@ -568,7 +568,7 @@ exception: it may target a named remote host behind an explicit flag.
 A seed account must carry two marks: it owns a post dated before the account itself (Faker
 `date.past()`), and its account was created in the same burst as the other seed accounts.
 Admin-labelled Auth users, Auth users with a password and the profile named
-`Hatem Ben Arfa` are never candidates; any account carrying a single mark, or a count other
+`Rayan Delmas` (#147) are never candidates; any account carrying a single mark, or a count other
 than `--expect` (default 20), blocks `--apply`. Key scopes: `users.read`, `users.write`,
 `rows.read`, `rows.write`.
 
