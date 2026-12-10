@@ -18,7 +18,7 @@
 // Any account carrying only one mark, a count other than --expect, or a
 // protected account among the marked ones blocks --apply. Protected accounts
 // are never deleted: Auth users labelled admin, Auth users with a password
-// (Faker accounts never had one) and the profile named `Hatem Ben Arfa`.
+// (Faker accounts never had one) and the profile named `Rayan Delmas` (#147).
 //
 // Uses START_APPWRITE_ENDPOINT, START_APPWRITE_PROJECT, START_APPWRITE_DATABASE
 // and NFE_SEED_PURGE_KEY (users.read, users.write, rows.read, rows.write).
@@ -26,7 +26,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { Client, Query, TablesDB, Users } from "node-appwrite";
 
-export const OWNER_PROFILE_NAME = "Hatem Ben Arfa";
+export const OWNER_PROFILE_NAME = "Rayan Delmas";
 const PAGE = 100;
 const SAMPLE = 5;
 
