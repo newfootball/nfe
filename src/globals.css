@@ -211,6 +211,16 @@
 		animation: none;
 	}
 }
+html {
+	touch-action: manipulation;
+}
+@media (pointer: coarse) {
+	input,
+	textarea,
+	select {
+		font-size: max(16px, 1em);
+	}
+}
 ::view-transition-old(root) {
 	animation: page-out 0.14s ease-in both;
 }
