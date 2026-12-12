@@ -107,14 +107,15 @@ export function MessageThread({
 		options = messageHistoryOptions(ownerId, peerId);
 	const [content, setContent] = useState(""),
 		[notice, setNotice] = useState(""),
-		[sending, setSending] = useState(false),
-		[reading, setReading] = useState(false);
+		[sending, setSending] = useState(false);
 	const history = useInfiniteQuery({
 		...options,
 		refetchInterval: sending ? false : options.refetchInterval,
 	});
 	const retry = useRef<{ content: string; requestId: string } | null>(null),
-		live = useRef(true);
+		live = useRef(true),
+		reading = useRef(false),
+		attempted = useRef(new Set<string>());
 	useEffect(() => {
 		live.current = true;
 		return () => {
@@ -194,22 +195,29 @@ export function MessageThread({
 			retry: false,
 		}),
 		peer = cached ?? profile.data;
-	async function readAll() {
-		setReading(true);
-		setNotice("");
-		try {
-			const r = await markRead({ data: { ids: unread } });
-			if (!r.ok) throw new Error(r.error);
-			if (live.current && client.getQueryState(options.queryKey))
-				await client.invalidateQueries({
-					queryKey: messagingKey(ownerId),
-				});
-		} catch (e) {
-			if (live.current) setNotice(errorText(e, locale));
-		} finally {
-			if (live.current) setReading(false);
-		}
-	}
+	const [readTick, setReadTick] = useState(0);
+	const pendingRead = unread
+		.filter((id) => !attempted.current.has(id))
+		.join(",");
+	useEffect(() => {
+		if (!pendingRead) return;
+		const read = async () => {
+			if (reading.current || document.visibilityState !== "visible") return;
+			const ids = pendingRead.split(",");
+			reading.current = true;
+			for (const id of ids) attempted.current.add(id);
+			const r = await markRead({ data: { ids } }).catch(() => null);
+			if (r?.ok && live.current)
+				await client
+					.invalidateQueries({ queryKey: messagingKey(ownerId) })
+					.catch(() => {});
+			reading.current = false;
+			if (live.current) setReadTick((n) => n + 1);
+		};
+		void read();
+		document.addEventListener("visibilitychange", read);
+		return () => document.removeEventListener("visibilitychange", read);
+	}, [pendingRead, readTick, client, ownerId]);
 	const ordered = [...messages].reverse();
 	return (
 		<section className="flex flex-col gap-4">
@@ -222,16 +230,6 @@ export function MessageThread({
 				{t.back}
 			</Link>
 			<PageHead title={t.title}>
-				{unread.length > 0 && (
-					<Button
-						variant="outline"
-						size="sm"
-						disabled={reading}
-						onClick={readAll}
-					>
-						{t.markRead}
-					</Button>
-				)}
 				<Button
 					variant="outline"
 					size="sm"
