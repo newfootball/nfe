@@ -71,6 +71,16 @@ function Editor({
 			alive.current = false;
 		};
 	}, []);
+	const autoStarted = useRef<File | null>(null),
+		startTransfer = useRef(transfer.start);
+	startTransfer.current = transfer.start;
+	useEffect(() => {
+		if (!file || autoStarted.current === file) return;
+		autoStarted.current = file;
+		void verify().then((ok) => {
+			if (ok && alive.current) void startTransfer.current();
+		});
+	}, [file, verify]);
 	const replacement = useMutation({
 		mutationFn: async () => {
 			if (!(await verify())) throw new Error("unavailable");
