@@ -79,10 +79,12 @@ export function ExplorePostRow({
 	post,
 	locale,
 	now,
+	large = false,
 }: {
 	post: PublicPost;
 	locale: Locale;
 	now: number;
+	large?: boolean;
 }) {
 	const t = feedMessages[locale],
 		h = homeMessages[locale],
@@ -94,7 +96,9 @@ export function ExplorePostRow({
 				params={{ locale, id: post.id }}
 				className="flex gap-3 px-4 py-3 transition-colors group sm:rounded-sm sm:px-2 sm:-mx-2 hover:bg-muted/40"
 			>
-				<span className="overflow-hidden shrink-0 w-28 aspect-16/10 rounded-sm pitch">
+				<span
+					className={`overflow-hidden shrink-0 rounded-sm pitch ${large ? "w-[45%] max-w-64 aspect-video" : "w-28 aspect-16/10"}`}
+				>
 					<Thumb
 						src={post.mediaPreview}
 						lazy
@@ -102,7 +106,13 @@ export function ExplorePostRow({
 					/>
 				</span>
 				<span className="flex flex-col flex-1 min-w-0">
-					<b className="line-clamp-2 leading-tight font-medium text-[14px]">
+					<b
+						className={
+							large
+								? "line-clamp-3 font-oswald font-semibold leading-tight tracking-wide uppercase text-[15px]"
+								: "line-clamp-2 leading-tight font-medium text-[14px]"
+						}
+					>
 						{post.title}
 					</b>
 					{post.match && (

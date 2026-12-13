@@ -1,9 +1,11 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { Thumb } from "../components/home/thumb";
 import {
 	Chevron,
 	PostStatusLabel,
 	SettingsHeader,
 } from "../components/settings";
+import { postMediaPath } from "../lib/media-contract";
 import { titleHead } from "../lib/page-title";
 import { getOwnPosts } from "../lib/post-text";
 import { ownPostsSearch } from "../lib/post-text-input";
@@ -35,6 +37,8 @@ export const Route = createFileRoute("/$locale/post_/my")({
 	head: ({ match, params }) => titleHead(match, params.locale, "myPosts"),
 	component: Page,
 });
+const preview =
+	"overflow-hidden shrink-0 w-[45%] max-w-64 aspect-video rounded-sm pitch";
 function Page() {
 	const result = Route.useLoaderData(),
 		{ cursor } = Route.useSearch(),
@@ -66,26 +70,49 @@ function Page() {
 						{result.value.posts.map((post) => {
 							const status = post.status ?? "legacy";
 							return (
-								<li key={post.id} className="py-5" data-testid="own-post">
-									<PostStatusLabel published={status === "PUBLISHED"}>
-										{t.statuses[status]}
-									</PostStatusLabel>
-									<h2 className="mt-1.5 font-display font-normal uppercase leading-tight text-[22px] break-words">
-										{post.title}
-									</h2>
-									{post.description && (
-										<p className="mt-2 line-clamp-3 whitespace-pre-wrap text-[14.5px] text-muted-foreground break-words">
-											{post.description}
-										</p>
+								<li
+									key={post.id}
+									className="flex gap-3 py-3"
+									data-testid="own-post"
+								>
+									{status === "PUBLISHED" ? (
+										<Link
+											to="/$locale/post/$id"
+											params={{ locale, id: post.id }}
+											aria-label={post.title}
+											className={preview}
+										>
+											<Thumb
+												src={postMediaPath(post.id, "thumbnail")}
+												lazy
+												className="object-cover size-full"
+											/>
+										</Link>
+									) : (
+										<span className={preview}>
+											<Thumb
+												src={postMediaPath(post.id, "thumbnail")}
+												lazy
+												className="object-cover size-full"
+											/>
+										</span>
 									)}
-									<Link
-										className="inline-flex items-center gap-1 mt-3 text-[13px] transition-colors hover:text-primary"
-										to="/$locale/post/$id/edit"
-										params={{ locale, id: post.id }}
-									>
-										{t.edit}
-										<Chevron />
-									</Link>
+									<div className="flex-1 min-w-0">
+										<PostStatusLabel published={status === "PUBLISHED"}>
+											{t.statuses[status]}
+										</PostStatusLabel>
+										<h2 className="mt-1 line-clamp-3 font-oswald font-semibold leading-tight tracking-wide uppercase text-[15px] break-words">
+											{post.title}
+										</h2>
+										<Link
+											className="inline-flex items-center gap-1 mt-1.5 text-[13px] transition-colors hover:text-primary"
+											to="/$locale/post/$id/edit"
+											params={{ locale, id: post.id }}
+										>
+											{t.edit}
+											<Chevron />
+										</Link>
+									</div>
 								</li>
 							);
 						})}

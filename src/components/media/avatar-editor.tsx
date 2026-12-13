@@ -115,13 +115,13 @@ function Editor({
 			aria-label={t.avatar}
 		>
 			<h2 className="text-lg font-bold">{t.avatar}</h2>
-			<label className="flex flex-col gap-2 text-sm">
+			<label className="self-start inline-flex items-center rounded-lg border px-4 py-3 text-sm font-medium bg-background cursor-pointer transition-colors hover:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
 				{t.choose}
 				<input
 					type="file"
 					accept="image/*"
 					disabled={preparing || replacement.isPending || Boolean(file)}
-					className="w-full rounded-lg border p-3 bg-background focus-visible:outline-2 focus-visible:outline-ring"
+					className="sr-only"
 					onChange={async (event) => {
 						const input = event.currentTarget,
 							selected = input.files?.[0];

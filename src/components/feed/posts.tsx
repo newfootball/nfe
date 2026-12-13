@@ -17,6 +17,7 @@ import { BroadcastBug, PostByline } from "../home/stream-post";
 import { SocialInteractions } from "../interactions/social-interactions";
 import { MediaPlayer } from "../media/media-player";
 import { Button } from "../ui/button";
+import { ExplorePostRow } from "./explore-results";
 export function PostCard({
 	post,
 	locale,
@@ -66,12 +67,15 @@ export function Posts({
 	authorId,
 	heading,
 	empty,
+	compact = false,
 }: {
 	locale: Locale;
 	authorId?: string;
 	heading?: string;
 	empty?: ReactNode;
+	compact?: boolean;
 }) {
+	const [now] = useState(() => Date.now());
 	const t = feedMessages[locale],
 		query = useInfiniteQuery(feedOptions(locale, { authorId }));
 	const posts = query.data?.pages.flatMap((p) => p.posts) ?? [];
@@ -97,9 +101,23 @@ export function Posts({
 				</Button>
 			)}
 			{query.isPending && <FeedPending locale={locale} />}
-			{posts.map((post) => (
-				<PostCard key={post.id} post={post} locale={locale} />
-			))}
+			{compact ? (
+				<div className="-mx-4 sm:mx-0">
+					{posts.map((post) => (
+						<ExplorePostRow
+							key={post.id}
+							post={post}
+							locale={locale}
+							now={now}
+							large
+						/>
+					))}
+				</div>
+			) : (
+				posts.map((post) => (
+					<PostCard key={post.id} post={post} locale={locale} />
+				))
+			)}
 			{query.isError && (
 				<div role="alert">
 					<p>{t.error}</p>

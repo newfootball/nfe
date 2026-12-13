@@ -17,6 +17,7 @@ export function safeReturnPath(value: unknown, locale: "fr" | "en") {
 		"/profile/follows",
 		"/profile/edit-user",
 		"/profile/account-security",
+		"/profile/my-data",
 	].map((path) => `/${locale}${path}`);
 	const dynamic = [
 		`post/${SLUG}(?:/edit)?`,

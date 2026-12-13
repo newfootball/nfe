@@ -1,6 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { mediaMessages } from "../../lib/media-messages";
+import { isHevcVideo } from "../../lib/media-metadata";
+import { imageToWebp } from "../../lib/media-thumbnails";
+import { isVideoFile, VIDEO_ACCEPT } from "../../lib/media-upload";
 import type { Locale } from "../../lib/messages";
 import {
 	changePostMedia,
@@ -14,9 +18,11 @@ import { lifecycleMessages } from "../../lib/post-lifecycle-messages";
 import { clearPostLifecycleCache } from "../../lib/post-text-cache";
 import type { OwnPost } from "../../lib/post-text-contract";
 import { postTextMessages } from "../../lib/post-text-messages";
+import { Icon } from "../home/icon";
+import { ImageGlyph, MediaDropzone } from "../media/publish-steps";
 import { TransferStatus } from "../media/transfer-status";
 import { useIdentityGuard, useTransfer } from "../media/use-transfer";
-import { labelClass, SettingsSection } from "../settings";
+import { SettingsSection } from "../settings";
 import { Button } from "../ui/button";
 
 export function PostLifecyclePanel({
@@ -197,6 +203,7 @@ function Replacement({
 	verify: () => Promise<boolean>;
 }) {
 	const t = lifecycleMessages[locale],
+		m = mediaMessages[locale],
 		router = useRouter(),
 		{ queryClient } = router.options.context!;
 	const [video, setVideo] = useState<File | null>(null),
@@ -205,6 +212,18 @@ function Replacement({
 	const videoTransfer = useTransfer(video, "video"),
 		coverTransfer = useTransfer(cover, "thumbnail"),
 		request = useRef<string | null>(null);
+	async function prepareVideo(file: File) {
+		if (!isVideoFile(file)) {
+			setError(m.errors.format);
+			return null;
+		}
+		if (await isHevcVideo(file).catch(() => false)) {
+			setError(m.errors.hevc);
+			return null;
+		}
+		return file;
+	}
+	const prepareCover = (file: File) => imageToWebp(file);
 	const mutation = useMutation({
 		mutationFn: async () => {
 			if (!(await verify())) throw new Error(t.unavailable);
@@ -241,62 +260,80 @@ function Replacement({
 			<legend className="float-left w-full font-display font-medium tracking-[0.14em] uppercase text-[13px] text-muted-foreground">
 				{t.replace}
 			</legend>
-			{[
-				{
-					label: t.video,
-					file: video,
-					set: setVideo,
-					transfer: videoTransfer,
-					accept: "video/mp4",
-				},
-				{
-					label: t.thumbnail,
-					file: cover,
-					set: setCover,
-					transfer: coverTransfer,
-					accept: "image/webp",
-				},
-			].map((item, index) => (
-				<div key={item.accept} className="space-y-2">
-					<label className="block space-y-1.5">
-						<span className={labelClass}>{item.label}</span>
-						<input
-							type="file"
-							className="block w-full text-[13px] text-muted-foreground file:h-9 file:rounded-md file:border file:border-hair hover:file:border-primary file:mr-3 file:px-3 file:bg-transparent file:text-foreground file:transition-colors"
+			<div className="clear-both grid gap-4 sm:grid-cols-2">
+				{[
+					{
+						label: t.video,
+						hint: m.format,
+						icon: <Icon name="video" className="size-6" />,
+						file: video,
+						set: setVideo,
+						transfer: videoTransfer,
+						accept: VIDEO_ACCEPT,
+						prepare: prepareVideo,
+					},
+					{
+						label: t.thumbnail,
+						hint: t.coverHint,
+						icon: <ImageGlyph className="size-6" />,
+						file: cover,
+						set: setCover,
+						transfer: coverTransfer,
+						accept: "image/*",
+						prepare: prepareCover,
+					},
+				].map((item) => (
+					<div key={item.label} className="space-y-2 min-w-0">
+						<MediaDropzone
+							compact
+							action={item.label}
+							hint={item.hint}
+							icon={item.icon}
 							accept={item.accept}
+							selected={item.file?.name}
 							disabled={Boolean(item.file)}
-							onChange={(e) => {
-								item.set(e.target.files?.[0] ?? null);
-								request.current = null;
-							}}
-						/>
-					</label>
-					{item.file && (
-						<TransferStatus
-							locale={locale}
-							snapshot={item.transfer.snapshot}
-							onPause={item.transfer.pause}
-							onResume={() => {
-								void verify().then((ok) => {
-									if (ok) void item.transfer.start();
-								});
-							}}
-							onCancel={() => {
-								void verify()
-									.then(async (ok) => {
-										if (ok) {
-											await item.transfer.cancel();
-											item.set(null);
-											request.current = null;
-										}
+							onChange={(event) => {
+								const input = event.currentTarget,
+									file = input.files?.[0];
+								input.value = "";
+								if (!file) return;
+								setError("");
+								void item
+									.prepare(file)
+									.then((ready) => {
+										if (!ready) return;
+										item.set(ready);
+										request.current = null;
 									})
-									.catch(() => setError(t.unavailable));
+									.catch(() => setError(m.errors.invalid));
 							}}
 						/>
-					)}
-					<span className="sr-only">{index + 1}</span>
-				</div>
-			))}
+						{item.file && (
+							<TransferStatus
+								locale={locale}
+								snapshot={item.transfer.snapshot}
+								onPause={item.transfer.pause}
+								onResume={() => {
+									void verify().then((ok) => {
+										if (ok) void item.transfer.start();
+									});
+								}}
+								onCancel={() => {
+									void verify()
+										.then(async (ok) => {
+											if (ok) {
+												await item.transfer.cancel();
+												item.set(null);
+												request.current = null;
+											}
+										})
+										.catch(() => setError(t.unavailable));
+								}}
+							/>
+						)}
+					</div>
+				))}
+			</div>
 			{error && (
 				<p role="alert" className="text-red-500">
 					{error}

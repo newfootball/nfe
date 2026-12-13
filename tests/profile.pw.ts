@@ -337,7 +337,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		await page.reload();
 		await expect(page.getByTestId("profile-name")).toHaveText(editName);
 		await page
-			.getByRole("link", { name: "Public profile", exact: true })
+			.getByRole("link", { name: "View my public profile", exact: true })
 			.click();
 		await expect(page.getByTestId("profile-name")).toHaveText(editName);
 		expect((await page.content()).includes("Private edited")).toBe(false);
