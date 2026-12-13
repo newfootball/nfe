@@ -58,6 +58,7 @@ function Page() {
 				locale={locale}
 				authorId={profile.id}
 				heading={profileMessages[locale].posts}
+				compact
 				empty={
 					<p className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
 						<Icon name="video" className="size-8" />

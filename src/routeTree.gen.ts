@@ -86,6 +86,7 @@ import { Route as ProfileAccountSecurityRouteImport } from './routes/profile_.ac
 import { Route as ProfileChangePasswordRouteImport } from './routes/profile_.change-password'
 import { Route as ProfileEditUserRouteImport } from './routes/profile_.edit-user'
 import { Route as ProfileFavoritesRouteImport } from './routes/profile_.favorites'
+import { Route as ProfileMyDataRouteImport } from './routes/profile_.my-data'
 import { Route as RecoveryCallbackRouteImport } from './routes/recovery.callback'
 import { Route as SplashContinueRouteImport } from './routes/splash.continue'
 import { Route as UserIdRouteImport } from './routes/user.$id'
@@ -97,6 +98,7 @@ import { Route as LocaleProfileAccountSecurityRouteImport } from './routes/$loca
 import { Route as LocaleProfileEditUserRouteImport } from './routes/$locale.profile_.edit-user'
 import { Route as LocaleProfileFavoritesRouteImport } from './routes/$locale.profile_.favorites'
 import { Route as LocaleProfileFollowsRouteImport } from './routes/$locale.profile_.follows'
+import { Route as LocaleProfileMyDataRouteImport } from './routes/$locale.profile_.my-data'
 import { Route as LocaleUserIdRouteImport } from './routes/$locale.user.$id'
 import { Route as LocaleGlossaryTermRouteImport } from './routes/$locale_.glossary_.$term'
 import { Route as LocalePlayersIndexRouteImport } from './routes/$locale_.players.index'
@@ -492,6 +494,11 @@ const ProfileFavoritesRoute = ProfileFavoritesRouteImport.update({
   path: '/profile/favorites',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileMyDataRoute = ProfileMyDataRouteImport.update({
+  id: '/profile_/my-data',
+  path: '/profile/my-data',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecoveryCallbackRoute = RecoveryCallbackRouteImport.update({
   id: '/recovery/callback',
   path: '/recovery/callback',
@@ -546,6 +553,11 @@ const LocaleProfileFavoritesRoute = LocaleProfileFavoritesRouteImport.update({
 const LocaleProfileFollowsRoute = LocaleProfileFollowsRouteImport.update({
   id: '/profile_/follows',
   path: '/profile/follows',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleProfileMyDataRoute = LocaleProfileMyDataRouteImport.update({
+  id: '/profile_/my-data',
+  path: '/profile/my-data',
   getParentRoute: () => LocaleRoute,
 } as any)
 const LocaleUserIdRoute = LocaleUserIdRouteImport.update({
@@ -670,6 +682,7 @@ export interface FileRoutesByFullPath {
   '/profile/change-password': typeof ProfileChangePasswordRoute
   '/profile/edit-user': typeof ProfileEditUserRoute
   '/profile/favorites': typeof ProfileFavoritesRoute
+  '/profile/my-data': typeof ProfileMyDataRoute
   '/recovery/callback': typeof RecoveryCallbackRoute
   '/splash/continue': typeof SplashContinueRoute
   '/user/$id': typeof UserIdRoute
@@ -683,6 +696,7 @@ export interface FileRoutesByFullPath {
   '/$locale/profile/edit-user': typeof LocaleProfileEditUserRoute
   '/$locale/profile/favorites': typeof LocaleProfileFavoritesRoute
   '/$locale/profile/follows': typeof LocaleProfileFollowsRoute
+  '/$locale/profile/my-data': typeof LocaleProfileMyDataRoute
   '/$locale/user/$id': typeof LocaleUserIdRoute
   '/$locale/glossary/$term': typeof LocaleGlossaryTermRoute
   '/$locale/players/$position': typeof LocalePlayersPositionRoute
@@ -768,6 +782,7 @@ export interface FileRoutesByTo {
   '/profile/change-password': typeof ProfileChangePasswordRoute
   '/profile/edit-user': typeof ProfileEditUserRoute
   '/profile/favorites': typeof ProfileFavoritesRoute
+  '/profile/my-data': typeof ProfileMyDataRoute
   '/recovery/callback': typeof RecoveryCallbackRoute
   '/splash/continue': typeof SplashContinueRoute
   '/user/$id': typeof UserIdRoute
@@ -781,6 +796,7 @@ export interface FileRoutesByTo {
   '/$locale/profile/edit-user': typeof LocaleProfileEditUserRoute
   '/$locale/profile/favorites': typeof LocaleProfileFavoritesRoute
   '/$locale/profile/follows': typeof LocaleProfileFollowsRoute
+  '/$locale/profile/my-data': typeof LocaleProfileMyDataRoute
   '/$locale/user/$id': typeof LocaleUserIdRoute
   '/$locale/glossary/$term': typeof LocaleGlossaryTermRoute
   '/$locale/players/$position': typeof LocalePlayersPositionRoute
@@ -868,6 +884,7 @@ export interface FileRoutesById {
   '/profile_/change-password': typeof ProfileChangePasswordRoute
   '/profile_/edit-user': typeof ProfileEditUserRoute
   '/profile_/favorites': typeof ProfileFavoritesRoute
+  '/profile_/my-data': typeof ProfileMyDataRoute
   '/recovery/callback': typeof RecoveryCallbackRoute
   '/splash/continue': typeof SplashContinueRoute
   '/user/$id': typeof UserIdRoute
@@ -881,6 +898,7 @@ export interface FileRoutesById {
   '/$locale/profile_/edit-user': typeof LocaleProfileEditUserRoute
   '/$locale/profile_/favorites': typeof LocaleProfileFavoritesRoute
   '/$locale/profile_/follows': typeof LocaleProfileFollowsRoute
+  '/$locale/profile_/my-data': typeof LocaleProfileMyDataRoute
   '/$locale/user/$id': typeof LocaleUserIdRoute
   '/$locale_/glossary_/$term': typeof LocaleGlossaryTermRoute
   '/$locale_/players/$position': typeof LocalePlayersPositionRoute
@@ -969,6 +987,7 @@ export interface FileRouteTypes {
     | '/profile/change-password'
     | '/profile/edit-user'
     | '/profile/favorites'
+    | '/profile/my-data'
     | '/recovery/callback'
     | '/splash/continue'
     | '/user/$id'
@@ -982,6 +1001,7 @@ export interface FileRouteTypes {
     | '/$locale/profile/edit-user'
     | '/$locale/profile/favorites'
     | '/$locale/profile/follows'
+    | '/$locale/profile/my-data'
     | '/$locale/user/$id'
     | '/$locale/glossary/$term'
     | '/$locale/players/$position'
@@ -1067,6 +1087,7 @@ export interface FileRouteTypes {
     | '/profile/change-password'
     | '/profile/edit-user'
     | '/profile/favorites'
+    | '/profile/my-data'
     | '/recovery/callback'
     | '/splash/continue'
     | '/user/$id'
@@ -1080,6 +1101,7 @@ export interface FileRouteTypes {
     | '/$locale/profile/edit-user'
     | '/$locale/profile/favorites'
     | '/$locale/profile/follows'
+    | '/$locale/profile/my-data'
     | '/$locale/user/$id'
     | '/$locale/glossary/$term'
     | '/$locale/players/$position'
@@ -1166,6 +1188,7 @@ export interface FileRouteTypes {
     | '/profile_/change-password'
     | '/profile_/edit-user'
     | '/profile_/favorites'
+    | '/profile_/my-data'
     | '/recovery/callback'
     | '/splash/continue'
     | '/user/$id'
@@ -1179,6 +1202,7 @@ export interface FileRouteTypes {
     | '/$locale/profile_/edit-user'
     | '/$locale/profile_/favorites'
     | '/$locale/profile_/follows'
+    | '/$locale/profile_/my-data'
     | '/$locale/user/$id'
     | '/$locale_/glossary_/$term'
     | '/$locale_/players/$position'
@@ -1252,6 +1276,7 @@ export interface RootRouteChildren {
   ProfileChangePasswordRoute: typeof ProfileChangePasswordRoute
   ProfileEditUserRoute: typeof ProfileEditUserRoute
   ProfileFavoritesRoute: typeof ProfileFavoritesRoute
+  ProfileMyDataRoute: typeof ProfileMyDataRoute
   RecoveryCallbackRoute: typeof RecoveryCallbackRoute
   UserIdRoute: typeof UserIdRoute
   PlayersIndexRoute: typeof PlayersIndexRoute
@@ -1805,6 +1830,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileFavoritesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile_/my-data': {
+      id: '/profile_/my-data'
+      path: '/profile/my-data'
+      fullPath: '/profile/my-data'
+      preLoaderRoute: typeof ProfileMyDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/recovery/callback': {
       id: '/recovery/callback'
       path: '/recovery/callback'
@@ -1880,6 +1912,13 @@ declare module '@tanstack/react-router' {
       path: '/profile/follows'
       fullPath: '/$locale/profile/follows'
       preLoaderRoute: typeof LocaleProfileFollowsRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/profile_/my-data': {
+      id: '/$locale/profile_/my-data'
+      path: '/profile/my-data'
+      fullPath: '/$locale/profile/my-data'
+      preLoaderRoute: typeof LocaleProfileMyDataRouteImport
       parentRoute: typeof LocaleRoute
     }
     '/$locale/user/$id': {
@@ -1972,6 +2011,7 @@ interface LocaleRouteChildren {
   LocaleProfileEditUserRoute: typeof LocaleProfileEditUserRoute
   LocaleProfileFavoritesRoute: typeof LocaleProfileFavoritesRoute
   LocaleProfileFollowsRoute: typeof LocaleProfileFollowsRoute
+  LocaleProfileMyDataRoute: typeof LocaleProfileMyDataRoute
   LocaleUserIdRoute: typeof LocaleUserIdRoute
   LocalePostIdEditRoute: typeof LocalePostIdEditRoute
 }
@@ -2000,6 +2040,7 @@ const LocaleRouteChildren: LocaleRouteChildren = {
   LocaleProfileEditUserRoute: LocaleProfileEditUserRoute,
   LocaleProfileFavoritesRoute: LocaleProfileFavoritesRoute,
   LocaleProfileFollowsRoute: LocaleProfileFollowsRoute,
+  LocaleProfileMyDataRoute: LocaleProfileMyDataRoute,
   LocaleUserIdRoute: LocaleUserIdRoute,
   LocalePostIdEditRoute: LocalePostIdEditRoute,
 }
@@ -2080,6 +2121,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileChangePasswordRoute: ProfileChangePasswordRoute,
   ProfileEditUserRoute: ProfileEditUserRoute,
   ProfileFavoritesRoute: ProfileFavoritesRoute,
+  ProfileMyDataRoute: ProfileMyDataRoute,
   RecoveryCallbackRoute: RecoveryCallbackRoute,
   UserIdRoute: UserIdRoute,
   PlayersIndexRoute: PlayersIndexRoute,

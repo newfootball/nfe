@@ -8,8 +8,9 @@ export const lifecycleMessages = {
 		warning:
 			"La publication sera retirée immédiatement. Le nettoyage peut être repris depuis cette page.",
 		replace: "Remplacer la vidéo et la couverture",
-		video: "Nouvelle vidéo MP4",
-		thumbnail: "Nouvelle couverture WebP",
+		video: "Changer la vidéo",
+		thumbnail: "Changer la couverture",
+		coverHint: "Une photo de ton téléphone, elle sera adaptée automatiquement.",
 		resume: "Reprendre le nettoyage",
 		pending: "Nettoyage à terminer",
 		done: "Modification enregistrée",
@@ -27,8 +28,9 @@ export const lifecycleMessages = {
 		warning:
 			"The post will be withdrawn immediately. Cleanup can be resumed from this page.",
 		replace: "Replace video and cover",
-		video: "New MP4 video",
-		thumbnail: "New WebP cover",
+		video: "Change the video",
+		thumbnail: "Change the cover",
+		coverHint: "A photo from your phone, it will be adapted automatically.",
 		resume: "Resume cleanup",
 		pending: "Cleanup pending",
 		done: "Change saved",

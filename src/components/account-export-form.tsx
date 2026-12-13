@@ -8,7 +8,6 @@ import {
 	exportDownloadPath,
 } from "../lib/account-export-contract";
 import { accountExportMessages } from "../lib/account-export-messages";
-import { SettingsSection } from "./settings";
 import { Button } from "./ui/button";
 
 const queryKey = ["account-export"] as const;
@@ -49,7 +48,7 @@ export function AccountExportForm({ locale }: { locale: "fr" | "en" }) {
 		Boolean(current?.nextAllowedAt) ||
 		mutation.isPending;
 	return (
-		<SettingsSection title={t.title}>
+		<div className="grid justify-items-start gap-4 border-b border-hair py-6">
 			<p className="leading-relaxed text-muted-foreground">{t.description}</p>
 			<div aria-live="polite" className="space-y-2">
 				{inProgress(current) && <p>{t.queued}</p>}
@@ -89,6 +88,6 @@ export function AccountExportForm({ locale }: { locale: "fr" | "en" }) {
 			>
 				{mutation.isPending ? t.pending : t.request}
 			</Button>
-		</SettingsSection>
+		</div>
 	);
 }

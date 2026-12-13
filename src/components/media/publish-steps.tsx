@@ -2,6 +2,7 @@ import { type ChangeEvent, type ReactNode, type RefObject, useId } from "react";
 import { mediaMessages } from "../../lib/media-messages";
 import { FRAME_FRACTIONS } from "../../lib/media-thumbnails";
 import type { Locale } from "../../lib/messages";
+import { Icon } from "../home/icon";
 import { Chevron, fieldClass, labelClass } from "../settings";
 import { useObjectUrl } from "./use-transfer";
 
@@ -156,20 +157,7 @@ export function CoverField({
 								if (file) onImport(file);
 							}}
 						/>
-						<svg
-							aria-hidden="true"
-							width="20"
-							height="20"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="1.8"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						>
-							<rect x="3" y="4" width="18" height="16" rx="2" />
-							<path d="M12 9v6M9 12h6" />
-						</svg>
+						<ImageGlyph className="size-5" />
 						{t.manual}
 					</label>
 				</div>
@@ -178,44 +166,70 @@ export function CoverField({
 		</fieldset>
 	);
 }
-// Keeps the labelled native input reachable and replaces only the browser's "Choose file" face.
-export function FilePicker({
-	label,
+export function ImageGlyph({ className }: { className?: string }) {
+	return (
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.8"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			className={className}
+		>
+			<rect x="3" y="4" width="18" height="16" rx="2" />
+			<path d="M12 9v6M9 12h6" />
+		</svg>
+	);
+}
+export function MediaDropzone({
 	action,
-	empty,
-	selected,
+	hint,
 	accept,
+	icon = <Icon name="video" className="size-7" />,
+	selected,
 	disabled,
-	describedBy,
+	compact,
 	onChange,
 }: {
-	label: string;
 	action: string;
-	empty: string;
-	selected?: string;
+	hint: string;
 	accept: string;
+	icon?: ReactNode;
+	selected?: string;
 	disabled?: boolean;
-	describedBy?: string;
+	compact?: boolean;
 	onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
+	const hintId = useId();
 	return (
-		<label className="block space-y-2 group/picker">
-			<span className={labelClass}>{label}</span>
+		<label
+			className={`flex flex-col items-center justify-center gap-3 w-full rounded-md border-2 border-dashed border-hair px-6 text-center bg-muted/30 transition-colors cursor-pointer hover:border-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:hover:border-hair hover:bg-muted/50 has-disabled:opacity-70 has-disabled:cursor-not-allowed ${compact ? "min-h-40 py-6" : "min-h-56 py-8"}`}
+		>
 			<input
 				type="file"
 				accept={accept}
 				disabled={disabled}
-				aria-describedby={describedBy}
-				className="sr-only peer"
+				aria-describedby={hintId}
+				className="sr-only"
 				onChange={onChange}
 			/>
-			<span className="flex flex-wrap items-center gap-3 w-fit rounded-md cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-60 peer-disabled:cursor-not-allowed">
-				<span className="inline-flex items-center h-9 rounded-md border border-hair px-3 text-[13px] text-foreground transition-colors group-hover/picker:border-primary">
-					{action}
-				</span>
-				<span className="max-w-full truncate text-[13px] text-muted-foreground">
-					{selected ?? empty}
-				</span>
+			<span
+				className={`grid place-items-center rounded-full bg-primary text-primary-foreground ${compact ? "size-11" : "size-14"}`}
+			>
+				{icon}
+			</span>
+			<span
+				className={`font-display font-medium uppercase tracking-wide ${compact ? "text-[15px]" : "text-[17px]"}`}
+			>
+				{action}
+			</span>
+			<span
+				id={hintId}
+				className="max-w-xs leading-relaxed text-[13px] text-muted-foreground break-words"
+			>
+				{selected ?? hint}
 			</span>
 		</label>
 	);

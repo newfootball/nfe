@@ -2,7 +2,7 @@ export const profileMessages = {
 	fr: {
 		onboarding: "Créer mon profil",
 		profile: "Mon profil",
-		publicProfile: "Profil public",
+		publicProfile: "Voir mon profil public",
 		edit: "Modifier mon profil",
 		start: "Commencer",
 		next: "Continuer",
@@ -35,6 +35,7 @@ export const profileMessages = {
 		fullName: "Nom complet privé / club",
 		email: "Adresse e-mail",
 		security: "Sécurité du compte",
+		myData: "Mes données",
 		space: "Mon espace",
 		admin: "Administration",
 		verified: "Vérifié",
@@ -97,7 +98,7 @@ export const profileMessages = {
 	en: {
 		onboarding: "Create my profile",
 		profile: "My profile",
-		publicProfile: "Public profile",
+		publicProfile: "View my public profile",
 		edit: "Edit my profile",
 		start: "Start",
 		next: "Continue",
@@ -130,6 +131,7 @@ export const profileMessages = {
 		fullName: "Private full name / club",
 		email: "Email address",
 		security: "Account security",
+		myData: "My data",
 		space: "My space",
 		admin: "Administration",
 		verified: "Verified",

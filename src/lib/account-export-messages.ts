@@ -1,6 +1,5 @@
 export const accountExportMessages = {
 	fr: {
-		title: "Mes données",
 		description:
 			"Télécharge une copie de tes données au format JSON : profil, publications (métadonnées), liens vers tes médias, commentaires, mentions j’aime, favoris, abonnements et messages privés. Le fichier est préparé en arrière-plan puis reste disponible 7 jours.",
 		request: "Demander une copie de mes données",
@@ -17,7 +16,6 @@ export const accountExportMessages = {
 		error: "La demande n’a pas pu être enregistrée. Réessaie plus tard.",
 	},
 	en: {
-		title: "My data",
 		description:
 			"Download a copy of your data as JSON: profile, post metadata, links to your media, comments, likes, favorites, follows and private messages. The file is prepared in the background and stays available for 7 days.",
 		request: "Request a copy of my data",

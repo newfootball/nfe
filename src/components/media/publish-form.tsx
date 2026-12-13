@@ -17,8 +17,8 @@ import { Button } from "../ui/button";
 import {
 	CoverField,
 	type CoverSource,
-	FilePicker,
 	MatchFields,
+	MediaDropzone,
 	readMatch,
 	Step,
 } from "./publish-steps";
@@ -277,27 +277,17 @@ function Publication({
 							}}
 						/>
 					) : (
-						<>
-							<FilePicker
-								label={t.video}
-								action={t.chooseVideo}
-								empty={t.noFile}
-								accept={VIDEO_ACCEPT}
-								describedBy="media-format"
-								onChange={(event) => {
-									const input = event.currentTarget,
-										file = input.files?.[0];
-									input.value = "";
-									if (file) void selectVideo(file);
-								}}
-							/>
-							<p
-								id="media-format"
-								className="leading-relaxed text-[13px] text-muted-foreground"
-							>
-								{t.format}
-							</p>
-						</>
+						<MediaDropzone
+							action={t.chooseVideo}
+							hint={t.format}
+							accept={VIDEO_ACCEPT}
+							onChange={(event) => {
+								const input = event.currentTarget,
+									file = input.files?.[0];
+								input.value = "";
+								if (file) void selectVideo(file);
+							}}
+						/>
 					)}
 					{video && (
 						<CoverField

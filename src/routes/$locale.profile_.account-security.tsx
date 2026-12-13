@@ -1,6 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AccountDeletionForm } from "../components/account-deletion-form";
-import { AccountExportForm } from "../components/account-export-form";
 import { GoogleLink, type GoogleLinkOutcome } from "../components/google-link";
 import { NotificationPreferencesForm } from "../components/notification-preferences";
 import { BlockedAccounts } from "../components/safety/blocked-accounts";
@@ -10,6 +9,7 @@ import {
 	SettingsLinks,
 	SettingsSection,
 } from "../components/settings";
+import { accountExportMessages } from "../lib/account-export-messages";
 import { getSession } from "../lib/auth";
 import { notificationMessages } from "../lib/notification-messages";
 import { getGoogleLink } from "../lib/oauth-link";
@@ -110,7 +110,16 @@ function Page() {
 				</SettingsSection>
 			)}
 			<BlockedAccounts locale={locale} />
-			<AccountExportForm locale={locale} />
+			<SettingsSection title={t.myData}>
+				<SettingsLinks>
+					<li>
+						<Link to="/$locale/profile/my-data" params={{ locale }}>
+							{accountExportMessages[locale].request}
+							<Chevron />
+						</Link>
+					</li>
+				</SettingsLinks>
+			</SettingsSection>
 			<AccountDeletionForm locale={locale} hasPassword={hasPassword} />
 		</section>
 	);

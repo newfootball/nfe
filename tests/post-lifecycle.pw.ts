@@ -1104,9 +1104,9 @@ for (const locale of ["fr", "en"] as const)
 		}
 		await navigateMounted(page, `/${locale}/post/${id}/edit`);
 		for (const [label, file] of [
-			[locale === "fr" ? "Nouvelle vidéo MP4" : "New MP4 video", "video.mp4"],
+			[locale === "fr" ? "Changer la vidéo" : "Change the video", "video.mp4"],
 			[
-				locale === "fr" ? "Nouvelle couverture WebP" : "New WebP cover",
+				locale === "fr" ? "Changer la couverture" : "Change the cover",
 				"thumbnail.webp",
 			],
 		] as const) {

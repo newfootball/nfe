@@ -475,6 +475,10 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 		expect(after[field]).toEqual(before[field]);
 	await page.goto(`/fr/user/${b.id}`);
 	await expect(
+		page.locator(`[data-post-id="${id}"] a[href="/fr/post/${id}"]`),
+	).toBeVisible();
+	await page.goto(`/fr/post/${id}`);
+	await expect(
 		page
 			.getByTestId("social-interactions")
 			.first()
