@@ -205,7 +205,7 @@ export function MediaDropzone({
 	const hintId = useId();
 	return (
 		<label
-			className={`flex flex-col items-center justify-center gap-3 w-full rounded-md border-2 border-dashed border-hair bg-muted/30 px-6 text-center cursor-pointer transition-colors hover:border-primary hover:bg-muted/50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:opacity-70 has-disabled:hover:border-hair ${compact ? "min-h-40 py-6" : "min-h-56 py-8"}`}
+			className={`flex flex-col items-center justify-center gap-3 w-full rounded-md border-2 border-dashed border-hair px-6 text-center bg-muted/30 transition-colors cursor-pointer hover:border-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:hover:border-hair hover:bg-muted/50 has-disabled:opacity-70 has-disabled:cursor-not-allowed ${compact ? "min-h-40 py-6" : "min-h-56 py-8"}`}
 		>
 			<input
 				type="file"
@@ -227,7 +227,7 @@ export function MediaDropzone({
 			</span>
 			<span
 				id={hintId}
-				className="max-w-xs break-words leading-relaxed text-[13px] text-muted-foreground"
+				className="max-w-xs leading-relaxed text-[13px] text-muted-foreground break-words"
 			>
 				{selected ?? hint}
 			</span>

@@ -115,7 +115,7 @@ function Editor({
 			aria-label={t.avatar}
 		>
 			<h2 className="text-lg font-bold">{t.avatar}</h2>
-			<label className="self-start inline-flex items-center rounded-lg border px-4 py-3 text-sm font-medium bg-background cursor-pointer transition-colors hover:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
+			<label className="inline-flex self-start items-center rounded-lg border px-4 py-3 text-sm font-medium bg-background transition-colors cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring hover:bg-muted has-[:disabled]:opacity-50 has-[:disabled]:cursor-not-allowed">
 				{t.choose}
 				<input
 					type="file"
