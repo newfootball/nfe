@@ -463,7 +463,7 @@ export function SocialInteractions({
 						<button
 							type="button"
 							onClick={() => signInFor("comment", id, postPath)}
-							className="block w-full mt-3 rounded-md border px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+							className="block w-full rounded-md border mt-3 px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary hover:text-foreground"
 						>
 							{t.writeComment}
 						</button>

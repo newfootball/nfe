@@ -51,7 +51,7 @@ describe("auth intent", () => {
 		const s = memory();
 		rememberIntent("fr", { ...like, returnTo: "//evil.test" }, s, 0);
 		expect(s.data.size).toBe(0);
-		rememberReturn("fr", "/en/messages", s, 0);
+		rememberReturn("fr", "/en/messages", undefined, s, 0);
 		expect(s.data.size).toBe(0);
 	});
 
@@ -67,7 +67,7 @@ describe("auth intent", () => {
 
 	test("a plain return is used once and an email sign-in lands in place", () => {
 		const s = memory();
-		rememberReturn("fr", "/fr/messages", s, 0);
+		rememberReturn("fr", "/fr/messages", undefined, s, 0);
 		expect(resumePath("fr", "/fr/profile", s, 1)).toBe("/fr/messages");
 		expect(resumePath("fr", "/fr/profile", s, 2)).toBeNull();
 		rememberIntent("fr", like, s, 0);
@@ -75,16 +75,20 @@ describe("auth intent", () => {
 		expect(resumePath("fr", "/fr/profile", s, 2)).toBeNull();
 	});
 
-	test("signing in from elsewhere replaces a forgotten action", () => {
+	test("only the sign-in opened for the action keeps it", () => {
 		const s = memory();
 		rememberIntent("fr", like, s, 0);
-		rememberReturn("fr", "/fr", s, 1);
+		rememberReturn("fr", "/fr", "like", s, 1);
 		expect(takeIntent("fr", "like", "post-1", s, 2)).toBe(true);
 		rememberIntent("fr", like, s, 0);
-		rememberReturn("fr", "/fr/explore", s, 1);
+		rememberReturn("fr", "/fr", undefined, s, 1);
+		expect(takeIntent("fr", "like", "post-1", s, 2)).toBe(false);
+		expect(resumePath("fr", "/fr/profile", s, 2)).toBe("/fr");
+		rememberIntent("fr", like, s, 0);
+		rememberReturn("fr", "/fr/explore", "like", s, 1);
 		expect(takeIntent("fr", "like", "post-1", s, 2)).toBe(false);
 		rememberIntent("fr", like, s, 0);
-		rememberReturn("fr", "", s, 1);
+		rememberReturn("fr", "", undefined, s, 1);
 		expect(s.data.size).toBe(0);
 	});
 });

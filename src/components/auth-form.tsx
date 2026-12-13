@@ -48,7 +48,7 @@ export function AuthForm({
 					<form
 						method="post"
 						action="/oauth/google"
-						onSubmit={() => rememberReturn(locale, returnTo)}
+						onSubmit={() => rememberReturn(locale, returnTo, reason)}
 					>
 						<input type="hidden" name="locale" value={locale} />
 						{signup && <input type="hidden" name="intent" value="signup" />}
@@ -73,7 +73,7 @@ export function AuthForm({
 				className="flex flex-col gap-4"
 				onSubmit={async (event) => {
 					event.preventDefault();
-					rememberReturn(locale, returnTo);
+					rememberReturn(locale, returnTo, reason);
 					setBusy(true);
 					setError("");
 					const fields = new FormData(event.currentTarget);

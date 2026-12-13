@@ -74,15 +74,24 @@ export function rememberIntent(
 	write(s, { ...intent, at: now });
 }
 
-/** Keeps the pending action when sign-in returns to it; otherwise only the place. */
+/**
+ * Keeps the pending action only when this sign-in was opened for it; any other
+ * sign-in (header link, guarded page) keeps the place but drops the action.
+ */
 export function rememberReturn(
 	locale: Locale,
 	returnTo: string,
+	reason?: AuthAction,
 	s = store(),
 	now = Date.now(),
 ) {
 	const current = read(locale, s, now);
-	if (current?.returnTo === returnTo && !current.returned) return;
+	if (
+		current?.returnTo === returnTo &&
+		current.action === reason &&
+		!current.returned
+	)
+		return;
 	if (!returnTo || safeReturnPath(returnTo, locale) !== returnTo)
 		return write(s, null);
 	write(s, { returnTo, at: now });
