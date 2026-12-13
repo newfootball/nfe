@@ -3,6 +3,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { signIn, signUp } from "../lib/auth";
 import { clearIdentityCache } from "../lib/auth-cache";
+import { type AuthAction, rememberReturn } from "../lib/auth-intent";
 import { authMessages } from "../lib/auth-messages";
 import { safeReturnPath } from "../lib/auth-policy";
 import type { Locale } from "../lib/messages";
@@ -15,6 +16,7 @@ export function AuthForm({
 	locale,
 	queryClient,
 	returnTo = "",
+	reason,
 	oauth,
 	google = false,
 	signup = false,
@@ -22,6 +24,7 @@ export function AuthForm({
 	locale: Locale;
 	queryClient: QueryClient;
 	returnTo?: string;
+	reason?: AuthAction;
 	oauth?: string;
 	google?: boolean;
 	signup?: boolean;
@@ -38,10 +41,15 @@ export function AuthForm({
 			title={signup ? t.signUp : t.signIn}
 			lead={signup ? t.signUpLead : t.signInLead}
 		>
+			{reason && <Notice>{t.reasons[reason]}</Notice>}
 			{oauth && <Notice tone="alert">{recoveryMessages[locale].failed}</Notice>}
 			{google && (
 				<>
-					<form method="post" action="/oauth/google">
+					<form
+						method="post"
+						action="/oauth/google"
+						onSubmit={() => rememberReturn(locale, returnTo)}
+					>
 						<input type="hidden" name="locale" value={locale} />
 						{signup && <input type="hidden" name="intent" value="signup" />}
 						<button
@@ -65,6 +73,7 @@ export function AuthForm({
 				className="flex flex-col gap-4"
 				onSubmit={async (event) => {
 					event.preventDefault();
+					rememberReturn(locale, returnTo);
 					setBusy(true);
 					setError("");
 					const fields = new FormData(event.currentTarget);
@@ -147,7 +156,7 @@ export function AuthForm({
 				<Link
 					to={signup ? "/$locale/sign-in" : "/$locale/sign-up"}
 					params={{ locale }}
-					search={{ returnTo }}
+					search={{ returnTo, reason }}
 					className={buttonVariants({ variant: "link", size: "inline" })}
 				>
 					{signup ? t.signIn : t.signUp}

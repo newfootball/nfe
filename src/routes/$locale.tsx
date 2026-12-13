@@ -15,6 +15,7 @@ import { PageContainer } from "../components/page-container";
 import { RouteNotFound } from "../components/route-states";
 import { SiteFooter } from "../components/site-footer";
 import { buttonVariants } from "../components/ui/button";
+import { useResumeAfterSignIn } from "../lib/auth-intent-hooks";
 import { authReturnTo } from "../lib/auth-policy";
 import { publicEnv } from "../lib/env-public";
 import { badgeOptions } from "../lib/home";
@@ -131,6 +132,7 @@ const wideRoutes = new Set<string>(["/$locale/admin"]);
 function Layout() {
 	const { locale } = Route.useRouteContext();
 	const h = homeMessages[locale];
+	useResumeAfterSignIn(locale, Boolean(useQuery(badgeOptions).data));
 	const nav = useMainNav();
 	const wide = useMatches({
 		select: (matches) => matches.some((m) => wideRoutes.has(m.routeId)),

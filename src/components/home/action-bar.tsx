@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
+import { useRef } from "react";
+import { useResumeIntent, useSignInFor } from "../../lib/auth-intent-hooks";
 import type { PublicPost } from "../../lib/feed-contract";
 import { interactionOptions, setInteraction } from "../../lib/interactions";
 import { optimisticInteraction } from "../../lib/interactions-contract";
@@ -20,7 +22,9 @@ export function ActionBar({
 }) {
 	const t = interactionMessages[locale],
 		client = useQueryClient(),
-		navigate = useNavigate(),
+		signInFor = useSignInFor(locale),
+		bar = useRef<HTMLDivElement>(null),
+		postPath = `/${locale}/post/${post.id}`,
 		options = interactionOptions(post.id),
 		state = useQuery(options).data;
 	const toggle = useMutation({
@@ -47,18 +51,35 @@ export function ActionBar({
 	const signedOut = state ? !state.viewerId : false;
 	const act = (kind: Toggle["kind"], active: boolean) =>
 		signedOut
-			? navigate({
-					to: "/$locale/sign-in",
-					params: { locale },
-					search: { returnTo: `/${locale}/post/${post.id}` },
-				})
+			? signInFor(kind, post.id, postPath)
 			: toggle.mutate({ kind, active });
 	const liked = state?.liked ?? false,
 		saved = state?.favorited ?? false;
+	const resume = (kind: Toggle["kind"], active: boolean) => () => {
+		bar.current?.scrollIntoView({ block: "center" });
+		if (!active) toggle.mutate({ kind, active: true });
+	};
+	useResumeIntent(
+		locale,
+		"like",
+		post.id,
+		Boolean(state?.viewerId),
+		resume("like", liked),
+	);
+	useResumeIntent(
+		locale,
+		"favorite",
+		post.id,
+		Boolean(state?.viewerId),
+		resume("favorite", saved),
+	);
 	const base =
 		"inline-flex items-center gap-1.5 transition-colors hover:text-foreground disabled:opacity-60";
 	return (
-		<div className="flex items-center gap-5 text-[12.5px] text-muted-foreground tabular-nums">
+		<div
+			ref={bar}
+			className="flex items-center gap-5 text-[12.5px] text-muted-foreground tabular-nums"
+		>
 			<button
 				type="button"
 				aria-pressed={liked}
@@ -76,15 +97,27 @@ export function ActionBar({
 				/>
 				{state?.likes ?? post._count.likes}
 			</button>
-			<Link
-				to="/$locale/post/$id"
-				params={{ locale, id: post.id }}
-				aria-label={t.comments}
-				className={base}
-			>
-				<Icon name="comment" className="size-[19px]" />
-				{state?.comments ?? post._count.comments}
-			</Link>
+			{signedOut ? (
+				<button
+					type="button"
+					aria-label={t.comments}
+					onClick={() => signInFor("comment", post.id, postPath, false)}
+					className={base}
+				>
+					<Icon name="comment" className="size-[19px]" />
+					{state?.comments ?? post._count.comments}
+				</button>
+			) : (
+				<Link
+					to="/$locale/post/$id"
+					params={{ locale, id: post.id }}
+					aria-label={t.comments}
+					className={base}
+				>
+					<Icon name="comment" className="size-[19px]" />
+					{state?.comments ?? post._count.comments}
+				</Link>
+			)}
 			<ShareButton
 				path={`/${locale}/post/${post.id}`}
 				title={post.title}

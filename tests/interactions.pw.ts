@@ -487,9 +487,18 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 	const guest = await browser.newContext(),
 		guestPage = await guest.newPage();
 	await guestPage.goto(`${origin}/en/post/${id}`);
-	await expect(
-		guestPage.getByRole("link", { name: "Sign in to interact" }),
-	).toBeVisible();
+	await guestPage
+		.getByRole("button", { name: "Write a comment…", exact: true })
+		.click();
+	await expect(guestPage).toHaveURL(/\/en\/sign-in\?.*reason=comment/);
+	await expect(guestPage.getByText("Sign in to comment.")).toBeVisible();
+	await guestPage.getByLabel("Email address").fill(`${b.id}@example.test`);
+	await guestPage.getByLabel("Password", { exact: true }).fill(b.password);
+	await guestPage.getByRole("button", { name: "Sign in", exact: true }).click();
+	await expect(guestPage).toHaveURL(new RegExp(`/en/post/${id}$`));
+	await expect(guestPage.getByPlaceholder("Your comment")).toBeFocused();
+	await guest.clearCookies();
+	await guestPage.evaluate(() => sessionStorage.clear());
 	await guestPage.goto(`${origin}/en/profile/favorites`);
 	await expect(guestPage).toHaveURL(/\/en\/sign-in/);
 

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { useResumeIntent, useSignInFor } from "../../lib/auth-intent-hooks";
 import { followOptions, setFollowing } from "../../lib/follow";
 import { optimisticFollow } from "../../lib/follow-contract";
 import { followMessages } from "../../lib/follow-messages";
@@ -27,6 +28,13 @@ export function FollowControls({
 		t = followMessages[locale];
 	const options = followOptions(id),
 		query = useQuery(options);
+	const message = async (following: boolean) => {
+		if (!following) await change.mutateAsync(true);
+		await navigate({
+			to: "/$locale/messages/$id",
+			params: { locale, id },
+		});
+	};
 	const change = useMutation({
 		mutationFn: async (following: boolean) => {
 			const r = await setFollowing({ data: { id, following } });
@@ -65,6 +73,14 @@ export function FollowControls({
 				client.invalidateQueries({ queryKey: ["explore"] }),
 			]);
 		},
+	});
+	const data = query.data,
+		canAct = Boolean(data?.viewerId && data.viewerId !== id && !data.blocked);
+	useResumeIntent(locale, "follow", id, canAct, () => {
+		if (!query.data?.following) change.mutate(true);
+	});
+	useResumeIntent(locale, "message", id, canAct, () => {
+		void message(Boolean(query.data?.following)).catch(() => {});
 	});
 	if (query.isPending)
 		return (
@@ -105,13 +121,7 @@ export function FollowControls({
 						following={state.following}
 						pending={change.isPending}
 						onToggle={() => change.mutate(!state.following)}
-						onMessage={async () => {
-							if (!state.following) await change.mutateAsync(true);
-							await navigate({
-								to: "/$locale/messages/$id",
-								params: { locale, id },
-							});
-						}}
+						onMessage={() => message(state.following)}
 					/>
 				)}
 				{shareable && <ShareButton locale={locale} />}
@@ -172,19 +182,31 @@ function ShareButton({ locale }: { locale: Locale }) {
 	);
 }
 function GuestFollow({ id, locale }: { id: string; locale: Locale }) {
-	const t = followMessages[locale];
+	const t = followMessages[locale],
+		signInFor = useSignInFor(locale),
+		page = `/${locale}/user/${id}`;
 	return (
-		<Button asChild size="lg" className="flex-1 sm:flex-none">
-			<Link
-				to="/$locale/sign-in"
-				params={{ locale }}
-				search={{ returnTo: `/${locale}/user/${id}` }}
+		<>
+			<Button
+				size="lg"
+				className="flex-1 sm:flex-none sm:min-w-36"
 				aria-label={t.signIn}
+				onClick={() => void signInFor("follow", id, page, false)}
 			>
 				<Icon name="plus" strokeWidth={1.75} />
 				{t.follow}
-			</Link>
-		</Button>
+			</Button>
+			<Button
+				variant="outline"
+				size="lg"
+				className="flex-1 sm:flex-none"
+				aria-label={t.signInMessage}
+				onClick={() => void signInFor("message", id, page, false)}
+			>
+				<Icon name="comment" />
+				{t.message}
+			</Button>
+		</>
 	);
 }
 function OwnerActions({

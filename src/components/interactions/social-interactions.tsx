@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useRef, useState } from "react";
+import { useResumeIntent, useSignInFor } from "../../lib/auth-intent-hooks";
 import {
 	addComment,
 	commentsOptions,
@@ -52,7 +53,10 @@ export function SocialInteractions({
 	const [expanded, setExpanded] = useState(detail),
 		[now] = useState(() => Date.now()),
 		[content, setContent] = useState(""),
-		requestId = useRef<string | null>(null);
+		requestId = useRef<string | null>(null),
+		composer = useRef<HTMLTextAreaElement>(null),
+		signInFor = useSignInFor(locale),
+		postPath = `/${locale}/post/${id}`;
 	const co = commentsOptions(id),
 		comments = useInfiniteQuery({ ...co, enabled: expanded });
 	const change = useMutation({
@@ -183,6 +187,20 @@ export function SocialInteractions({
 			]);
 		},
 	});
+	const viewer = Boolean(query.data?.viewerId);
+	const resume = (kind: "like" | "favorite") => () => {
+		const active = kind === "like" ? query.data?.liked : query.data?.favorited;
+		if (!active) change.mutate({ kind, active: true });
+	};
+	useResumeIntent(locale, "like", id, viewer, resume("like"));
+	useResumeIntent(locale, "favorite", id, viewer, resume("favorite"));
+	useResumeIntent(locale, "comment", id, viewer, () => {
+		setExpanded(true);
+		requestAnimationFrame(() => {
+			composer.current?.scrollIntoView({ block: "center" });
+			composer.current?.focus();
+		});
+	});
 	if (query.isPending)
 		return (
 			<>
@@ -239,10 +257,15 @@ export function SocialInteractions({
 						<span aria-hidden="true">{s.likes}</span>
 					</button>
 				) : (
-					<span className={action}>
+					<button
+						type="button"
+						aria-label={t.like}
+						onClick={() => signInFor("like", id, postPath)}
+						className={action}
+					>
 						<Icon name="heart" className="size-[19px]" />
 						<span aria-hidden="true">{s.likes}</span>
-					</span>
+					</button>
 				)}
 				<button
 					type="button"
@@ -288,160 +311,165 @@ export function SocialInteractions({
 							</button>
 						</>
 					) : (
-						<Link
-							to="/$locale/sign-in"
-							params={{ locale }}
-							search={{ returnTo: `/${locale}/post/${id}` }}
-							className="text-[11.5px] underline-offset-4 hover:underline hover:text-foreground"
+						<button
+							type="button"
+							aria-label={t.favorite}
+							onClick={() => signInFor("favorite", id, postPath)}
+							className={action}
 						>
-							{t.signIn}
-						</Link>
+							<Icon name="save" className="size-[19px]" />
+						</button>
 					)}
 				</span>
 			</div>
 			<div className="mt-2.5">{children}</div>
-			{expanded &&
-				(s.viewerId ||
-					list.length > 0 ||
-					comments.isPending ||
-					comments.isError ||
-					comments.hasNextPage) && (
-					<div className="border-t mt-4 pt-3 text-sm">
-						{comments.isPending && (
-							<p role="status" className="text-muted-foreground">
-								{t.loading}
-							</p>
-						)}
-						{comments.isError && (
-							<p role="alert" className="flex items-center gap-3">
-								{t.error}{" "}
-								<Button
-									variant="outline"
-									size="sm"
-									onClick={() => comments.refetch()}
-								>
-									{messages[locale].retry}
-								</Button>
-							</p>
-						)}
-						{list.length > 0 && (
-							<ul className="divide-y">
-								{list.map((c) => (
-									<li key={c.id}>
-										<article
-											data-comment-id={c.id}
-											className="flex items-start gap-3 py-2.5"
-										>
-											<Jersey
-												number={null}
-												name={c.author.name}
-												image={c.author.image}
-												size={32}
-											/>
-											<div className="flex-1 min-w-0">
-												<p className="flex items-baseline gap-2 text-[13px]">
-													{c.author.name ? (
-														<Link
-															to="/$locale/user/$id"
-															params={{ locale, id: c.author.id }}
-															className="truncate font-semibold underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary hover:underline"
-														>
-															{c.author.name}
-														</Link>
-													) : (
-														<span className="truncate font-semibold">
-															{t.anonymous}
-														</span>
-													)}
-													<time
-														dateTime={c.createdAt}
-														title={commentFullDate(c.createdAt, locale)}
-														suppressHydrationWarning
-														className="shrink-0 text-[11.5px] text-muted-foreground/70 tabular-nums"
-													>
-														{commentAge(c.createdAt, locale, now)}
-													</time>
-												</p>
-												<p className="whitespace-pre-wrap text-muted-foreground break-words">
-													{c.content}
-												</p>
-												{s.viewerId &&
-													c.author.id !== s.viewerId &&
-													!c.id.startsWith("pending-") && (
-														<ReportForm
-															compact
-															locale={locale}
-															target={{ type: "COMMENT", id: c.id }}
-														/>
-													)}
-											</div>
-											{c.canDelete && (
-												<Button
-													variant="ghost"
-													size="sm"
-													disabled={change.isPending}
-													onClick={() =>
-														change.mutate({ kind: "delete", commentId: c.id })
-													}
-													className="text-muted-foreground"
-												>
-													{t.delete}
-												</Button>
-											)}
-										</article>
-									</li>
-								))}
-							</ul>
-						)}
-						{comments.hasNextPage && (
+			{expanded && (
+				<div className="border-t mt-4 pt-3 text-sm">
+					{comments.isPending && (
+						<p role="status" className="text-muted-foreground">
+							{t.loading}
+						</p>
+					)}
+					{comments.isError && (
+						<p role="alert" className="flex items-center gap-3">
+							{t.error}{" "}
 							<Button
-								variant="ghost"
+								variant="outline"
 								size="sm"
-								disabled={comments.isFetchingNextPage}
-								onClick={() => comments.fetchNextPage()}
-								className="-ml-3"
+								onClick={() => comments.refetch()}
 							>
-								{t.more}
+								{messages[locale].retry}
 							</Button>
-						)}
-						{s.viewerId && (
-							<form
-								onSubmit={(e) => {
-									e.preventDefault();
-									const token = requestId.current ?? crypto.randomUUID();
-									requestId.current = token;
-									change.mutate({ kind: "create", content, requestId: token });
+						</p>
+					)}
+					{list.length > 0 && (
+						<ul className="divide-y">
+							{list.map((c) => (
+								<li key={c.id}>
+									<article
+										data-comment-id={c.id}
+										className="flex items-start gap-3 py-2.5"
+									>
+										<Jersey
+											number={null}
+											name={c.author.name}
+											image={c.author.image}
+											size={32}
+										/>
+										<div className="flex-1 min-w-0">
+											<p className="flex items-baseline gap-2 text-[13px]">
+												{c.author.name ? (
+													<Link
+														to="/$locale/user/$id"
+														params={{ locale, id: c.author.id }}
+														className="truncate font-semibold underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary hover:underline"
+													>
+														{c.author.name}
+													</Link>
+												) : (
+													<span className="truncate font-semibold">
+														{t.anonymous}
+													</span>
+												)}
+												<time
+													dateTime={c.createdAt}
+													title={commentFullDate(c.createdAt, locale)}
+													suppressHydrationWarning
+													className="shrink-0 text-[11.5px] text-muted-foreground/70 tabular-nums"
+												>
+													{commentAge(c.createdAt, locale, now)}
+												</time>
+											</p>
+											<p className="whitespace-pre-wrap text-muted-foreground break-words">
+												{c.content}
+											</p>
+											{s.viewerId &&
+												c.author.id !== s.viewerId &&
+												!c.id.startsWith("pending-") && (
+													<ReportForm
+														compact
+														locale={locale}
+														target={{ type: "COMMENT", id: c.id }}
+													/>
+												)}
+										</div>
+										{c.canDelete && (
+											<Button
+												variant="ghost"
+												size="sm"
+												disabled={change.isPending}
+												onClick={() =>
+													change.mutate({ kind: "delete", commentId: c.id })
+												}
+												className="text-muted-foreground"
+											>
+												{t.delete}
+											</Button>
+										)}
+									</article>
+								</li>
+							))}
+						</ul>
+					)}
+					{comments.hasNextPage && (
+						<Button
+							variant="ghost"
+							size="sm"
+							disabled={comments.isFetchingNextPage}
+							onClick={() => comments.fetchNextPage()}
+							className="-ml-3"
+						>
+							{t.more}
+						</Button>
+					)}
+					{s.viewerId && (
+						<form
+							onSubmit={(e) => {
+								e.preventDefault();
+								const token = requestId.current ?? crypto.randomUUID();
+								requestId.current = token;
+								change.mutate({ kind: "create", content, requestId: token });
+							}}
+							className="flex flex-col gap-2 mt-3"
+						>
+							<label className="sr-only" htmlFor={`comment-${id}`}>
+								{t.content}
+							</label>
+							<textarea
+								ref={composer}
+								id={`comment-${id}`}
+								required
+								maxLength={1000}
+								rows={2}
+								placeholder={t.content}
+								value={content}
+								onChange={(e) => {
+									setContent(e.target.value);
+									requestId.current = null;
 								}}
-								className="flex flex-col gap-2 mt-3"
+								className="block w-full rounded-md border px-3 py-2 text-sm bg-transparent resize-y focus-visible:outline-2 focus-visible:outline-primary placeholder:text-muted-foreground"
+							/>
+							<Button
+								type="submit"
+								size="sm"
+								disabled={change.isPending || !content.trim()}
+								className="self-end"
 							>
-								<label className="sr-only" htmlFor={`comment-${id}`}>
-									{t.content}
-								</label>
-								<textarea
-									id={`comment-${id}`}
-									required
-									maxLength={1000}
-									rows={2}
-									placeholder={t.content}
-									value={content}
-									onChange={(e) => {
-										setContent(e.target.value);
-										requestId.current = null;
-									}}
-									className="block w-full rounded-md border px-3 py-2 text-sm bg-transparent resize-y focus-visible:outline-2 focus-visible:outline-primary placeholder:text-muted-foreground"
-								/>
-								<Button
-									type="submit"
-									size="sm"
-									disabled={change.isPending || !content.trim()}
-									className="self-end"
-								>
-									{change.isPending ? t.sending : t.comment}
-								</Button>
-							</form>
-						)}
-					</div>
-				)}
+								{change.isPending ? t.sending : t.comment}
+							</Button>
+						</form>
+					)}
+					{!s.viewerId && (
+						<button
+							type="button"
+							onClick={() => signInFor("comment", id, postPath)}
+							className="block w-full mt-3 rounded-md border px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+						>
+							{t.writeComment}
+						</button>
+					)}
+				</div>
+			)}
 			{change.isError && (
 				<p role="alert" className="mt-2 text-[12.5px] text-muted-foreground">
 					{t.error}

@@ -2,6 +2,7 @@ import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { AuthForm } from "../components/auth-form";
 import { Notice } from "../components/auth-shell";
 import { accountDeletionMessages } from "../lib/account-deletion-messages";
+import { AUTH_ACTIONS, type AuthAction } from "../lib/auth-intent";
 import { getGoogleAvailability } from "../lib/oauth-availability";
 import { titleHead } from "../lib/page-title";
 import { recoveryMessages } from "../lib/recovery-messages";
@@ -15,10 +16,16 @@ type SignInNotice = (typeof notices)[number];
 export const Route = createFileRoute("/$locale/sign-in")({
 	validateSearch: (
 		search: Record<string, unknown>,
-	): { oauth?: string; returnTo: string; notice?: SignInNotice } => ({
+	): {
+		oauth?: string;
+		returnTo: string;
+		notice?: SignInNotice;
+		reason?: AuthAction;
+	} => ({
 		notice: notices.find((notice) => notice === search.notice),
 		oauth: search.oauth === "failed" ? "failed" : "",
 		returnTo: typeof search.returnTo === "string" ? search.returnTo : "",
+		reason: AUTH_ACTIONS.find((action) => action === search.reason),
 	}),
 	search: { middlewares: [stripSearchParams({ oauth: "", returnTo: "" })] },
 	loader: () => getGoogleAvailability(),
@@ -27,7 +34,7 @@ export const Route = createFileRoute("/$locale/sign-in")({
 });
 function AuthPage() {
 	const { locale, queryClient } = Route.useRouteContext();
-	const { returnTo, oauth, notice } = Route.useSearch();
+	const { returnTo, oauth, notice, reason } = Route.useSearch();
 	const google = Route.useLoaderData();
 	return (
 		<>
@@ -46,6 +53,7 @@ function AuthPage() {
 				locale={locale}
 				queryClient={queryClient}
 				returnTo={returnTo}
+				reason={reason}
 				oauth={oauth}
 				google={google}
 			/>
