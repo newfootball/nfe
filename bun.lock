@@ -20,7 +20,7 @@
         "@tanstack/react-start": "1.170.0",
         "class-variance-authority": "0.7.1",
         "clsx": "2.1.1",
-        "node-appwrite": "32.6.0",
+        "node-appwrite": "33.0.0",
         "nodemailer": "10.6.3",
         "openid-client": "6.9.1",
         "react": "19.3.1",
@@ -607,7 +607,7 @@
 
     "napi-windows-process-start-time": ["napi-windows-process-start-time@0.1.0", "", { "os": "win32", "cpu": [ "x64", "arm64", ] }, "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw=="],
 
-    "node-appwrite": ["node-appwrite@32.6.0", "", { "dependencies": { "json-bigint": "1.0.0", "undici": "^6.27.0" } }, "sha512-tO+5JP6oplaxFyBzAEzXFNGksf/km0XvIDnjYIDXmae0KQVxF9Lq6SpfOog09luxivrXid6SPQpiCfDJbU+MVg=="],
+    "node-appwrite": ["node-appwrite@33.0.0", "", { "dependencies": { "json-bigint": "1.0.0", "undici": "^6.27.0" } }, "sha512-dkEDoKyWyd+xY7eQWeMk87Yi94Bk9BJu0ZNQvJY1YDvJJCJN5LSHR2ChTjM0Tplq1HfUiYXfdOFwL2RFSTHWgw=="],
 
     "node-releases": ["node-releases@2.0.60", "", {}, "sha512-OmO8+GM1JUZqXET720VrJCwkjUCXmCMQm0Z3UDDRbfNLHS4NEAvY60j5jiFv0tkKw2PNNlqOLhahVmwJIOLDIQ=="],
 
