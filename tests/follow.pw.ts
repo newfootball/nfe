@@ -324,8 +324,13 @@ test("follow A/B/anonymous: real UI, direct RPC, concurrent unique pairs, rollba
 	const guestPage = await guest.newPage();
 	await guestPage.goto(`${origin}/en/user/${b.id}`);
 	await expect(
-		guestPage.getByRole("link", { name: "Sign in to follow this profile" }),
+		guestPage.getByRole("button", { name: "Sign in to follow this profile" }),
 	).toBeVisible();
+	await guestPage
+		.getByRole("button", { name: "Sign in to send a message" })
+		.click();
+	await expect(guestPage).toHaveURL(/\/en\/sign-in\?.*reason=message/);
+	await guestPage.goto(`${origin}/en/user/${b.id}`);
 	await expect(guestPage.getByTestId("follow-counts")).toHaveText(
 		"1 Followers 1 Following",
 	);
@@ -413,16 +418,41 @@ test("profile Message button follows first when needed, then opens the thread", 
 		page.getByRole("button", { name: "Message", exact: true }),
 	).toHaveCount(0);
 
-	const guest = await browser.newContext({ baseURL: origin });
-	const guestPage = await guest.newPage();
-	await guestPage.goto(`/en/user/${b.id}`);
-	await expect(
-		guestPage.getByRole("link", { name: "Sign in to follow this profile" }),
-	).toBeVisible();
-	await expect(
-		guestPage.getByRole("button", { name: "Message", exact: true }),
-	).toHaveCount(0);
-	await guest.close();
+	// A guest's Follow, then Message, resume once signed in, back where they were.
+	await clearPair();
+	for (const action of ["follow", "message"] as const) {
+		const guest = await browser.newContext({ baseURL: origin });
+		const guestPage = await guest.newPage();
+		await guestPage.goto(`/en/user/${b.id}`);
+		await guestPage
+			.getByRole("button", {
+				name:
+					action === "follow"
+						? "Sign in to follow this profile"
+						: "Sign in to send a message",
+			})
+			.click();
+		await expect(guestPage).toHaveURL(
+			new RegExp(`/en/sign-in\\?.*reason=${action}`),
+		);
+		await guestPage.getByLabel("Email address").fill(`${a.id}@example.test`);
+		await guestPage.getByLabel("Password", { exact: true }).fill(a.password);
+		await guestPage
+			.getByRole("button", { name: "Sign in", exact: true })
+			.click();
+		if (action === "follow") {
+			await expect(guestPage).toHaveURL(new RegExp(`/en/user/${b.id}$`));
+			await expect(
+				guestPage.getByRole("button", { name: "Unfollow", exact: true }),
+			).toBeVisible();
+			await expect.poll(pairCount).toBe(1);
+			await clearPair();
+		} else {
+			await expect(guestPage).toHaveURL(new RegExp(`/en/messages/${b.id}$`));
+			await expect.poll(pairCount).toBe(1);
+		}
+		await guest.close();
+	}
 	await clearPair();
 	expect(errors).toEqual([]);
 });

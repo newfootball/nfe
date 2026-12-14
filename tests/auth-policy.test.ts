@@ -144,7 +144,9 @@ describe("auth boundary policy", () => {
 		const emitted: string[] = [];
 		for await (const file of new Bun.Glob("src/**/*.{ts,tsx}").scan()) {
 			const source = await Bun.file(file).text();
-			for (const [, template = ""] of source.matchAll(/returnTo:\s*`([^`]+)`/g))
+			for (const [, template = ""] of source.matchAll(
+				/(?:returnTo:|postPath =|page =)\s*`([^`]+)`/g,
+			))
 				emitted.push(
 					template
 						.replaceAll(/\$\{(?:params\.)?locale\}/g, "fr")

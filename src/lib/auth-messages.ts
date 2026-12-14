@@ -15,6 +15,17 @@ export const authMessages = {
 		or: "ou",
 		noAccount: "Pas encore de compte ?",
 		haveAccount: "Déjà un compte ?",
+		reasons: {
+			like: "Connecte-toi pour aimer cette vidéo. Tu reviendras ensuite là où tu étais.",
+			favorite:
+				"Connecte-toi pour enregistrer cette vidéo. Tu reviendras ensuite là où tu étais.",
+			comment:
+				"Connecte-toi pour commenter. Tu reviendras ensuite là où tu étais.",
+			follow:
+				"Connecte-toi pour suivre ce profil. Tu reviendras ensuite là où tu étais.",
+			message:
+				"Connecte-toi pour envoyer un message. Tu reviendras ensuite là où tu étais.",
+		},
 		errors: {
 			credentials: "Impossible de t’authentifier avec ces informations.",
 			unauthorized: "Reconnecte-toi.",
@@ -41,6 +52,13 @@ export const authMessages = {
 		or: "or",
 		noAccount: "No account yet?",
 		haveAccount: "Already have an account?",
+		reasons: {
+			like: "Sign in to like this video. You will come back right here.",
+			favorite: "Sign in to save this video. You will come back right here.",
+			comment: "Sign in to comment. You will come back right here.",
+			follow: "Sign in to follow this profile. You will come back right here.",
+			message: "Sign in to send a message. You will come back right here.",
+		},
 		errors: {
 			credentials: "Unable to authenticate with these details.",
 			unauthorized: "Please sign in again.",
