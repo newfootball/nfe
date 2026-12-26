@@ -456,3 +456,60 @@ test("profile Message button follows first when needed, then opens the thread", 
 	await clearPair();
 	expect(errors).toEqual([]);
 });
+
+test("people lists follow in one tap, undo in place and share one read", async ({
+	page,
+	browser,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	const reads: string[] = [];
+	page.on("request", (r) => {
+		const url = decodeURIComponent(r.url());
+		if (r.method() === "GET" && url.includes('"ids"')) reads.push(url);
+	});
+	await page.goto("/en/sign-in");
+	await login(page, a);
+	await page.goto(`/en/explore?tab=users&q=${b.id}`);
+	const follow = page.getByRole("button", {
+		name: `Follow Public ${b.id}`,
+		exact: true,
+	});
+	await expect(follow).toHaveAttribute("aria-pressed", "false");
+	expect(reads).toHaveLength(1);
+	await page.route("**/_serverFn/**", (route) =>
+		route.request().method() === "POST" ? route.abort() : route.continue(),
+	);
+	await follow.click();
+	await expect(page.getByRole("alert")).toContainText("Failed");
+	await expect(follow).toHaveAttribute("aria-pressed", "false");
+	expect(await pairCount()).toBe(0);
+	await page.unroute("**/_serverFn/**");
+	await follow.click();
+	await expect(follow).toHaveAttribute("aria-pressed", "true");
+	await expect.poll(pairCount).toBe(1);
+
+	await page.goto(`/en/user/${a.id}`);
+	await page.getByRole("link", { name: /Followers/ }).click();
+	await expect(page).toHaveURL(/direction=followers/);
+	await page.goto(`/en/user/${a.id}`);
+	await page.getByRole("link", { name: /\d+ Following/ }).click();
+	await expect(page).toHaveURL(/direction=following/);
+	await expect(follow).toHaveAttribute("aria-pressed", "true");
+	await follow.click();
+	await expect(follow).toHaveAttribute("aria-pressed", "false");
+	await expect.poll(pairCount).toBe(0);
+	await expect(follow).toBeEnabled();
+	await follow.click();
+	await expect.poll(pairCount).toBe(1);
+
+	const guest = await browser.newContext();
+	const guestPage = await guest.newPage();
+	await guestPage.goto(`${origin}/en/explore?tab=users&q=${b.id}`);
+	await guestPage
+		.getByRole("button", { name: `Follow Public ${b.id}`, exact: true })
+		.click();
+	await expect(guestPage).toHaveURL(/\/en\/sign-in\?.*reason=follow/);
+	await guest.close();
+	expect(errors).toEqual([]);
+});

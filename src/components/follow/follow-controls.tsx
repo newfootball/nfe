@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { useResumeIntent, useSignInFor } from "../../lib/auth-intent-hooks";
 import { followOptions, setFollowing } from "../../lib/follow";
 import { optimisticFollow } from "../../lib/follow-contract";
@@ -8,6 +8,7 @@ import { followMessages } from "../../lib/follow-messages";
 import { type Locale, messages } from "../../lib/messages";
 import { setBlocked } from "../../lib/safety";
 import { safetyMessages } from "../../lib/safety-messages";
+import { cn } from "../../lib/utils";
 import { Icon } from "../home/icon";
 import { ReportForm } from "../moderation/report-form";
 import { Button } from "../ui/button";
@@ -104,8 +105,33 @@ export function FollowControls({
 				data-testid="follow-counts"
 				className="flex divide-x divide-hair border-y border-hair"
 			>
-				<Stat value={state.followers} label={t.followers} />{" "}
-				<Stat value={state.followings} label={t.following} />
+				{(["followers", "following"] as const).map((direction) => {
+					const stat = (
+						<Stat
+							value={
+								direction === "followers" ? state.followers : state.followings
+							}
+							label={t[direction]}
+							className={direction === "following" ? "pl-4" : undefined}
+						/>
+					);
+					return (
+						<Fragment key={direction}>
+							{state.viewerId === id ? (
+								<Link
+									to="/$locale/profile/follows"
+									params={{ locale }}
+									search={{ direction }}
+									className="flex flex-1 transition-colors focus-visible:outline-2 focus-visible:outline-ring hover:text-primary"
+								>
+									{stat}
+								</Link>
+							) : (
+								stat
+							)}{" "}
+						</Fragment>
+					);
+				})}
 			</p>
 			<div className="flex flex-wrap items-center gap-2">
 				{!state.viewerId ? (
@@ -145,9 +171,17 @@ export function FollowControls({
 		</section>
 	);
 }
-function Stat({ value, label }: { value: number; label: string }) {
+function Stat({
+	value,
+	label,
+	className,
+}: {
+	value: number;
+	label: string;
+	className?: string;
+}) {
 	return (
-		<span className="flex flex-1 flex-col py-3 pl-4 first:pl-0">
+		<span className={cn("flex flex-1 flex-col py-3", className)}>
 			<span className="font-display leading-none text-[26px] tabular-nums">
 				{value}
 			</span>{" "}

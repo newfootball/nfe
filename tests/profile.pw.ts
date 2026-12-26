@@ -183,9 +183,8 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		await expect(
 			page.getByRole("heading", { name: "Create my profile" }),
 		).toBeVisible();
-		await page.getByRole("radio", { name: label[type], exact: true }).check();
 		const init = postCall(page);
-		await page.getByRole("button", { name: "Continue", exact: true }).click();
+		await page.getByRole("button", { name: label[type], exact: true }).click();
 		initCall = await init;
 		await expect(page.getByLabel("Unique public name")).toBeVisible();
 		const replay = (
@@ -341,6 +340,10 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 			.click();
 		await expect(page.getByTestId("profile-name")).toHaveText(editName);
 		expect((await page.content()).includes("Private edited")).toBe(false);
+		await page.goto("/en/profile/edit-user?tab=settings");
+		await expect(
+			page.getByRole("tab", { name: "Preferences", exact: true }),
+		).toHaveAttribute("aria-selected", "true");
 		await page.goto(`/en/profile/edit-user`);
 		await expect(page.getByLabel("Unique public name")).toHaveValue(editName);
 		const editData = {

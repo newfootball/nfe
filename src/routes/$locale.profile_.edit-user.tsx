@@ -2,7 +2,12 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ProfileForm } from "../components/profile/profile-form";
 import { titleHead } from "../lib/page-title";
 import { getOwnProfile } from "../lib/profile";
+import { PROFILE_TABS, type ProfileTab } from "../lib/profile-contract";
 export const Route = createFileRoute("/$locale/profile_/edit-user")({
+	validateSearch: (s: Record<string, unknown>): { tab?: ProfileTab } => {
+		const tab = PROFILE_TABS.find((v) => v === s.tab);
+		return tab ? { tab } : {};
+	},
 	loader: async ({ params }) => {
 		const r = await getOwnProfile();
 		if (!r.ok) {
@@ -29,5 +34,8 @@ export const Route = createFileRoute("/$locale/profile_/edit-user")({
 function Page() {
 	const own = Route.useLoaderData();
 	const { locale } = Route.useRouteContext();
-	return <ProfileForm key={own.id} own={own} locale={locale} />;
+	const { tab } = Route.useSearch();
+	return (
+		<ProfileForm key={own.id} own={own} locale={locale} initialTab={tab} />
+	);
 }

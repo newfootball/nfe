@@ -324,6 +324,9 @@ test("real interactions: A B admin anonymous, concurrent pairs, ownership, priva
 		}
 		expect([401, 403, 404]).toContain(code);
 	}
+	await page.goto("/en/feed");
+	await page.locator(`a[href$="/post/${id}#comment-${id}"]`).click();
+	await expect(panel.getByLabel("Your comment")).toBeFocused();
 	await page.goto(`/en/post/${id}`);
 	await expect(
 		panel.getByRole("button", { name: "Comments", exact: true }),
