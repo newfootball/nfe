@@ -2,6 +2,9 @@ export const lifecycleMessages = {
 	fr: {
 		publish: "Publier le brouillon",
 		archive: "Archiver",
+		archiveWarning:
+			"La publication ne sera plus visible et tu ne pourras pas la republier.",
+		confirmArchive: "Confirmer l’archivage",
 		remove: "Supprimer la publication",
 		confirm: "Confirmer la suppression",
 		cancel: "Annuler",
@@ -22,6 +25,9 @@ export const lifecycleMessages = {
 	en: {
 		publish: "Publish draft",
 		archive: "Archive",
+		archiveWarning:
+			"The post will no longer be visible and you won’t be able to publish it again.",
+		confirmArchive: "Confirm archiving",
 		remove: "Delete post",
 		confirm: "Confirm deletion",
 		cancel: "Cancel",

@@ -1,15 +1,21 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import {
 	FeedRouteError,
 	FeedRoutePending,
 	PostCard,
 } from "../components/feed/posts";
-import { ReportForm } from "../components/moderation/report-form";
+import { Icon } from "../components/home/icon";
+import {
+	ReportForm,
+	reportSessionOptions,
+} from "../components/moderation/report-form";
 import { RouteNotFound } from "../components/route-states";
+import { Button } from "../components/ui/button";
 import { postOptions } from "../lib/feed";
 import { postMediaPath } from "../lib/media-contract";
 import { pageTitleMessages } from "../lib/page-title-messages";
+import { postTextMessages } from "../lib/post-text-messages";
 import { getLocalePageContext } from "../lib/public-pages";
 import { publicHead, videoJsonLd } from "../lib/seo";
 export const Route = createFileRoute("/$locale/post/$id")({
@@ -59,11 +65,21 @@ function Page() {
 	const { locale } = Route.useRouteContext(),
 		{ id } = Route.useParams();
 	const { data } = useSuspenseQuery(postOptions(locale, id));
+	const viewer = useQuery(reportSessionOptions()).data;
 	if (!data) throw notFound();
 	return (
 		<>
 			<PostCard post={data} locale={locale} detail />
-			<ReportForm key={id} target={{ type: "POST", id }} locale={locale} />
+			{viewer?.id === data.author.id ? (
+				<Button asChild variant="outline" size="sm" className="mt-6">
+					<Link to="/$locale/post/$id/edit" params={{ locale, id }}>
+						<Icon name="edit" />
+						{postTextMessages[locale].editPost}
+					</Link>
+				</Button>
+			) : (
+				<ReportForm key={id} target={{ type: "POST", id }} locale={locale} />
+			)}
 		</>
 	);
 }

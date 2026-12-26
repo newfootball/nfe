@@ -357,9 +357,8 @@ test("reports on a user, a comment and a message reach the admin queue once", as
 	const submit = async (testId: string, expected: string) => {
 		const form = page.getByTestId(testId);
 		await form.getByRole("button", { name: /^Report this/ }).click();
-		await form.getByLabel("Reason").selectOption("SPAM");
 		await form.getByLabel("Details (optional)").fill("Synthetic UI report");
-		await form.getByRole("button", { name: "Submit" }).click();
+		await form.getByRole("button", { name: "Spam", exact: true }).click();
 		await expect(form.getByRole("status")).toHaveText(expected);
 	};
 
@@ -374,8 +373,7 @@ test("reports on a user, a comment and a message reach the admin queue once", as
 	const commentForm = page
 		.locator(`article[data-comment-id="${commentId}"]`)
 		.getByTestId("report-comment");
-	await commentForm.getByLabel("Reason").selectOption("SPAM");
-	await commentForm.getByRole("button", { name: "Submit" }).click();
+	await commentForm.getByRole("button", { name: "Spam", exact: true }).click();
 	await expect(commentForm.getByRole("status")).toHaveText("Report recorded");
 	await page.goto(`/en/messages/${bob.id}`);
 	const messageForm = page
@@ -384,8 +382,7 @@ test("reports on a user, a comment and a message reach the admin queue once", as
 	await messageForm
 		.getByRole("button", { name: "Report this message" })
 		.click();
-	await messageForm.getByLabel("Reason").selectOption("SPAM");
-	await messageForm.getByRole("button", { name: "Submit" }).click();
+	await messageForm.getByRole("button", { name: "Spam", exact: true }).click();
 	await expect(messageForm.getByRole("status")).toHaveText("Report recorded");
 
 	// Duplicates are refused, through the API and through the UI.
@@ -543,4 +540,37 @@ test("account export and deletion cover the account's blocks and reports", async
 			(v) => v.key === key,
 		),
 	).toHaveLength(0);
+});
+test("an owner edits from the post page and archives from their own list", async ({
+	page,
+	context,
+}) => {
+	const id = "safety-carol-post";
+	const status = async () =>
+		(await db.getRow({ databaseId, tableId: "posts", rowId: id })).status;
+	const edit = page.getByRole("link", { name: "Edit post", exact: true });
+	await signIn(context, bob);
+	await page.goto(`/en/post/${id}`);
+	await expect(page.getByTestId("report-post")).toBeVisible();
+	await expect(edit).toHaveCount(0);
+	await signIn(context, carol);
+	await page.goto(`/en/post/${id}`);
+	await expect(edit).toHaveAttribute("href", `/en/post/${id}/edit`);
+	await expect(page.getByTestId("report-post")).toHaveCount(0);
+
+	await page.goto("/en/post/my");
+	const row = page
+		.getByTestId("own-post")
+		.filter({ has: page.locator(`a[href="/en/post/${id}/edit"]`) });
+	const archive = row.getByRole("button", { name: "Archive", exact: true });
+	await archive.click();
+	await row.getByRole("button", { name: "Cancel", exact: true }).click();
+	expect(await status()).toBe("PUBLISHED");
+	await archive.click();
+	await row
+		.getByRole("button", { name: "Confirm archiving", exact: true })
+		.click();
+	await expect(row.getByText("Archived", { exact: true })).toBeVisible();
+	await expect(archive).toHaveCount(0);
+	expect(await status()).toBe("ARCHIVED");
 });

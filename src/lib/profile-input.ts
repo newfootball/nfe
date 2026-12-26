@@ -107,6 +107,7 @@ export const EditProfileSchema = z
 		place: z.optional(z.nullable(PlaceSchema)),
 	})
 	.check(z.refine((v) => !v.place || v.localisation === v.place.label));
+const AvailabilitySchema = z.strictObject({ isOpen: z.boolean() });
 export const ProfileIdSchema = z.strictObject({
 	id: z.string().check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/)),
 });
@@ -122,6 +123,8 @@ export const validateOnboarding = (value: unknown) =>
 	validate(OnboardingSchema, value);
 export const validateEdit = (value: unknown) =>
 	validate(EditProfileSchema, value);
+export const validateAvailability = (value: unknown) =>
+	validate(AvailabilitySchema, value);
 export const validateProfileId = (value: unknown) =>
 	validate(ProfileIdSchema, value);
 export const validateUserTypeChange = (value: unknown) =>
@@ -130,6 +133,7 @@ export const validateEmpty = (value: unknown) =>
 	validate(z.strictObject({}), value);
 export type Onboarding = z.infer<typeof OnboardingSchema>;
 export type ProfileEdit = z.infer<typeof EditProfileSchema>;
+export type Availability = z.infer<typeof AvailabilitySchema>;
 export type UserTypeChange = z.infer<typeof UserTypeChangeSchema>;
 export type VerificationDecision = z.infer<typeof VerificationDecisionSchema>;
 export const validateVerificationDecision = (value: unknown) =>

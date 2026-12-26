@@ -9,6 +9,7 @@ import {
 import {
 	EditProfileSchema,
 	OnboardingSchema,
+	validateAvailability,
 	validateEmpty,
 	validateUserTypeChange,
 } from "../src/lib/profile-input";
@@ -25,6 +26,24 @@ const player = {
 	foot: "BOTH",
 	license: "Private license",
 };
+describe("strict availability contract", () => {
+	test("only a boolean isOpen is accepted", () => {
+		for (const isOpen of [true, false])
+			expect(validateAvailability({ isOpen })).toEqual({
+				valid: true,
+				data: { isOpen },
+			});
+		for (const data of [
+			null,
+			{},
+			{ isOpen: null },
+			{ isOpen: "true" },
+			{ isOpen: true, userId: "other" },
+			{ isOpen: true, userType: "CLUB" },
+		])
+			expect(validateAvailability(data).valid).toBe(false);
+	});
+});
 describe("strict onboarding contract", () => {
 	test("all types and meaningful USER, club has no required birthday", () => {
 		for (const data of [
