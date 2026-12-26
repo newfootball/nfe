@@ -8,6 +8,7 @@ import { optimisticInteraction } from "../../lib/interactions-contract";
 import { interactionMessages } from "../../lib/interactions-messages";
 import type { Locale } from "../../lib/messages";
 import { pop } from "../../lib/motion";
+import { commentHash } from "../interactions/comment-hash";
 import { ShareButton } from "../interactions/share-button";
 import { Icon } from "./icon";
 
@@ -111,6 +112,8 @@ export function ActionBar({
 				<Link
 					to="/$locale/post/$id"
 					params={{ locale, id: post.id }}
+					hash={commentHash(post.id)}
+					hashScrollIntoView={false}
 					aria-label={t.comments}
 					className={base}
 				>

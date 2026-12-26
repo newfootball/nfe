@@ -1,5 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { compact, hasWeekStats, type WeekStats } from "../../lib/home-contract";
+import {
+	compact,
+	completionTab,
+	hasWeekStats,
+	type WeekStats,
+} from "../../lib/home-contract";
 import { homeMessages } from "../../lib/home-messages";
 import { type Locale, messages } from "../../lib/messages";
 import { buttonVariants } from "../ui/button";
@@ -95,6 +100,7 @@ export function WeekPanel({
 					<Link
 						to="/$locale/profile/edit-user"
 						params={{ locale }}
+						search={{ tab: completionTab[missing] }}
 						className={buttonVariants({ variant: "link", size: "inline" })}
 					>
 						{t.missing[missing]}

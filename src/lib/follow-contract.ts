@@ -24,6 +24,7 @@ export type FollowEvent = {
 	occurredAt: string;
 };
 export type FollowChange = { state: FollowState; event: FollowEvent | null };
+export type FollowAmong = { viewerId: string | null; following: string[] };
 export type FollowPage = {
 	viewerId: string;
 	profiles: PublicProfile[];

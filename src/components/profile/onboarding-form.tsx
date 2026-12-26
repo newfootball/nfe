@@ -25,12 +25,14 @@ function Field({
 	kind = "text",
 	required = false,
 	maxLength = 255,
+	defaultValue,
 }: {
 	name: string;
 	text: string;
 	kind?: string;
 	required?: boolean;
 	maxLength?: number;
+	defaultValue?: string;
 }) {
 	return (
 		<label className="block space-y-1.5">
@@ -41,6 +43,7 @@ function Field({
 				type={kind}
 				required={required}
 				maxLength={maxLength}
+				defaultValue={defaultValue}
 				min={kind === "number" ? 1 : undefined}
 				max={
 					kind === "date"
@@ -79,8 +82,9 @@ export function OnboardingForm({
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
 
-	async function choose() {
+	async function choose(role: UserType) {
 		setError("");
+		setType(role);
 		if (own.initialized) return setStep(2);
 		setBusy(true);
 		try {
@@ -182,38 +186,28 @@ export function OnboardingForm({
 			</header>
 
 			{step === 1 ? (
-				<form
-					className="space-y-6"
-					onSubmit={(e) => {
-						e.preventDefault();
-						void choose();
-					}}
-				>
-					<fieldset>
-						<legend className="mb-3 font-display font-medium tracking-[0.14em] uppercase text-[13px]">
-							{t.chooseRole}
-						</legend>
-						<div className="divide-y divide-hair border-y border-hair">
-							{USER_TYPES.map((v, i) => (
-								<label
-									key={v}
-									className="relative flex items-center gap-4 py-3.5 pl-4 pr-2 transition-colors cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring hover:bg-muted/40 has-[:checked]:bg-muted/40"
+				<section aria-labelledby="choose-role" className="space-y-6">
+					<h2
+						id="choose-role"
+						className="font-display font-medium tracking-[0.14em] uppercase text-[13px]"
+					>
+						{t.chooseRole}
+					</h2>
+					<ul className="divide-y divide-hair border-y border-hair">
+						{USER_TYPES.map((v, i) => (
+							<li key={v}>
+								<button
+									type="button"
+									disabled={busy}
+									onClick={() => void choose(v)}
+									aria-label={t.types[v]}
+									aria-describedby={`role-${v}`}
+									className="flex items-center gap-4 w-full py-3.5 pl-4 pr-2 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-ring hover:bg-muted/40 disabled:opacity-60"
 								>
-									<input
-										type="radio"
-										name="userType"
-										value={v}
-										checked={type === v}
-										onChange={() => setType(v)}
-										aria-label={t.types[v]}
-										aria-describedby={`role-${v}`}
-										className="absolute inset-0 z-10 opacity-0 cursor-pointer peer"
-									/>
 									<span
 										aria-hidden="true"
-										className="absolute inset-y-0 left-0 w-0.5 bg-transparent peer-checked:bg-primary"
-									/>
-									<span className="w-6 font-display text-lg text-muted-foreground tabular-nums">
+										className="w-6 font-display text-lg text-muted-foreground tabular-nums"
+									>
 										{String(i + 1).padStart(2, "0")}
 									</span>
 									<span className="flex-1 min-w-0">
@@ -225,24 +219,20 @@ export function OnboardingForm({
 											{t.roleHints[v]}
 										</span>
 									</span>
-									<span
-										aria-hidden="true"
-										className="grid place-items-center size-5 rounded-full border border-hair peer-checked:border-primary peer-checked:bg-primary"
+									<Icon
+										name="arrow"
+										className="shrink-0 size-4 text-muted-foreground"
 									/>
-								</label>
-							))}
-						</div>
-					</fieldset>
+								</button>
+							</li>
+						))}
+					</ul>
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
 							{error}
 						</p>
 					)}
-					<Button disabled={busy} type="submit" className="gap-2">
-						{t.next}
-						<Icon name="arrow" className="size-4" />
-					</Button>
-				</form>
+				</section>
 			) : (
 				<form
 					className="space-y-8"
@@ -252,7 +242,13 @@ export function OnboardingForm({
 					}}
 				>
 					<Group title={t.identity}>
-						<Field name="name" text={t.name} required maxLength={128} />
+						<Field
+							name="name"
+							text={t.name}
+							required
+							maxLength={128}
+							defaultValue={own.profile?.name ?? own.accountName}
+						/>
 						<CityField
 							locale={locale}
 							label={t.city}

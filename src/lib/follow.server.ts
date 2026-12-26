@@ -14,12 +14,17 @@ import {
 	roleDB,
 } from "./auth-context.server";
 import type {
+	FollowAmong,
 	FollowChange,
 	FollowEvent,
 	FollowPage,
 	FollowState,
 } from "./follow-contract";
-import type { FollowInput, FollowListInput } from "./follow-input";
+import type {
+	FollowAmongInput,
+	FollowInput,
+	FollowListInput,
+} from "./follow-input";
 import {
 	notificationTransaction,
 	stageNotification,
@@ -113,6 +118,27 @@ export function readFollowState(input: Validated<{ id: string }>) {
 	return boundary(async () => {
 		if (!input.valid) throw new AuthFailure("invalid");
 		return state(input.data.id, await optionalIdentity());
+	});
+}
+export function readFollowedAmong(input: Validated<FollowAmongInput>) {
+	return boundary(async (): Promise<FollowAmong> => {
+		if (!input.valid) throw new AuthFailure("invalid");
+		const viewerId = await optionalIdentity();
+		if (!viewerId) return { viewerId, following: [] };
+		const ids = [...new Set(input.data.ids)];
+		const { db, databaseId } = connection();
+		const { rows } = await db.listRows({
+			databaseId,
+			tableId: "follows",
+			queries: [
+				Query.equal("followerId", viewerId),
+				Query.equal("followingId", ids),
+				Query.select(["followingId"]),
+				Query.limit(ids.length),
+			],
+			total: false,
+		});
+		return { viewerId, following: rows.map((row) => String(row.followingId)) };
 	});
 }
 function eventKind(following: boolean, edgeId: string) {

@@ -5,6 +5,7 @@ import { ScoutStatus } from "../components/scouting/scout-status";
 import { Chevron, SettingsLinks } from "../components/settings";
 import { SignOutButton } from "../components/sign-out-button";
 import { needsCityPrompt } from "../lib/city-prompt";
+import { interactionMessages } from "../lib/interactions-messages";
 import { titleHead } from "../lib/page-title";
 import { postTextMessages } from "../lib/post-text-messages";
 import { getOwnProfile } from "../lib/profile";
@@ -56,6 +57,12 @@ function Page() {
 					<li>
 						<Link to="/$locale/post/my" params={{ locale }}>
 							{postTextMessages[locale].mine}
+							<Chevron />
+						</Link>
+					</li>
+					<li>
+						<Link to="/$locale/profile/favorites" params={{ locale }}>
+							{interactionMessages[locale].favorites}
 							<Chevron />
 						</Link>
 					</li>

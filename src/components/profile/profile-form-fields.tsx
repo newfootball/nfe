@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Locale } from "../../lib/messages";
+import type { ProfileTab } from "../../lib/profile-contract";
 import { profileMessages } from "../../lib/profile-messages";
 
 export const inputClass =
@@ -9,7 +10,7 @@ export const labelClass = "text-sm font-medium";
 export const chip =
 	"relative cursor-pointer rounded-full border border-hair px-3 py-1.5 text-sm transition-colors hover:border-foreground has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
 
-export type Tab = "identity" | "pitch" | "clubSection" | "settings";
+export type Tab = ProfileTab;
 
 export function Panel({
 	id,

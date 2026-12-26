@@ -29,15 +29,16 @@ import {
 export function ProfileForm({
 	own,
 	locale,
+	initialTab = "identity",
 }: {
 	own: OwnProfile;
 	locale: Locale;
+	initialTab?: Tab;
 }) {
 	const router = useRouter();
 	const t = profileMessages[locale];
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
-	const [tab, setTab] = useState<Tab>("identity");
 	const jumping = useRef(false);
 	const p = own.profile;
 	const d = own.details;
@@ -57,6 +58,9 @@ export function ProfileForm({
 		...(hasClub || isClub ? (["clubSection"] as const) : []),
 		"settings",
 	];
+	const [tab, setTab] = useState<Tab>(
+		tabs.includes(initialTab) ? initialTab : "identity",
+	);
 	const scout = showLevel && (
 		<div className="grid gap-4 sm:grid-cols-2 sm:items-end">
 			<label className="block space-y-1.5">

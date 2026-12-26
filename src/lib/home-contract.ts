@@ -1,4 +1,5 @@
 import type { PublicPost } from "./feed-contract";
+import type { ProfileTab } from "./profile-contract";
 
 const DAY = 86_400_000;
 const LIKE_WEIGHT = 3;
@@ -45,6 +46,16 @@ const COMPLETION = [
 	"club",
 ] as const;
 type CompletionField = (typeof COMPLETION)[number];
+/** The profile form tab holding each field. */
+export const completionTab: Record<CompletionField, ProfileTab> = {
+	image: "identity",
+	biography: "identity",
+	position: "pitch",
+	foot: "pitch",
+	localisation: "identity",
+	jerseyNumber: "clubSection",
+	club: "clubSection",
+};
 export function completion(profile: Record<CompletionField, unknown>) {
 	const filled = (v: unknown) =>
 		Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined && v !== "";
