@@ -62,7 +62,7 @@ export function ArchivePost({
 				</Button>
 			</div>
 			{archive.isError && (
-				<p role="alert" className="text-[13px] text-red-500">
+				<p role="alert" className="text-[13px] text-destructive">
 					{archive.error.message}
 				</p>
 			)}
