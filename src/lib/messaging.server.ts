@@ -18,6 +18,8 @@ import {
 	allowed,
 	boundary,
 	byId,
+	clearId,
+	clearsAmong,
 	conversationId,
 	databaseId,
 	Failure,
@@ -32,6 +34,7 @@ import {
 	writer,
 } from "./messaging-db.server";
 import {
+	type ClearConversationInput,
 	type MessagePageInput,
 	messageCursor,
 	type SendMessageInput,
@@ -50,8 +53,12 @@ export function readMessages(input: Validated<MessagePageInput>) {
 			db = new TablesDB(sessionClient);
 		if ((await blockedAmong(viewer.id, [v.peerId as string])).size)
 			throw new Failure("forbidden");
+		const cleared = (
+			await clearsAmong(db, viewer.id, [v.peerId as string])
+		).get(v.peerId as string);
 		const result = await list(db, "messages", [
 			pairQueries(viewer.id, v.peerId as string),
+			...(cleared ? [Query.greaterThan("createdAt", cleared)] : []),
 			...pageQueries(v, viewer.id, "createdAt"),
 			Query.select(fields),
 		]);
@@ -92,8 +99,18 @@ export function readConversations(input: Validated<MessagePageInput>) {
 			);
 		};
 		// Conversations with a blocked or blocking account are hidden, not deleted.
-		const hidden = await blockedAmong(viewer.id, page.map(other));
-		const rows = page.filter((row) => !hidden.has(other(row))),
+		const [hidden, clears] = await Promise.all([
+			blockedAmong(viewer.id, page.map(other)),
+			clearsAmong(db, viewer.id, page.map(other)),
+		]);
+		const visible = (row: Models.DefaultRow) => {
+			const cleared = clears.get(other(row));
+			return (
+				!hidden.has(other(row)) &&
+				(!cleared || Date.parse(String(row.latestAt)) > Date.parse(cleared))
+			);
+		};
+		const rows = page.filter(visible),
 			peers = rows.map(other);
 		const [latest, profiles, unread] = await Promise.all([
 			byId(
@@ -106,6 +123,7 @@ export function readConversations(input: Validated<MessagePageInput>) {
 			byId(db, "profiles", peers),
 			Promise.all(
 				[...new Set(peers)].map(async (peerId) => {
+					const cleared = clears.get(peerId);
 					const count = await db.listRows({
 						databaseId: databaseId(),
 						tableId: "messages",
@@ -113,6 +131,7 @@ export function readConversations(input: Validated<MessagePageInput>) {
 							Query.equal("fromUserId", peerId),
 							Query.equal("toUserId", viewer.id),
 							Query.isNull("readAt"),
+							...(cleared ? [Query.greaterThan("createdAt", cleared)] : []),
 							Query.select(["$id"]),
 							Query.limit(1),
 						],
@@ -122,11 +141,12 @@ export function readConversations(input: Validated<MessagePageInput>) {
 				}),
 			).then((entries) => new Map(entries)),
 		]);
-		const conversations = rows.map((row, index) => {
+		const conversations = rows.flatMap((row, index) => {
 			const peerId = peers[index] as string,
 				message = latest.get(String(row.latestId)),
 				profile = profiles.get(peerId);
-			if (!message) throw new Failure("unavailable");
+			// Deleted between the two reads: the next refresh shows the new latest.
+			if (!message) return [];
 			return {
 				id: row.$id,
 				peer: {
@@ -345,6 +365,101 @@ export function markMessagesRead(input: Validated<{ ids: string[] }>) {
 						});
 			});
 			return { ownerId: viewer.id, ids: rows.map((r) => r.$id) };
+		});
+	});
+}
+// Removes the message for both participants and moves the conversation back to
+// the previous message, or removes it when none is left.
+export function deleteOwnMessage(input: Validated<{ id: string }>) {
+	return boundary(async () => {
+		mutation();
+		const { viewer, sessionClient } = await identity();
+		if (!input.valid) throw new Failure("invalid");
+		const { id } = input.data,
+			db = new TablesDB(sessionClient),
+			write = writer();
+		return retryConflicts(async () => {
+			const row = await optional(db, "messages", id);
+			if (!row || row.fromUserId !== viewer.id) throw new Failure("forbidden");
+			const peerId = String(row.toUserId),
+				conversation = ref(
+					"message_conversations",
+					conversationId(viewer.id, peerId),
+				);
+			await withTransaction(write, async (transactionId) => {
+				// Every write to this pair goes through the same two anchors, so the
+				// reads below stay valid until commit.
+				await fenceAccounts(transactionId, [viewer.id, peerId]);
+				const [live, recent] = await Promise.all([
+					optional(write, conversation.tableId, conversation.rowId),
+					list(write, "messages", [
+						pairQueries(viewer.id, peerId),
+						Query.orderDesc("createdAt"),
+						Query.orderDesc("$id"),
+						Query.limit(2),
+						Query.select(["$id", "createdAt"]),
+					]),
+				]);
+				await write.deleteRow({ ...ref("messages", id), transactionId });
+				if (live?.latestId !== id) return;
+				const previous = recent.rows.find((r) => r.$id !== id);
+				if (previous)
+					await write.updateRow({
+						...conversation,
+						data: { latestId: previous.$id, latestAt: previous.createdAt },
+						transactionId,
+					});
+				else await write.deleteRow({ ...conversation, transactionId });
+			});
+			return { ownerId: viewer.id, id };
+		});
+	});
+}
+// Hides the conversation up to `through` for the viewer only. The peer keeps
+// everything, and a later message brings the conversation back without history.
+export function clearOwnConversation(input: Validated<ClearConversationInput>) {
+	return boundary(async () => {
+		mutation();
+		const { viewer, sessionClient } = await identity();
+		if (!input.valid) throw new Failure("invalid");
+		const { peerId, through } = input.data,
+			db = new TablesDB(sessionClient),
+			write = writer(),
+			id = clearId(viewer.id, peerId);
+		return retryConflicts(async () => {
+			const conversation = await optional(
+				db,
+				"message_conversations",
+				conversationId(viewer.id, peerId),
+			);
+			if (!conversation) throw new Failure("forbidden");
+			const before = await optional(db, "message_clears", id),
+				clearedAt = new Date(
+					Math.max(
+						Math.min(
+							Date.parse(through),
+							Date.parse(String(conversation.latestAt)),
+						),
+						before ? Date.parse(String(before.clearedAt)) : 0,
+					),
+				).toISOString();
+			await withTransaction(write, async (transactionId) => {
+				await fenceAccounts(transactionId, [viewer.id]);
+				if (before)
+					await write.updateRow({
+						...ref("message_clears", id),
+						data: { clearedAt },
+						transactionId,
+					});
+				else
+					await write.createRow({
+						...ref("message_clears", id),
+						data: { ownerId: viewer.id, peerId, clearedAt },
+						permissions: [Permission.read(Role.user(viewer.id))],
+						transactionId,
+					});
+			});
+			return { ownerId: viewer.id, peerId };
 		});
 	});
 }

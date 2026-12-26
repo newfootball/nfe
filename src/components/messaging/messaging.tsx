@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { messages as common, type Locale } from "../../lib/messages";
 import {
 	conversationsOptions,
+	deleteMessage,
 	markRead,
 	messageHistoryOptions,
 	messagingKey,
@@ -25,6 +26,7 @@ import { Icon } from "../home/icon";
 import { Jersey } from "../home/jersey";
 import { ReportForm } from "../moderation/report-form";
 import { Button } from "../ui/button";
+import { DeleteConfirm } from "./delete-confirm";
 import { errorText, Failure, field, PageHead, Status } from "./messaging-ui";
 
 async function peerProfile(id: string) {
@@ -50,6 +52,7 @@ function MessageBubble({
 	continued: boolean;
 	locale: Locale;
 }) {
+	const [confirming, setConfirming] = useState(false);
 	const t = messagingMessages[locale],
 		pending = m.id.startsWith("pending-"),
 		state = pending ? t.pending : m.readAt ? t.read : t.unread;
@@ -81,6 +84,27 @@ function MessageBubble({
 						{state}
 					</span>
 				</span>
+			)}
+			{mine && !pending && !confirming && (
+				<button
+					type="button"
+					aria-label={t.removeMessage}
+					onClick={() => setConfirming(true)}
+					className="inline-flex items-center gap-1 px-1 text-[12.5px] text-muted-foreground transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary hover:text-foreground"
+				>
+					<Icon name="trash" className="size-3.5" />
+					{t.remove}
+				</button>
+			)}
+			{mine && confirming && (
+				<DeleteConfirm
+					className="items-end px-1 text-right"
+					ownerId={m.fromUserId}
+					locale={locale}
+					prompt={t.removeMessageConfirm}
+					run={() => deleteMessage({ data: { id: m.id } })}
+					onClose={() => setConfirming(false)}
+				/>
 			)}
 			{!mine && !pending && (
 				<ReportForm

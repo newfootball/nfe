@@ -5,6 +5,8 @@ import {
 	messagingLivePolling,
 } from "../src/lib/messaging-contract";
 import {
+	ClearConversationSchema,
+	DeleteMessageSchema,
 	MarkReadSchema,
 	MessagePageSchema,
 	messageCursor,
@@ -109,5 +111,25 @@ describe("messaging live updates", () => {
 		expect(messagingLivePolling.refetchInterval).toBeGreaterThanOrEqual(5_000);
 		expect(messagingLivePolling.refetchInterval).toBeLessThanOrEqual(30_000);
 		expect(messagingLivePolling.refetchIntervalInBackground).toBe(false);
+	});
+});
+
+describe("deletion inputs", () => {
+	const through = "2026-01-02T03:04:05.678Z";
+	test("accept one target and reject injected identity", () => {
+		expect(DeleteMessageSchema.safeParse({ id: "legacy.1" }).success).toBe(
+			true,
+		);
+		expect(
+			ClearConversationSchema.safeParse({ peerId: "B", through }).success,
+		).toBe(true);
+		for (const input of [{}, { id: "../x" }, { id: "a", fromUserId: "B" }])
+			expect(DeleteMessageSchema.safeParse(input).success).toBe(false);
+		for (const input of [
+			{ peerId: "B" },
+			{ peerId: "B", through: "yesterday" },
+			{ peerId: "B", through, ownerId: "A" },
+		])
+			expect(ClearConversationSchema.safeParse(input).success).toBe(false);
 	});
 });

@@ -23,6 +23,15 @@ export const messagingMessages = {
 		explore: "Trouver des profils",
 		you: "Toi",
 		unreadCount: (n: number) => `${n} non lu${n > 1 ? "s" : ""}`,
+		remove: "Supprimer",
+		cancel: "Annuler",
+		removeMessage: "Supprimer ce message",
+		removeMessageConfirm: "Ce message disparaîtra aussi chez l’autre personne.",
+		removeConversation: (name: string) =>
+			`Supprimer la conversation avec ${name}`,
+		removeConversationConfirm:
+			"La conversation disparaîtra de ta liste. L’autre personne garde la sienne.",
+		removeError: "Suppression impossible. Réessaie dans un instant.",
 		errors: {
 			unauthorized: "Connecte-toi pour lire tes messages.",
 			forbidden:
@@ -59,6 +68,15 @@ export const messagingMessages = {
 		explore: "Find profiles",
 		you: "You",
 		unreadCount: (n: number) => `${n} unread`,
+		remove: "Delete",
+		cancel: "Cancel",
+		removeMessage: "Delete this message",
+		removeMessageConfirm:
+			"This message will also disappear for the other person.",
+		removeConversation: (name: string) => `Delete conversation with ${name}`,
+		removeConversationConfirm:
+			"The conversation will disappear from your list. The other person keeps theirs.",
+		removeError: "Could not delete. Try again in a moment.",
 		errors: {
 			unauthorized: "Sign in to read your messages.",
 			forbidden:

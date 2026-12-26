@@ -1,6 +1,8 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import {
+	clearOwnConversation,
+	deleteOwnMessage,
 	markMessagesRead,
 	readConversations,
 	readMessages,
@@ -9,6 +11,8 @@ import {
 } from "./messaging.server";
 import { messagingLivePolling } from "./messaging-contract";
 import {
+	validateClearConversation,
+	validateDeleteMessage,
 	validateMarkRead,
 	validateMessagePage,
 	validateMessageSearch,
@@ -30,6 +34,12 @@ export const sendMessage = createServerFn({ method: "POST" })
 export const markRead = createServerFn({ method: "POST" })
 	.validator(validateMarkRead)
 	.handler(({ data }) => markMessagesRead(data));
+export const deleteMessage = createServerFn({ method: "POST" })
+	.validator(validateDeleteMessage)
+	.handler(({ data }) => deleteOwnMessage(data));
+export const clearConversation = createServerFn({ method: "POST" })
+	.validator(validateClearConversation)
+	.handler(({ data }) => clearOwnConversation(data));
 export const messagingKey = (ownerId: string) =>
 	["messaging", ownerId] as const;
 export function messageHistoryOptions(ownerId: string, peerId: string) {
