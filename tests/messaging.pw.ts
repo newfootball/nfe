@@ -1042,4 +1042,28 @@ test.describe("deleting messages and conversations", () => {
 		await expect(remove).toHaveCount(0);
 		expect(await conversation(request, 0, "actor-B")).toBeDefined();
 	});
+
+	// Last: drops the table, as on a server where the schema is not applied yet.
+	test("without the clears table only clearing fails", async ({ request }) => {
+		const message = await say(request, 1, "actor-A", "Before the schema");
+		await admin.deleteTable({ databaseId, tableId: "message_clears" });
+		expect((await conversation(request, 0, "actor-B"))?.latest.id).toBe(
+			message.id,
+		);
+		expect((await read(request, 0, "actor-B"))[0]?.id).toBe(message.id);
+		expect(
+			(
+				await post(
+					request,
+					"clearConversation",
+					{ peerId: "actor-B", through: message.createdAt },
+					0,
+				)
+			).ok,
+		).toBe(false);
+		value(await post(request, "deleteMessage", { id: message.id }, 1));
+		expect(
+			(await read(request, 0, "actor-B")).some((m) => m.id === message.id),
+		).toBe(false);
+	});
 });
