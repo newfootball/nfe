@@ -796,3 +796,250 @@ test.describe("live conversation updates", () => {
 		noLeaks(await page.content());
 	});
 });
+
+test.describe("deleting messages and conversations", () => {
+	test.use({ serviceWorkers: "block" });
+	// Both shared primary sessions may be signed out by earlier tests.
+	const secret = (actor: number) => fixture.actors[actor]!.secondarySecret;
+	const read = async (
+		request: APIRequestContext,
+		actor: number,
+		peerId: string,
+	) =>
+		value(
+			await call<MessagePage>(
+				request,
+				"getMessageHistory",
+				{ peerId, cursor: null },
+				actor,
+				"GET",
+				false,
+				secret(actor),
+			),
+		).messages;
+	const conversation = async (
+		request: APIRequestContext,
+		actor: number,
+		peerId: string,
+	) => {
+		let cursor: string | null = null;
+		do {
+			const page: ConversationPage = value(
+				await call<ConversationPage>(
+					request,
+					"getConversations",
+					{ cursor },
+					actor,
+					"GET",
+					false,
+					secret(actor),
+				),
+			);
+			const found = page.conversations.find((c) => c.peer.id === peerId);
+			if (found) return found;
+			cursor = page.nextCursor;
+		} while (cursor);
+		return undefined;
+	};
+	const post = (
+		request: APIRequestContext,
+		name: string,
+		data: unknown,
+		actor: number,
+		badOrigin = false,
+	) =>
+		call<{ ownerId: string }>(
+			request,
+			name,
+			data,
+			actor,
+			"POST",
+			badOrigin,
+			actor < 0 ? undefined : secret(actor),
+		);
+	const say = async (
+		request: APIRequestContext,
+		actor: number,
+		to: string,
+		content: string,
+	) =>
+		value(
+			await retrySend(
+				request,
+				actor,
+				to,
+				content,
+				crypto.randomUUID(),
+				secret(actor),
+			),
+		).message;
+
+	test("only the sender deletes a message, for both participants", async ({
+		request,
+	}) => {
+		const kept = await say(request, 1, "actor-A", "Kept message"),
+			removed = await say(request, 1, "actor-A", "Removed message");
+		for (const actor of [0, 2, 3, -1])
+			expect(
+				await post(request, "deleteMessage", { id: removed.id }, actor),
+			).toEqual({
+				ok: false,
+				error: actor < 0 ? "unauthorized" : "forbidden",
+			});
+		expect(
+			await post(request, "deleteMessage", { id: removed.id }, 1, true),
+		).toEqual({ ok: false, error: "origin" });
+		expect((await read(request, 0, "actor-B"))[0]?.id).toBe(removed.id);
+		value(await post(request, "deleteMessage", { id: removed.id }, 1));
+		for (const [actor, peer] of [
+			[0, "actor-B"],
+			[1, "actor-A"],
+		] as const) {
+			const messages = await read(request, actor, peer);
+			expect(messages.some((m) => m.id === removed.id)).toBe(false);
+			expect(messages[0]?.id).toBe(kept.id);
+			expect((await conversation(request, actor, peer))?.latest.id).toBe(
+				kept.id,
+			);
+		}
+		await expect(
+			admin.getRow({ databaseId, tableId: "messages", rowId: removed.id }),
+		).rejects.toMatchObject({ code: 404 });
+	});
+
+	test("deleting the only message removes the conversation", async ({
+		request,
+	}) => {
+		const before = await conversation(request, 0, "peer-3");
+		expect(before).toBeDefined();
+		await admin.updateRow({
+			databaseId,
+			tableId: "messages",
+			rowId: before!.latest.id,
+			data: { fromUserId: "actor-A", toUserId: "peer-3" },
+		});
+		value(await post(request, "deleteMessage", { id: before!.latest.id }, 0));
+		expect(await conversation(request, 0, "peer-3")).toBeUndefined();
+		await expect(
+			admin.getRow({
+				databaseId,
+				tableId: "message_conversations",
+				rowId: before!.id,
+			}),
+		).rejects.toMatchObject({ code: 404 });
+	});
+
+	test("clearing hides seen messages for the owner only", async ({
+		request,
+	}) => {
+		const seen = await say(request, 1, "actor-A", "Seen before clearing"),
+			unseen = await say(request, 1, "actor-A", "Arrived while confirming");
+		const peerBefore = await read(request, 1, "actor-A");
+		const clear = (through: string, actor = 0, badOrigin = false) =>
+			post(
+				request,
+				"clearConversation",
+				{ peerId: "actor-B", through },
+				actor,
+				badOrigin,
+			);
+		expect(await clear(seen.createdAt, -1)).toEqual({
+			ok: false,
+			error: "unauthorized",
+		});
+		expect(await clear(seen.createdAt, 0, true)).toEqual({
+			ok: false,
+			error: "origin",
+		});
+		expect(await clear(seen.createdAt, 3)).toEqual({
+			ok: false,
+			error: "forbidden",
+		});
+		value(await clear(seen.createdAt));
+		expect((await read(request, 0, "actor-B")).map((m) => m.id)).toEqual([
+			unseen.id,
+		]);
+		expect((await conversation(request, 0, "actor-B"))?.unread).toBe(1);
+
+		// A date in the future never hides a message that does not exist yet.
+		value(await clear("2999-01-01T00:00:00.000Z"));
+		expect(await read(request, 0, "actor-B")).toEqual([]);
+		expect(await conversation(request, 0, "actor-B")).toBeUndefined();
+		// An older date never brings history back.
+		value(await clear(seen.createdAt));
+		expect(await read(request, 0, "actor-B")).toEqual([]);
+		expect(await read(request, 1, "actor-A")).toEqual(peerBefore);
+		expect((await conversation(request, 1, "actor-A"))?.latest.id).toBe(
+			unseen.id,
+		);
+
+		const marker = await admin.listRows({
+			databaseId,
+			tableId: "message_clears",
+			queries: [Query.equal("ownerId", "actor-A")],
+		});
+		expect(marker.rows).toHaveLength(1);
+		const peerDB = new TablesDB(
+			new Client()
+				.setEndpoint(endpoint)
+				.setProject(c.project)
+				.setSession(secret(1)),
+		);
+		expect(
+			(await peerDB.listRows({ databaseId, tableId: "message_clears" })).rows,
+		).toHaveLength(0);
+
+		const back = await say(request, 1, "actor-A", "Back after clearing");
+		expect((await read(request, 0, "actor-B")).map((m) => m.id)).toEqual([
+			back.id,
+		]);
+		const row = await conversation(request, 0, "actor-B");
+		expect(row?.latest.id).toBe(back.id);
+		expect(row?.unread).toBe(1);
+	});
+
+	test("both deletions ask for confirmation and update the page", async ({
+		page,
+		context,
+		request,
+	}) => {
+		await context.addCookies([
+			{ name: "nfe-session-dev", value: secret(1), url: origin },
+		]);
+		const content = `Delete me ${crypto.randomUUID()}`,
+			message = await say(request, 1, "actor-A", content);
+		await page.goto("/fr/messages/actor-A");
+		const bubble = page.locator(`[data-message-id="${message.id}"]`);
+		await expect(bubble).toBeVisible();
+		await bubble.getByRole("button", { name: "Supprimer ce message" }).click();
+		await bubble.getByRole("button", { name: "Annuler" }).click();
+		await expect(bubble).toBeVisible();
+		await bubble.getByRole("button", { name: "Supprimer ce message" }).click();
+		if (process.env.NFE_SHOTS)
+			await page.screenshot({ path: `${process.env.NFE_SHOTS}/message.png` });
+		await bubble
+			.getByRole("button", { name: "Supprimer", exact: true })
+			.click();
+		await expect(bubble).toHaveCount(0);
+
+		await page.goto("/fr/messages");
+		const remove = page.getByRole("button", {
+			name: "Supprimer la conversation avec actor-A",
+			exact: true,
+		});
+		await remove.click();
+		await expect(page).toHaveURL(`${origin}/fr/messages`);
+		if (process.env.NFE_SHOTS)
+			await page.screenshot({
+				path: `${process.env.NFE_SHOTS}/conversation.png`,
+			});
+		await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+		await expect(remove).toHaveCount(0);
+		await page.reload();
+		await expect(
+			page.getByRole("heading", { name: "Conversations", exact: true }),
+		).toBeVisible();
+		await expect(remove).toHaveCount(0);
+		expect(await conversation(request, 0, "actor-B")).toBeDefined();
+	});
+});

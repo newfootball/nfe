@@ -553,6 +553,29 @@ Until it is applied, block and report actions fail with a generic error, reads t
 missing `blocks` table as "no block" and the admin queue shows no content report. Delete
 the key afterwards.
 
+## Deleting messages
+
+A participant deletes a conversation from the message list for themselves only: a
+`message_clears` row hides everything up to the latest message they saw. The other
+participant keeps the full history, and a new message brings the conversation back without
+the old ones. A sender also deletes one of their own messages from the conversation; that
+one is erased for both participants. Account deletion removes the account's
+`message_clears` rows in both directions. The personal data export still lists messages
+of a conversation the account cleared, since they are still stored. No new environment
+variable: `START_APPWRITE_MESSAGING_WRITER_KEY` writes both.
+
+Operator step, **before** deploying an image that contains this change: apply the
+additive `message-clears-v1` schema with a temporary key carrying the same scopes as
+`export:schema`; it requires the `account-lifecycle-v1` marker and is idempotent:
+
+```sh
+export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+NFE_MESSAGE_CLEARS_SCHEMA_KEY=<temporary key> bun run message-clears:schema
+```
+
+Until it is applied, deleting a conversation fails with a generic error, and everything
+else, deleting a message included, works as usual. Delete the key afterwards.
+
 ## Smoke account and legacy seed data (#111)
 
 Set `START_HIDDEN_ACCOUNT_IDS` to the production smoke account id so it and its test media

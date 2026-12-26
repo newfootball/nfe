@@ -1,14 +1,24 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+	useInfiniteQuery,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ago } from "../../lib/home-contract";
 import { messages as common, type Locale } from "../../lib/messages";
-import { conversationsOptions, messagePeersOptions } from "../../lib/messaging";
+import {
+	clearConversation,
+	conversationsOptions,
+	messageHistoryOptions,
+	messagePeersOptions,
+} from "../../lib/messaging";
 import type { Conversation } from "../../lib/messaging-contract";
 import { messagingMessages } from "../../lib/messaging-messages";
 import { Icon } from "../home/icon";
 import { Jersey } from "../home/jersey";
 import { Button, buttonVariants } from "../ui/button";
+import { DeleteConfirm } from "./delete-confirm";
 import {
 	errorText,
 	Failure,
@@ -31,9 +41,11 @@ function ConversationRow({
 }) {
 	const t = messagingMessages[locale],
 		unread = c.unread > 0,
-		mine = c.latest.fromUserId === ownerId;
+		mine = c.latest.fromUserId === ownerId,
+		client = useQueryClient(),
+		[confirming, setConfirming] = useState(false);
 	return (
-		<li className="relative flex items-center gap-3 py-3.5 pl-3">
+		<li className="relative flex flex-wrap items-center gap-3 py-3.5 pl-3">
 			{unread && (
 				<span className="absolute top-3 bottom-3 left-0 w-0.5 rounded-full bg-primary" />
 			)}
@@ -69,6 +81,35 @@ function ConversationRow({
 					)}
 				</div>
 			</div>
+			<Button
+				variant="ghost"
+				size="icon"
+				className="relative z-10 size-11 text-muted-foreground"
+				aria-label={t.removeConversation(c.peer.name ?? c.peer.id)}
+				aria-expanded={confirming}
+				onClick={() => setConfirming(!confirming)}
+			>
+				<Icon name="trash" />
+			</Button>
+			{confirming && (
+				<DeleteConfirm
+					className="relative z-10 basis-full"
+					ownerId={ownerId}
+					locale={locale}
+					prompt={t.removeConversationConfirm}
+					run={() =>
+						clearConversation({
+							data: { peerId: c.peer.id, through: c.latest.createdAt },
+						})
+					}
+					onDeleted={() =>
+						client.removeQueries({
+							queryKey: messageHistoryOptions(ownerId, c.peer.id).queryKey,
+						})
+					}
+					onClose={() => setConfirming(false)}
+				/>
+			)}
 		</li>
 	);
 }
@@ -86,6 +127,12 @@ export function ConversationList({
 		searching = q.trim().length >= 2,
 		conversations = list.data?.pages.flatMap((p) => p.conversations) ?? [],
 		now = Date.now();
+	// A page can hold only hidden conversations: keep going until one shows.
+	const { hasNextPage, isFetching, isError, fetchNextPage } = list,
+		skipPage = !!list.data && !conversations.length && hasNextPage && !isError;
+	useEffect(() => {
+		if (skipPage && !isFetching) void fetchNextPage();
+	}, [skipPage, isFetching, fetchNextPage]);
 	return (
 		<section className="space-y-6">
 			<PageHead title={t.title}>
@@ -162,7 +209,9 @@ export function ConversationList({
 			)}
 			<div>
 				<h2 className={`${kicker} pb-2`}>{t.conversations}</h2>
-				{list.isPending && <Status>{common[locale].loading}</Status>}
+				{(list.isPending || skipPage) && (
+					<Status>{common[locale].loading}</Status>
+				)}
 				{list.isError && (
 					<Failure onRetry={() => list.refetch()} label={common[locale].retry}>
 						{errorText(list.error, locale)}
@@ -181,7 +230,7 @@ export function ConversationList({
 						))}
 					</ul>
 				)}
-				{list.data && !conversations.length && (
+				{list.data && !conversations.length && !hasNextPage && (
 					<div className="flex flex-col items-center gap-3 border-y border-hair py-14 text-center">
 						<Icon name="comment" className="size-9 text-muted-foreground" />
 						<p className="text-sm font-medium">{t.empty}</p>

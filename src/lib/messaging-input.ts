@@ -18,6 +18,12 @@ export const SendMessageSchema = z.strictObject({
 export const MarkReadSchema = z.strictObject({
 	ids: z.array(MessagingIdSchema).check(z.minLength(1), z.maxLength(30)),
 });
+export const DeleteMessageSchema = z.strictObject({ id: MessagingIdSchema });
+// `through` is the latest message the viewer saw: anything newer stays visible.
+export const ClearConversationSchema = z.strictObject({
+	peerId: MessagingIdSchema,
+	through: z.iso.datetime({ offset: true }),
+});
 const MessageSearchSchema = z.strictObject({
 	q: z.string().check(z.trim(), z.minLength(2), z.maxLength(80)),
 });
@@ -32,11 +38,16 @@ const CursorSchema = z.strictObject({
 });
 export type MessagePageInput = z.infer<typeof MessagePageSchema>;
 export type SendMessageInput = z.infer<typeof SendMessageSchema>;
+export type ClearConversationInput = z.infer<typeof ClearConversationSchema>;
 export const validateMessagePage = (v: unknown) =>
 	validate(MessagePageSchema, v);
 export const validateSendMessage = (v: unknown) =>
 	validate(SendMessageSchema, v);
 export const validateMarkRead = (v: unknown) => validate(MarkReadSchema, v);
+export const validateDeleteMessage = (v: unknown) =>
+	validate(DeleteMessageSchema, v);
+export const validateClearConversation = (v: unknown) =>
+	validate(ClearConversationSchema, v);
 export const validateMessageSearch = (v: unknown) =>
 	validate(MessageSearchSchema, v);
 const cursor = makeCursor(
