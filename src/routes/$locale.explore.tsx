@@ -8,8 +8,8 @@ import { type ReactNode, useEffect, useState } from "react";
 import { z } from "zod/mini";
 import { EmptyState, ExploreEmpty } from "../components/feed/empty-state";
 import {
+	ExploreFollowRow,
 	ExplorePostRow,
-	ExploreUserRow,
 } from "../components/feed/explore-results";
 import {
 	FeedPending,
@@ -267,7 +267,11 @@ function Page() {
 				<div className="divide-y divide-hair border-b border-hair">
 					{mixed.map((item) =>
 						item.kind === "user" ? (
-							<ExploreUserRow key={item.id} user={item.user} locale={locale} />
+							<ExploreFollowRow
+								key={item.id}
+								user={item.user}
+								locale={locale}
+							/>
 						) : (
 							<ExplorePostRow
 								key={item.id}
@@ -282,7 +286,7 @@ function Page() {
 			{!mixed && data && (data.users.length > 0 || data.posts.length > 0) && (
 				<div className="divide-y divide-hair border-b border-hair">
 					{data.users.map((user) => (
-						<ExploreUserRow key={user.id} user={user} locale={locale} />
+						<ExploreFollowRow key={user.id} user={user} locale={locale} />
 					))}
 					{data.posts.map((post) => (
 						<ExplorePostRow

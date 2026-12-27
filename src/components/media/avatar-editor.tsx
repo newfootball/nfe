@@ -6,10 +6,10 @@ import { canonicalImage } from "../../lib/media-contract";
 import { mediaError, mediaMessages } from "../../lib/media-messages";
 import { imageToWebp } from "../../lib/media-thumbnails";
 import { unwrapMedia } from "../../lib/media-upload";
-import type { Locale } from "../../lib/messages";
+import { type Locale, messages } from "../../lib/messages";
+import { cn } from "../../lib/utils";
 import { Avatar } from "../profile/avatar";
 import { Button } from "../ui/button";
-import { TransferStatus } from "./transfer-status";
 import { useIdentityGuard, useObjectUrl, useTransfer } from "./use-transfer";
 export function AvatarEditor({
 	viewerId,
@@ -72,25 +72,25 @@ function Editor({
 		};
 	}, []);
 	const autoStarted = useRef<File | null>(null),
-		startTransfer = useRef(transfer.start);
-	startTransfer.current = transfer.start;
+		startTransfer = useRef(async () => {});
+	startTransfer.current = async () => {
+		const ok = await verify();
+		if (!alive.current) return;
+		if (ok) void transfer.start();
+		else setError(t.errors.unavailable);
+	};
 	useEffect(() => {
 		if (!file || autoStarted.current === file) return;
 		autoStarted.current = file;
-		void verify().then((ok) => {
-			if (ok && alive.current) void startTransfer.current();
-		});
-	}, [file, verify]);
+		void startTransfer.current();
+	}, [file]);
 	const replacement = useMutation({
-		mutationFn: async () => {
+		mutationFn: async (assetId: string) => {
 			if (!(await verify())) throw new Error("unavailable");
-			const assetId = transfer.snapshot.assetId;
-			if (!assetId || transfer.snapshot.phase !== "ready")
-				throw new Error("invalid");
 			return unwrapMedia(await replaceAvatar({ data: { assetId } }));
 		},
 		onSuccess: async ({ image: committedImage }) => {
-			if (!(await verify())) return;
+			if (!(await verify())) throw new Error("unavailable");
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: ["profile"] }),
 				queryClient.invalidateQueries({ queryKey: ["feed"] }),
@@ -109,6 +109,40 @@ function Editor({
 			if (alive.current) setError(mediaError(locale, cause.message));
 		},
 	});
+	const { phase, assetId, error: transferError } = transfer.snapshot,
+		readyAsset = phase === "ready" ? assetId : undefined,
+		submitted = useRef<string | undefined>(undefined),
+		save = replacement.mutate;
+	useEffect(() => {
+		if (!readyAsset || submitted.current === readyAsset) return;
+		submitted.current = readyAsset;
+		save(readyAsset);
+	}, [readyAsset, save]);
+	const failure =
+			error ||
+			(phase === "error"
+				? mediaError(locale, transferError ?? "unavailable")
+				: ""),
+		busy = preparing || (Boolean(file) && !failure);
+	function retry() {
+		setError("");
+		if (readyAsset) save(readyAsset);
+		else void startTransfer.current();
+	}
+	async function cancel() {
+		setPreparing(true);
+		try {
+			if (!(await verify())) throw new Error("unavailable");
+			await transfer.cancel();
+			if (!alive.current) return;
+			setError("");
+			setFile(null);
+		} catch {
+			if (alive.current) setError(t.errors.unavailable);
+		} finally {
+			if (alive.current) setPreparing(false);
+		}
+	}
 	return (
 		<section
 			className="flex flex-col gap-4 rounded-2xl border p-5 bg-card"
@@ -120,7 +154,7 @@ function Editor({
 				<input
 					type="file"
 					accept="image/*"
-					disabled={preparing || replacement.isPending || Boolean(file)}
+					disabled={preparing || Boolean(file)}
 					className="sr-only"
 					onChange={async (event) => {
 						const input = event.currentTarget,
@@ -141,63 +175,38 @@ function Editor({
 					}}
 				/>
 			</label>
-			{preparing && <p role="status">{t.preparing}</p>}
 			<Avatar
 				name={name}
 				image={url || canonicalImage(currentImage)}
 				alt={t.avatar}
 				size={96}
-				className="size-24"
+				className={cn("size-24", busy && "opacity-60")}
 			/>
-			{file && (
-				<TransferStatus
-					locale={locale}
-					snapshot={transfer.snapshot}
-					disabled={replacement.isPending || preparing}
-					onPause={transfer.pause}
-					onResume={() => {
-						void verify().then((ok) => {
-							if (ok) void transfer.start();
-						});
-					}}
-					onCancel={() => {
-						setPreparing(true);
-						void verify()
-							.then(async (ok) => {
-								if (ok) {
-									await transfer.cancel();
-									if (alive.current) setFile(null);
-								}
-							})
-							.catch(() => {
-								if (alive.current) setError(t.errors.unavailable);
-							})
-							.finally(() => {
-								if (alive.current) setPreparing(false);
-							});
-					}}
-				/>
-			)}
-			{file && (
-				<Button
-					type="button"
-					disabled={
-						transfer.snapshot.phase !== "ready" ||
-						replacement.isPending ||
-						preparing
-					}
-					onClick={() => {
-						setError("");
-						replacement.mutate();
-					}}
-				>
-					{t.saveAvatar}
-				</Button>
-			)}
-			{error && (
+			{busy && <p role="status">{messages[locale].loading}</p>}
+			{failure && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{failure}
 				</p>
+			)}
+			{file && failure && (
+				<div className="flex flex-wrap gap-2">
+					<Button
+						type="button"
+						variant="outline"
+						disabled={preparing}
+						onClick={retry}
+					>
+						{messages[locale].retry}
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						disabled={preparing}
+						onClick={() => void cancel()}
+					>
+						{t.cancel}
+					</Button>
+				</div>
 			)}
 			{saved && <p role="status">{t.saved}</p>}
 		</section>
