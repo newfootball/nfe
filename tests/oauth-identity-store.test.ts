@@ -320,12 +320,23 @@ test("account deletion erases the Google identity, then its audit events", async
 		expect(step.op()).toMatchObject({ phase: "DELETING", step: 23 + offset });
 	}
 	// Safety-v1 blocks and content reports follow; see tests/safety.test.ts.
-	const after = await eraseStep(29, async () => []);
+	// Conversation clears close the cleanup, as owner then as peer.
+	for (const [step, rowId] of [
+		[29, "clear-own"],
+		[30, "clear-by-bob"],
+	] as const) {
+		const clears = await eraseStep(step, async (tableId) => {
+			expect(tableId).toBe("message_clears");
+			return [{ $id: rowId }];
+		});
+		expect(clears.deleted).toEqual([`message_clears:${rowId}`]);
+	}
+	const after = await eraseStep(31, async () => []);
 	expect(after.op()).toMatchObject({ phase: "POSTS", step: 0 });
 });
 
-test("deletion completes where the identity, preference, export, push or scout tables were never provisioned", async () => {
-	for (const step of [16, 17, 18, 19, 20, 21, 22, 23, 24]) {
+test("deletion completes where the identity, preference, export, push, scout or clear tables were never provisioned", async () => {
+	for (const step of [16, 17, 18, 19, 20, 21, 22, 23, 24, 29]) {
 		const skipped = await eraseStep(step, tableMissing);
 		expect(skipped.deleted).toEqual([]);
 		expect(skipped.op()).toMatchObject({ phase: "DELETING", step: step + 1 });

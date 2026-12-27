@@ -222,6 +222,8 @@ export const ownedRows = [
 	["blocks", "blockedId"],
 	["content_reports", "targetUserId"],
 	["content_reports", "userId"],
+	["message_clears", "ownerId"],
+	["message_clears", "peerId"],
 	["post_views", "viewerId"],
 	["post_views", "authorId"],
 	["post_lifecycle_operations", "ownerId"],

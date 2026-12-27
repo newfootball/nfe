@@ -188,6 +188,8 @@ export const cleanup = [
 	["blocks", "blockedId"],
 	["content_reports", "targetUserId"],
 	["content_reports", "userId"],
+	["message_clears", "ownerId"],
+	["message_clears", "peerId"],
 ] as const;
 export const optionalTables = new Set<string>([
 	"oauth_identities",
@@ -200,13 +202,14 @@ export const optionalTables = new Set<string>([
 	"scout_searches",
 	"blocks",
 	"content_reports",
+	"message_clears",
 ]);
 // Reports the account filed about others stay in the moderation queue with the
 // reporter identity removed; reports about the account go with its content.
 const anonymized = (table: string, field: string) =>
 	table === "content_reports" && field === "userId";
-// The Google identity, notification-v2/v3, data export, scouting-v2 and safety schemas are provisioned
-// on their own. Where one was never applied there is nothing to erase, and
+// The Google identity, notification-v2/v3, data export, scouting-v2, safety and
+// message-clears schemas are provisioned on their own. Where one was never applied there is nothing to erase, and
 // deletion must still complete.
 async function stageRows(
 	db: TablesDB,

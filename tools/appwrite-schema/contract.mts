@@ -4,6 +4,7 @@ import { accountExportTables } from "./account-export-v1-contract.mts";
 import { accountSuspensionTables } from "./account-suspension-v1-contract.mts";
 import { homeV1Columns, homeV1Tables } from "./home-v1-contract.mts";
 import { mapping, publicProfile } from "./mapping.mts";
+import { messageClearsTables } from "./message-clears-v1-contract.mts";
 import {
 	oauthIdentityEvents,
 	oauthIdentityTables,
@@ -253,6 +254,25 @@ assert.ok(
 	),
 	"safety-v1 needs one report per reporter and target",
 );
+for (const [name, table] of Object.entries(messageClearsTables)) {
+	assert.ok(
+		!tables[name] &&
+			!homeV1Tables[name] &&
+			!oauthIdentityTables[name] &&
+			!scoutingV1Tables[name] &&
+			!scoutingV2Tables[name] &&
+			!accountExportTables[name] &&
+			!accountSuspensionTables[name] &&
+			!safetyTables[name],
+		`message-clears-v1 table ${name} collides`,
+	);
+	for (const index of table.indexes)
+		for (const column of index.columns) assert.ok(table.columns[column]);
+	assert.ok(
+		!("content" in table.columns),
+		`message-clears-v1 ${name} must not store content`,
+	);
+}
 assert.deepEqual([...contentReportTargets], ["USER", "COMMENT", "MESSAGE"]);
 process.stdout.write(
 	`contract: ${Object.keys(mapping).length} models, ${Object.keys(enums).length} enums, privacy allowlist and index references passed\n`,

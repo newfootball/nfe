@@ -108,6 +108,26 @@ export function hash(...values: string[]) {
 export function conversationId(a: string, b: string) {
 	return hash("conversation", ...[a, b].sort());
 }
+export const clearId = (ownerId: string, peerId: string) =>
+	hash("clear", ownerId, peerId);
+// Before message-clears-v1 is applied no conversation can be cleared.
+export async function clearsAmong(
+	db: TablesDB,
+	ownerId: string,
+	peers: string[],
+) {
+	const rows = await byId(
+		db,
+		"message_clears",
+		peers.map((id) => clearId(ownerId, id)),
+	);
+	return new Map(
+		[...rows.values()].map((row) => [
+			String(row.peerId),
+			new Date(String(row.clearedAt)).toISOString(),
+		]),
+	);
+}
 async function peer(db: TablesDB, id: string): Promise<MessagePeer> {
 	const row = await optional(db, "profiles", id);
 	if (!row || !row.isOnboarded) throw new Failure("forbidden");
