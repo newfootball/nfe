@@ -27,7 +27,7 @@ const errorKey = (error: unknown): ErrorKey => {
 		? reason
 		: "unavailable";
 };
-function reportSessionOptions() {
+export function reportSessionOptions() {
 	return {
 		queryKey: ["report-session"],
 		queryFn: async ({ signal }: { signal: AbortSignal }) => {
@@ -53,11 +53,10 @@ export function ReportForm({
 		formId = useId(),
 		pathname = useLocation({ select: (l) => l.pathname }),
 		session = useQuery(reportSessionOptions()),
-		[reason, setReason] = useState<Reason>("INAPPROPRIATE"),
 		[details, setDetails] = useState(""),
 		[open, setOpen] = useState(false);
 	const change = useMutation({
-		mutationFn: async () => {
+		mutationFn: async (reason: Reason) => {
 			const r =
 				target.type === "POST"
 					? await reportPost({ data: { postId: target.id, reason, details } })
@@ -117,51 +116,12 @@ export function ReportForm({
 					{title}
 				</Button>
 			)}
-			<form
+			<div
 				id={`${formId}-form`}
 				hidden={!open}
 				className={`space-y-4${compact ? " basis-full" : " mt-4 rounded border p-4"}`}
-				onSubmit={(e) => {
-					e.preventDefault();
-					change.mutate();
-				}}
 			>
-				<label className="block" htmlFor={`${formId}-reason`}>
-					{m.reason}
-				</label>
-				<select
-					id={`${formId}-reason`}
-					className="block rounded border p-2 bg-background"
-					value={reason}
-					onChange={(e) => setReason(e.target.value as Reason)}
-				>
-					{SIGNAL_REASONS.map((r) => (
-						<option key={r} value={r}>
-							{m.reasons[r]}
-						</option>
-					))}
-				</select>
-				<label className="block" htmlFor={`${formId}-details`}>
-					{m.details}
-				</label>
-				<textarea
-					id={`${formId}-details`}
-					className="block w-full rounded border p-2 bg-background"
-					maxLength={2000}
-					value={details}
-					onChange={(e) => setDetails(e.target.value)}
-				/>
-				<Button
-					size={compact ? "sm" : "default"}
-					disabled={change.isPending || change.isSuccess}
-					type="submit"
-				>
-					{m.send}
-				</Button>
-				{change.isError && (
-					<p role="alert">{t.errors[errorKey(change.error)]}</p>
-				)}
-				{change.isSuccess && (
+				{change.isSuccess ? (
 					<p role="status">
 						{change.data.created
 							? t.sent
@@ -169,8 +129,41 @@ export function ReportForm({
 								? m.limited
 								: t.duplicate}
 					</p>
+				) : (
+					<>
+						<label className="block" htmlFor={`${formId}-details`}>
+							{m.details}
+						</label>
+						<textarea
+							id={`${formId}-details`}
+							className="block w-full rounded border p-2 bg-background"
+							rows={2}
+							maxLength={2000}
+							value={details}
+							onChange={(e) => setDetails(e.target.value)}
+						/>
+						<fieldset disabled={change.isPending}>
+							<legend className="mb-2">{m.reason}</legend>
+							<div className="flex flex-wrap gap-2">
+								{SIGNAL_REASONS.map((reason) => (
+									<Button
+										key={reason}
+										type="button"
+										variant="outline"
+										size="sm"
+										onClick={() => change.mutate(reason)}
+									>
+										{m.reasons[reason]}
+									</Button>
+								))}
+							</div>
+						</fieldset>
+						{change.isError && (
+							<p role="alert">{t.errors[errorKey(change.error)]}</p>
+						)}
+					</>
 				)}
-			</form>
+			</div>
 		</div>
 	);
 }

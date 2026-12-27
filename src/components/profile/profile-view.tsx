@@ -9,6 +9,7 @@ import { cn } from "../../lib/utils";
 import { FollowControls } from "../follow/follow-controls";
 import { Icon, type IconName } from "../home/icon";
 import { Button } from "../ui/button";
+import { AvailabilityToggle } from "./availability-toggle";
 import { Avatar } from "./avatar";
 
 function since(value: string, locale: Locale) {
@@ -185,6 +186,7 @@ export function ProfileView({
 					</>
 				}
 			/>
+			{hub && <AvailabilityToggle profile={profile} locale={locale} />}
 			{profile.biography && (
 				<p className="border-l-2 border-primary pl-4 whitespace-pre-wrap leading-relaxed text-[15px]">
 					{profile.biography}

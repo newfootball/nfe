@@ -30,6 +30,7 @@ import {
 	writer,
 } from "./profile-db.server";
 import type {
+	Availability,
 	Onboarding,
 	ProfileEdit,
 	UserTypeChange,
@@ -351,6 +352,31 @@ export function editProfile(input: Validated<ProfileEdit>) {
 				clubPosition: v.clubPosition,
 				...identity.details,
 			},
+		});
+		return { updated: true as const };
+	});
+}
+export function editAvailability(input: Validated<Availability>) {
+	return boundary(async () => {
+		mutation();
+		const { viewer, db } = await self();
+		if (!input.valid) throw new AuthFailure("invalid");
+		const [p, d] = await Promise.all([
+			maybe(db, "profiles", viewer.id),
+			maybe(db, "private_profiles", viewer.id),
+		]);
+		if (!p?.isOnboarded || !d || !hasLevel(p.userType))
+			throw new AuthFailure("forbidden");
+		await writePair({
+			id: viewer.id,
+			read: db,
+			current: p,
+			point: undefined,
+			profile: {
+				isOpen: input.data.isOpen,
+				updatedAt: new Date().toISOString(),
+			},
+			details: {},
 		});
 		return { updated: true as const };
 	});

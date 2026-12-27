@@ -228,11 +228,8 @@ test("isolated moderation: SSR/RPC guards, spoof, unique reports, thresholds, bo
 	await postReport
 		.getByRole("button", { name: "Report this post", exact: true })
 		.click();
-	await postReport
-		.getByRole("combobox", { name: "Reason", exact: true })
-		.selectOption("SPAM");
 	await postReport.getByLabel("Details (optional)").fill("Synthetic detail");
-	await postReport.getByRole("button", { name: "Submit", exact: true }).click();
+	await postReport.getByRole("button", { name: "Spam", exact: true }).click();
 	await expect(
 		page.getByRole("status").filter({ hasText: "Report recorded" }),
 	).toBeVisible();
