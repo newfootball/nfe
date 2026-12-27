@@ -27,6 +27,13 @@ export const LEVELS = [
 	"DISTRICT",
 	"LEISURE",
 ] as const;
+export const PROFILE_TABS = [
+	"identity",
+	"pitch",
+	"clubSection",
+	"settings",
+] as const;
+export type ProfileTab = (typeof PROFILE_TABS)[number];
 export type Level = (typeof LEVELS)[number];
 const LEVEL_TYPES = ["PLAYER", "COACH", "CLUB"] as const;
 export function hasLevel(userType: unknown) {

@@ -290,11 +290,9 @@ test.describe("mounted synthetic media workflows", () => {
 		for (let replacement = 0; replacement < 2; replacement++) {
 			await editor.getByLabel(t.choose).setInputFiles(imagePath);
 			await expect(editor.getByRole("img")).toHaveAttribute("src", /^blob:/);
-			await upload(editor, "en");
-			await editor
-				.getByRole("button", { name: t.saveAvatar, exact: true })
-				.click();
-			await expect(editor.getByRole("status")).toHaveText(t.saved);
+			await expect(editor.getByRole("status")).toHaveText(t.saved, {
+				timeout: 120_000,
+			});
 			await expect(editor.getByRole("img")).toHaveAttribute(
 				"src",
 				/^\/media\//,

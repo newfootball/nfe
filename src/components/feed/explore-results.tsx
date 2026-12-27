@@ -6,6 +6,7 @@ import { ago } from "../../lib/home-contract";
 import { homeMessages } from "../../lib/home-messages";
 import type { Locale } from "../../lib/messages";
 import { profileMessages } from "../../lib/profile-messages";
+import { FollowToggle } from "../follow/follow-toggle";
 import { Icon } from "../home/icon";
 import { Jersey } from "../home/jersey";
 import { authorRole } from "../home/stream-post";
@@ -72,6 +73,30 @@ export function ExploreUserRow({
 			</Link>
 			{action}
 		</article>
+	);
+}
+
+export function ExploreFollowRow({
+	user,
+	locale,
+}: {
+	user: ExploreUser;
+	locale: Locale;
+}) {
+	return (
+		<ExploreUserRow
+			user={user}
+			locale={locale}
+			action={
+				<FollowToggle
+					id={user.id}
+					name={user.name ?? feedMessages[locale].profile}
+					locale={locale}
+					compact
+					className="mr-4 sm:mr-0 sm:ml-4"
+				/>
+			}
+		/>
 	);
 }
 

@@ -11,7 +11,7 @@ import type { Locale } from "../../lib/messages";
 import { Icon, type IconName } from "../home/icon";
 import { SectionHead } from "../home/section-head";
 import { buttonVariants } from "../ui/button";
-import { ExplorePostRow, ExploreUserRow } from "./explore-results";
+import { ExploreFollowRow, ExplorePostRow } from "./explore-results";
 
 function ActionLink({
 	action,
@@ -139,7 +139,7 @@ export function Discover({
 					<SectionHead id="discover-people" title={t.discoverPeople} />
 					<div className="divide-y divide-hair border-y border-hair">
 						{users.map((user) => (
-							<ExploreUserRow key={user.id} user={user} locale={locale} />
+							<ExploreFollowRow key={user.id} user={user} locale={locale} />
 						))}
 					</div>
 				</section>

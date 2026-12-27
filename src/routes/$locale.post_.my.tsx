@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Thumb } from "../components/home/thumb";
+import { ArchivePost } from "../components/posts/archive-post";
 import {
 	Chevron,
 	PostStatusLabel,
@@ -104,14 +105,19 @@ function Page() {
 										<h2 className="mt-1 line-clamp-3 font-oswald font-semibold leading-tight tracking-wide uppercase text-[15px] break-words">
 											{post.title}
 										</h2>
-										<Link
-											className="inline-flex items-center gap-1 mt-1.5 text-[13px] transition-colors hover:text-primary"
-											to="/$locale/post/$id/edit"
-											params={{ locale, id: post.id }}
-										>
-											{t.edit}
-											<Chevron />
-										</Link>
+										<div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-1.5">
+											<Link
+												className="inline-flex items-center gap-1 text-[13px] transition-colors hover:text-primary"
+												to="/$locale/post/$id/edit"
+												params={{ locale, id: post.id }}
+											>
+												{t.edit}
+												<Chevron />
+											</Link>
+											{status === "PUBLISHED" && (
+												<ArchivePost post={post} locale={locale} />
+											)}
+										</div>
 									</div>
 								</li>
 							);

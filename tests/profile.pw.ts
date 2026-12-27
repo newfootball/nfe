@@ -144,6 +144,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 	let initCall: BrowserRequest | undefined;
 	let onboardingCall: BrowserRequest | undefined;
 	let editCall: BrowserRequest | undefined;
+	let availabilityCall: BrowserRequest | undefined;
 	let ownCall: BrowserRequest | undefined;
 	const actors: {
 		id: string;
@@ -183,9 +184,8 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		await expect(
 			page.getByRole("heading", { name: "Create my profile" }),
 		).toBeVisible();
-		await page.getByRole("radio", { name: label[type], exact: true }).check();
 		const init = postCall(page);
-		await page.getByRole("button", { name: "Continue", exact: true }).click();
+		await page.getByRole("button", { name: label[type], exact: true }).click();
 		initCall = await init;
 		await expect(page.getByLabel("Unique public name")).toBeVisible();
 		const replay = (
@@ -316,6 +316,64 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		])
 			expect(html.includes(secret)).toBe(false);
 		noLeaks(html);
+		const available = page.getByRole("switch", {
+			name: type === "CLUB" ? "Recruiting now" : "Open to opportunities",
+		});
+		if (type === "USER" || type === "RECRUITER") {
+			await expect(available).toHaveCount(0);
+			if (availabilityCall)
+				expect(
+					await result(await replay(availabilityCall.url(), { isOpen: true })),
+				).toEqual({ ok: false, error: "forbidden" });
+		} else {
+			const stored = async () =>
+				(
+					await db.getRow({
+						databaseId,
+						tableId: "profiles",
+						rowId: user.$id,
+					})
+				).isOpen;
+			const before = await db.getRow({
+				databaseId,
+				tableId: "private_profiles",
+				rowId: user.$id,
+			});
+			await expect(available).toHaveAttribute("aria-checked", "false");
+			const toggled = postCall(page);
+			await available.click();
+			availabilityCall = await toggled;
+			await expect(available).toHaveAttribute("aria-checked", "true");
+			await expect(available).toBeEnabled();
+			expect(await stored()).toBe(true);
+			await page.reload();
+			await expect(available).toHaveAttribute("aria-checked", "true");
+			await available.click();
+			await expect(available).toHaveAttribute("aria-checked", "false");
+			await expect(available).toBeEnabled();
+			expect(await stored()).toBe(false);
+			const after = await db.getRow({
+				databaseId,
+				tableId: "private_profiles",
+				rowId: user.$id,
+			});
+			for (const key of ["fullName", "birthday", "license", "clubSize", "role"])
+				expect(after[key]).toEqual(before[key]);
+			expect(
+				await result(
+					await replay(availabilityCall.url(), { isOpen: true }, ""),
+				),
+			).toEqual({ ok: false, error: "unauthorized" });
+			expect(
+				await result(
+					await replay(availabilityCall.url(), {
+						isOpen: true,
+						userId: bSession.$id,
+					}),
+				),
+			).toEqual({ ok: false, error: "invalid" });
+			expect(await stored()).toBe(false);
+		}
 		await page.getByRole("link", { name: "Edit profile", exact: true }).click();
 		await expect(page.getByLabel("Email address")).toHaveAttribute(
 			"readonly",
@@ -341,6 +399,10 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 			.click();
 		await expect(page.getByTestId("profile-name")).toHaveText(editName);
 		expect((await page.content()).includes("Private edited")).toBe(false);
+		await page.goto("/en/profile/edit-user?tab=settings");
+		await expect(
+			page.getByRole("tab", { name: "Preferences", exact: true }),
+		).toHaveAttribute("aria-selected", "true");
 		await page.goto(`/en/profile/edit-user`);
 		await expect(page.getByLabel("Unique public name")).toHaveValue(editName);
 		const editData = {

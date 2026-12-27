@@ -3,6 +3,7 @@ import type { Locale } from "../../lib/messages";
 import type { PublicProfile } from "../../lib/profile-contract";
 import { profileRole } from "../../lib/profile-role";
 import { Jersey } from "../home/jersey";
+import { FollowToggle } from "./follow-toggle";
 
 export function FollowRow({
 	profile,
@@ -36,6 +37,12 @@ export function FollowRow({
 					</small>
 				)}
 			</span>
+			<FollowToggle
+				id={profile.id}
+				name={profile.name ?? fallbackName}
+				locale={locale}
+				className="relative z-10"
+			/>
 		</article>
 	);
 }
