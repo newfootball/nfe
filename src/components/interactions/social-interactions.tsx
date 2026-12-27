@@ -5,8 +5,8 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { type ReactNode, useRef, useState } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useResumeIntent, useSignInFor } from "../../lib/auth-intent-hooks";
 import {
 	addComment,
@@ -29,6 +29,7 @@ import { Icon } from "../home/icon";
 import { Jersey } from "../home/jersey";
 import { ReportForm } from "../moderation/report-form";
 import { Button } from "../ui/button";
+import { commentHash } from "./comment-hash";
 import { ShareButton } from "./share-button";
 
 type Change =
@@ -194,13 +195,22 @@ export function SocialInteractions({
 	};
 	useResumeIntent(locale, "like", id, viewer, resume("like"));
 	useResumeIntent(locale, "favorite", id, viewer, resume("favorite"));
+	const compose = () => {
+		composer.current?.scrollIntoView({ block: "center" });
+		composer.current?.focus();
+	};
 	useResumeIntent(locale, "comment", id, viewer, () => {
 		setExpanded(true);
-		requestAnimationFrame(() => {
-			composer.current?.scrollIntoView({ block: "center" });
-			composer.current?.focus();
-		});
+		requestAnimationFrame(compose);
 	});
+	const asked = useLocation({
+		select: (location) => detail && location.hash === commentHash(id),
+	});
+	const writing = useRef(compose);
+	writing.current = compose;
+	useEffect(() => {
+		if (asked && viewer) writing.current();
+	}, [asked, viewer]);
 	if (query.isPending)
 		return (
 			<>
@@ -432,12 +442,12 @@ export function SocialInteractions({
 							}}
 							className="flex flex-col gap-2 mt-3"
 						>
-							<label className="sr-only" htmlFor={`comment-${id}`}>
+							<label className="sr-only" htmlFor={commentHash(id)}>
 								{t.content}
 							</label>
 							<textarea
 								ref={composer}
-								id={`comment-${id}`}
+								id={commentHash(id)}
 								required
 								maxLength={1000}
 								rows={2}
