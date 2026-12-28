@@ -1,7 +1,8 @@
-import { chmod, mkdir, rm } from "node:fs/promises";
+import { chmod, mkdir, open, rm } from "node:fs/promises";
 import { suiteOrigin, suitePort } from "./e2e-suites";
 import { localStacks } from "./local-stacks";
 import { assertSynthetic } from "./safety-bootstrap";
+import { collectDiagnostics } from "./safety-diagnostics";
 import { databaseId, fixtures } from "./safety-fixtures";
 import { runtimeEnv } from "./synthetic-runtime";
 
@@ -11,6 +12,8 @@ const { c, fixture } = await fixtures();
 const consumerToken = `${crypto.randomUUID()}${crypto.randomUUID()}`;
 const store = `${state}/s3-store.json`;
 await rm(store, { force: true });
+const diagnostics = `${import.meta.dir}/../evidence/safety-failure`;
+await rm(diagnostics, { recursive: true, force: true });
 const env: Record<string, string> = {
 	PATH: process.env.PATH ?? "/usr/bin:/bin",
 	HOME: process.env.HOME ?? "",
@@ -68,13 +71,21 @@ const secrets = [
 const log = `${state}/server.log`;
 await Bun.write(log, "");
 await chmod(log, 0o600);
+const logFile = await open(log, "a");
 const server = Bun.spawn(
-	["bun", "--preload", "./scripts/safety-s3-preload.ts", "server.ts"],
+	[
+		"bun",
+		"--preload",
+		"./scripts/safety-s3-preload.ts",
+		"--preload",
+		"./scripts/safety-request-log.ts",
+		"server.ts",
+	],
 	{
 		cwd: `${import.meta.dir}/..`,
 		env,
-		stdout: Bun.file(log),
-		stderr: Bun.file(log),
+		stdout: logFile.fd,
+		stderr: logFile.fd,
 	},
 );
 try {
@@ -103,6 +114,17 @@ try {
 	for (const secret of secrets)
 		diagnostic = diagnostic.replaceAll(secret, "[REDACTED]");
 	process.stdout.write(diagnostic);
+	if (exit) {
+		const traces = await collectDiagnostics({
+			results: `${import.meta.dir}/../test-results`,
+			log,
+			output: diagnostics,
+			secrets,
+		});
+		console.log(
+			`Safety diagnostics: ${traces} trace(s), server ${server.exitCode === null ? "running" : `exited (${server.exitCode})`}`,
+		);
+	}
 	let scanned = 0;
 	for await (const path of new Bun.Glob("**/*.js").scan({
 		cwd: `${import.meta.dir}/../dist/client`,
@@ -139,4 +161,5 @@ try {
 } finally {
 	server.kill();
 	await server.exited;
+	await logFile.close();
 }

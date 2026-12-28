@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import {
+	blockAnalytics,
 	type E2eSuite,
 	type E2eSuiteName,
 	e2eSuiteNames,
@@ -34,6 +35,7 @@ function project(name: E2eSuiteName) {
 			baseURL: suiteOrigin(name),
 			headless: true,
 			channel: process.env.PLAYWRIGHT_CHANNEL,
+			...(suite.remote ? {} : blockAnalytics),
 			...suite.use,
 		},
 	};
