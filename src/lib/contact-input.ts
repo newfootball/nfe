@@ -29,11 +29,7 @@ const contactSchema = z.strictObject({
 
 export type ContactInput = z.infer<typeof contactSchema>;
 type ContactError =
-	| "invalid"
-	| "expired"
-	| "challenge"
-	| "rate"
-	| "unavailable";
+	"invalid" | "expired" | "challenge" | "rate" | "unavailable";
 export type ContactResult = { ok: true } | { ok: false; error: ContactError };
 
 export function contactInput(

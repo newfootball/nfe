@@ -23,8 +23,7 @@ function photonBase() {
 	return url.origin;
 }
 type CityResult =
-	| { ok: true; value: Place[] }
-	| { ok: false; error: "unavailable" };
+	{ ok: true; value: Place[] } | { ok: false; error: "unavailable" };
 // Public proxy: the browser never calls OSM directly. Bounded by cache and a global budget.
 export async function searchCities(input: CitySearch): Promise<CityResult> {
 	const key = `${input.locale}:${input.q.normalize("NFC").toLocaleLowerCase("fr")}`;

@@ -17,11 +17,7 @@ export const DEMO_EMAIL_DOMAIN = "demo.example.com";
 type UserType = "PLAYER" | "COACH" | "CLUB" | "RECRUITER";
 type Foot = "LEFT" | "RIGHT";
 type Position =
-	| "GOALKEEPER"
-	| "LEFT_BACK"
-	| "CENTRE_MIDFIELDER"
-	| "RIGHT_WINGER"
-	| "STRIKER";
+	"GOALKEEPER" | "LEFT_BACK" | "CENTRE_MIDFIELDER" | "RIGHT_WINGER" | "STRIKER";
 
 export type DemoAccount = {
 	id: string;

@@ -21,8 +21,7 @@ type ProfileError =
 	| "conflict"
 	| "notFound";
 export type Result<T> =
-	| { ok: true; value: T }
-	| { ok: false; error: ProfileError };
+	{ ok: true; value: T } | { ok: false; error: ProfileError };
 export const boundary = <T>(run: () => Promise<T>): Promise<Result<T>> =>
 	guard(run, {
 		module: "profile",
