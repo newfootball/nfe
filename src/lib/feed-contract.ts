@@ -110,5 +110,4 @@ export type ExploreResult = {
 	nextCursor: string | null;
 };
 export type FeedResult<T> =
-	| { ok: true; value: T }
-	| { ok: false; error: "invalid" | "unavailable" };
+	{ ok: true; value: T } | { ok: false; error: "invalid" | "unavailable" };

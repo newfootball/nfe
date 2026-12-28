@@ -72,8 +72,7 @@ export type MessagingError =
 	| "conflict"
 	| "rateLimited";
 export type MessagingResult<T> =
-	| { ok: true; value: T }
-	| { ok: false; error: MessagingError };
+	{ ok: true; value: T } | { ok: false; error: MessagingError };
 export const messagingLivePolling = {
 	refetchInterval: 10_000,
 	refetchIntervalInBackground: false,

@@ -160,34 +160,37 @@ export function MessageThread({
 			retry.current = { content: text, requestId: crypto.randomUUID() };
 		const request = retry.current;
 		await client.cancelQueries({ queryKey: options.queryKey });
-		const before = client.getQueryData<InfiniteData<MessagePage>>(
-			options.queryKey,
-		);
+		const before = client.getQueryData<
+			InfiniteData<MessagePage, string | null>
+		>(options.queryKey);
 		const at = new Date().toISOString(),
 			optimisticId = `pending-${request.requestId}`;
 		if (before)
-			client.setQueryData<InfiniteData<MessagePage>>(options.queryKey, {
-				...before,
-				pages: before.pages.map((page, i) =>
-					i === 0
-						? {
-								...page,
-								messages: [
-									{
-										id: optimisticId,
-										fromUserId: ownerId,
-										toUserId: peerId,
-										content: text,
-										createdAt: at,
-										updatedAt: at,
-										readAt: null,
-									},
-									...page.messages,
-								],
-							}
-						: page,
-				),
-			});
+			client.setQueryData<InfiniteData<MessagePage, string | null>>(
+				options.queryKey,
+				{
+					...before,
+					pages: before.pages.map((page, i) =>
+						i === 0
+							? {
+									...page,
+									messages: [
+										{
+											id: optimisticId,
+											fromUserId: ownerId,
+											toUserId: peerId,
+											content: text,
+											createdAt: at,
+											updatedAt: at,
+											readAt: null,
+										},
+										...page.messages,
+									],
+								}
+							: page,
+					),
+				},
+			);
 		try {
 			const r = await sendMessage({ data: { toUserId: peerId, ...request } });
 			if (!live.current || !client.getQueryState(options.queryKey)) return;

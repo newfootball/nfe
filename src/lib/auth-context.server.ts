@@ -56,8 +56,7 @@ export function client(config: ReturnType<typeof configuration>) {
 	return new Client().setEndpoint(config.endpoint).setProject(config.project);
 }
 type BoundaryResult<T, E extends string> =
-	| { ok: true; value: T }
-	| { ok: false; error: E | "unavailable" };
+	{ ok: true; value: T } | { ok: false; error: E | "unavailable" };
 type BoundaryOptions<E extends string> = {
 	module?: string;
 	mapError?: (error: unknown) => E | undefined;

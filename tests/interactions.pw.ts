@@ -69,8 +69,7 @@ async function result<T>(r: APIResponse): Promise<T> {
 	return e.result;
 }
 type ChangeResult =
-	| { ok: true; value: InteractionChange }
-	| { ok: false; error: string };
+	{ ok: true; value: InteractionChange } | { ok: false; error: string };
 async function rows(tableId: string, postId = id, userId?: string) {
 	return db.listRows({
 		databaseId,

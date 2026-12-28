@@ -38,5 +38,4 @@ export type PostTextError =
 	| "conflict"
 	| "notFound";
 export type PostTextResult<T> =
-	| { ok: true; value: T }
-	| { ok: false; error: PostTextError };
+	{ ok: true; value: T } | { ok: false; error: PostTextError };
