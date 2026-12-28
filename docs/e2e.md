@@ -78,6 +78,17 @@ never reach a stack by accident:
 NFE_FEED_SYNTHETIC=1 bun run feed:proof
 ```
 
+### Failure diagnostics
+
+Local suites never reach the analytics host: the browser refuses to resolve it.
+A failed `safety:proof` writes `evidence/safety-failure/`, with the server
+request log and the Playwright traces stripped of the synthetic secrets. CI
+uploads it as the `safety-failure` artifact.
+
+```sh
+bunx playwright show-trace evidence/safety-failure/trace-1.zip
+```
+
 ### Sign-in runtime
 
 Password sign-in is rate-limited in Redis and every session checks the account

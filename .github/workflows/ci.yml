@@ -81,7 +81,14 @@ jobs:
       - run: bun run build
       - run: bun run safety:prepare
       - run: bun run safety:up
-      - run: bun run safety:proof
+      - id: safety_proof
+        run: bun run safety:proof
+      - if: failure() && steps.safety_proof.outcome == 'failure' && hashFiles('evidence/safety-failure/**') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safety-failure
+          retention-days: 14
+          path: evidence/safety-failure/
       - if: always() && hashFiles('scripts/.safety-local/compose.json') != ''
         run: bun run safety:down
 

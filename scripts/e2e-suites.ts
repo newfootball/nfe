@@ -20,6 +20,12 @@ export type E2eSuite = {
 };
 
 const noArtifacts: Use = { trace: "off", screenshot: "off", video: "off" };
+const analyticsHost = "umami.msadawaheri.fr";
+export const blockAnalytics: Use = {
+	launchOptions: {
+		args: [`--host-resolver-rules=MAP ${analyticsHost} ~NOTFOUND`],
+	},
+};
 const smokePort = Number(process.env.START_SMOKE_PORT ?? "3501");
 
 const definitions = {
@@ -151,7 +157,12 @@ const definitions = {
 		port: 3592,
 		stack: "safety",
 		timeout: 300_000,
-		use: { actionTimeout: 10_000, serviceWorkers: "block" },
+		use: {
+			actionTimeout: 10_000,
+			navigationTimeout: 30_000,
+			serviceWorkers: "block",
+			trace: "retain-on-failure",
+		},
 	},
 	production: { testMatch: "production.pw.ts", remote: true },
 	"production-pwa": { testMatch: "production-*.pw.ts", remote: true },
