@@ -36,6 +36,7 @@ export function FeaturedHero({
 			>
 				<Thumb
 					src={post.mediaPreview}
+					width={1080}
 					className="object-cover absolute inset-0 size-full transition-transform duration-700 ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-104"
 				/>
 				<BroadcastBug post={post} locale={locale} />

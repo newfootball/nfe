@@ -126,6 +126,7 @@ export function ExplorePostRow({
 				>
 					<Thumb
 						src={post.mediaPreview}
+						width={large ? 640 : 360}
 						lazy
 						className="object-cover size-full transition-transform duration-700 group-hover:scale-104"
 					/>

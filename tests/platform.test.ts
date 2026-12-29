@@ -80,6 +80,28 @@ test("worker leaves hashed /assets (JS, CSS, fonts) to the HTTP cache", () => {
 	expect(worker.fetched).toHaveLength(0);
 });
 
+test("worker leaves only sized media images to the HTTP cache", () => {
+	const worker = loadWorker();
+	const handler = worker.handlers.get("fetch");
+	const image = (path: string, destination = "image") => ({
+		url: `https://app.example.test${path}`,
+		method: "GET",
+		mode: "no-cors",
+		destination,
+	});
+	for (const path of ["/media/a1?w=96", "/post-media/p1/thumbnail?w=1080"])
+		expect(dispatchFetch(handler, image(path))).toBeUndefined();
+	expect(worker.fetched).toHaveLength(0);
+	for (const request of [
+		image("/media/a1"),
+		image("/post-media/p1/video?w=96", "video"),
+		image("/fr/explore?w=96"),
+		image("/_serverFn/media/x?w=96", ""),
+	])
+		expect(dispatchFetch(handler, request)).toBeDefined();
+	expect(worker.fetched).toHaveLength(4);
+});
+
 test("activation purges older caches and enables navigation preload", async () => {
 	const worker = loadWorker();
 	let done: Promise<unknown> | undefined;

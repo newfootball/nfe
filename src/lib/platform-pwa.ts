@@ -54,6 +54,9 @@ self.addEventListener("fetch", event => {
   // Vite emits content-hashed JS, CSS and fonts under /assets with an immutable
   // HTTP cache policy; leave them to the browser cache instead of re-fetching.
   if (url.pathname.startsWith("/assets/") && request.mode !== "navigate") return;
+  // Sized covers and avatars carry a short private HTTP cache policy and an
+  // ETag; bypassing it would download every image again on every view.
+  if (request.destination === "image" && url.searchParams.has("w") && /^\\/(?:media|post-media)\\//.test(url.pathname)) return;
   if (!url.search && PUBLIC.includes(url.pathname)) {
     event.respondWith(caches.open(CACHE).then(cache => cache.match(url.pathname)).then(response => response || fetch(request, {cache: "no-store"})));
     return;

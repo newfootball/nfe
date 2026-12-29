@@ -530,6 +530,9 @@ test("rejected bytes and cancelled allocation cannot publish; avatar persists wi
 	expect((await request.get(result.image, { maxRedirects: 0 })).status()).toBe(
 		307,
 	);
+	const sized = await request.get(`${result.image}?w=96`, { maxRedirects: 0 });
+	expect(sized.status()).toBe(200);
+	expect(sized.headers()["content-type"]).toBe("image/webp");
 	await page.goto("/en/user/media-actor-0");
 	await page.reload();
 	const profile = await db.getRow({
@@ -545,6 +548,11 @@ test("rejected bytes and cancelled allocation cannot publish; avatar persists wi
 	).toBe(false);
 	expect(
 		(await request.get(`/media/${avatar.id}`, { maxRedirects: 0 })).status(),
+	).toBe(404);
+	expect(
+		(
+			await request.get(`/media/${avatar.id}?w=96`, { maxRedirects: 0 })
+		).status(),
 	).toBe(404);
 	const journal = `${state}/recovery-${crypto.randomUUID()}.json`;
 	for (const execute of [false, true, true]) {

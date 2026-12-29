@@ -68,6 +68,7 @@ export function LockerRow({
 								<span className="overflow-hidden block aspect-16/10 rounded-sm pitch">
 									<Thumb
 										src={post.mediaPreview}
+										width={640}
 										lazy
 										className="object-cover size-full transition-transform duration-700 group-hover:scale-104"
 									/>
