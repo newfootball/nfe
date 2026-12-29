@@ -609,10 +609,15 @@ test("production browser: SSR hydration, network retry, FR/EN deep URLs and A/B 
 	await page.unroute(feedRoute);
 	await context.setOffline(true);
 	await page.getByRole("button", { name: "Voir plus", exact: true }).click();
-	await expect(page.getByRole("alert")).toContainText("indisponibles");
+	const feedAlert = page
+		.getByRole("alert")
+		.filter({ hasText: "indisponibles" });
+	await expect(feedAlert).toBeVisible();
 	expect(await page.locator("[data-post-id]").count()).toBe(30);
 	await context.setOffline(false);
-	await page.getByRole("button", { name: "Réessayer", exact: true }).click();
+	await feedAlert
+		.getByRole("button", { name: "Réessayer", exact: true })
+		.click();
 	await expect(page.locator("[data-post-id]")).toHaveCount(40);
 	expect(
 		new Set(
