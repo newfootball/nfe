@@ -1,9 +1,14 @@
-import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
+import * as mediaServer from "../src/lib/media.server";
 import {
 	ImageWidthSchema,
 	posterPath,
 	sizedImage,
 } from "../src/lib/media-contract";
+import {
+	assetResponse,
+	postMediaResponse,
+} from "../src/lib/media-routes.server";
 import {
 	createVariantStore,
 	resizeImage,
@@ -14,16 +19,10 @@ let source: Uint8Array<ArrayBuffer>;
 let downloads = 0;
 let origin: ReturnType<typeof Bun.serve>;
 
-mock.module("../src/lib/media.server", () => {
-	const sign = async () => {
-		if (media.denied) throw new Error("forbidden");
-		return { ...media, url: origin.url.href, expiresAt: Date.now() + 60_000 };
-	};
-	return { signedMedia: sign, signedPostMedia: sign };
-});
-const { assetResponse, postMediaResponse } = await import(
-	"../src/lib/media-routes.server"
-);
+async function sign() {
+	if (media.denied) throw new Error("forbidden");
+	return { ...media, url: origin.url.href, expiresAt: Date.now() + 60_000 };
+}
 
 // A 24-bit BMP is the simplest container to synthesize a detailed picture in.
 async function picture(width: number, height: number) {
@@ -42,6 +41,8 @@ async function picture(width: number, height: number) {
 	return new Uint8Array(await new Bun.Image(bmp).webp({ quality: 90 }).bytes());
 }
 beforeAll(async () => {
+	spyOn(mediaServer, "signedMedia").mockImplementation(sign);
+	spyOn(mediaServer, "signedPostMedia").mockImplementation(sign);
 	source = await picture(720, 1280);
 	origin = Bun.serve({
 		port: 0,
