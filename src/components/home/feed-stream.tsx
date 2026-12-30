@@ -36,13 +36,14 @@ export function FeedStream({
 					{messages[locale].loading}
 				</p>
 			)}
-			{posts.map((post) => (
+			{posts.map((post, index) => (
 				<StreamPost
 					key={post.id}
 					post={post}
 					locale={locale}
 					now={now}
 					canPin={canPin}
+					eager={index === 0}
 				/>
 			))}
 			{empty && (

@@ -89,3 +89,13 @@ export function canonicalImage(value: string | null) {
 }
 export const postMediaPath = (postId: string, kind: "video" | "thumbnail") =>
 	`/post-media/${encodeURIComponent(postId)}/${kind}`;
+
+// Fixed widths keep the number of server-side variants per object bounded.
+export const ImageWidthSchema = z.literal([96, 240, 360, 640, 1080]);
+export type ImageWidth = z.infer<typeof ImageWidthSchema>;
+const resizable = /^\/(?:media\/[\w-]+|post-media\/[\w%-]+\/thumbnail)$/;
+// Display only: stored images and shared previews keep the canonical path.
+export const sizedImage = (src: string, width: ImageWidth) =>
+	resizable.test(src) ? `${src}?w=${width}` : src;
+export const posterPath = (postId: string) =>
+	sizedImage(postMediaPath(postId, "thumbnail"), 1080);

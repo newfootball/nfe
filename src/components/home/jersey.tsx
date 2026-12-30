@@ -1,4 +1,5 @@
 import { avatarPhoto, initials } from "../../lib/avatar";
+import { sizedImage } from "../../lib/media-contract";
 // Identity mark: the shirt number when set, otherwise initials. Yellow ring marks the viewer.
 export function Jersey({
 	number,
@@ -21,7 +22,7 @@ export function Jersey({
 	if (photo && number === null)
 		return (
 			<img
-				src={photo}
+				src={sizedImage(photo, 96)}
 				alt=""
 				width={size}
 				height={size}

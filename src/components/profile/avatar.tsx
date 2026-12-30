@@ -1,4 +1,5 @@
 import { avatarPhoto, initials } from "../../lib/avatar";
+import { sizedImage } from "../../lib/media-contract";
 import { cn } from "../../lib/utils";
 
 export function Avatar({
@@ -18,7 +19,7 @@ export function Avatar({
 	if (photo)
 		return (
 			<img
-				src={photo}
+				src={sizedImage(photo, 240)}
 				alt={alt}
 				width={size}
 				height={size}

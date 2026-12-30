@@ -1,11 +1,12 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { readPostMedia } from "../../lib/media";
-import { postMediaPath } from "../../lib/media-contract";
+import { posterPath } from "../../lib/media-contract";
 import { mediaMessages } from "../../lib/media-messages";
 import { unwrapMedia } from "../../lib/media-upload";
 import { type Locale, messages } from "../../lib/messages";
 import { Button } from "../ui/button";
 import { useAutoplay } from "./use-autoplay";
+import { usePoster } from "./use-poster";
 
 class ExpiredMediaCapability extends Error {}
 
@@ -28,6 +29,7 @@ export function MediaPlayer({
 	locale,
 	title,
 	bleed = false,
+	eager = false,
 	onPlaying,
 	children,
 }: {
@@ -36,6 +38,8 @@ export function MediaPlayer({
 	title: string;
 	// Edge-to-edge broadcast frame with an overlaid play control.
 	bleed?: boolean;
+	// Requests the poster with the document instead of when scrolled near.
+	eager?: boolean;
 	// Fired once per mount, after two seconds of actual playback.
 	onPlaying?: () => void;
 	children?: ReactNode;
@@ -74,21 +78,7 @@ export function MediaPlayer({
 	const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(
 		"idle",
 	);
-	const [ratio, setRatio] = useState<number | null>(null);
-	useEffect(() => {
-		setRatio(null);
-		const poster = new Image();
-		poster.onload = () => {
-			if (poster.naturalWidth && poster.naturalHeight)
-				setRatio(
-					(known) => known ?? poster.naturalWidth / poster.naturalHeight,
-				);
-		};
-		poster.src = postMediaPath(postId, "thumbnail");
-		return () => {
-			poster.onload = null;
-		};
-	}, [postId]);
+	const { near, ratio, learnRatio } = usePoster(video, postId, eager);
 	const renew = useRef<((play?: boolean) => void) | null>(null);
 	const offscreen = useAutoplay(
 		video,
@@ -313,11 +303,11 @@ export function MediaPlayer({
 					loop
 					playsInline
 					preload={status === "idle" ? "none" : "auto"}
-					poster={postMediaPath(postId, "thumbnail")}
+					poster={near ? posterPath(postId) : undefined}
 					aria-label={title}
 					onLoadedMetadata={(event) => {
 						const { videoWidth, videoHeight } = event.currentTarget;
-						if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight);
+						if (videoWidth && videoHeight) learnRatio(videoWidth / videoHeight);
 					}}
 					{...frame(ratio, bleed)}
 				>

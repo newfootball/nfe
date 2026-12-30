@@ -32,7 +32,13 @@ export function PostCard({
 		<article data-post-id={post.id} className="border-t pt-3.5 pb-5">
 			<PostByline post={post} locale={locale} now={now} />
 			<div className="sm:overflow-hidden sm:rounded-md">
-				<MediaPlayer postId={post.id} locale={locale} title={post.title} bleed>
+				<MediaPlayer
+					postId={post.id}
+					locale={locale}
+					title={post.title}
+					bleed
+					eager={detail}
+				>
 					<BroadcastBug post={post} locale={locale} />
 				</MediaPlayer>
 			</div>

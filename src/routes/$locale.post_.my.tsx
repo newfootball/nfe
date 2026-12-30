@@ -85,6 +85,7 @@ function Page() {
 										>
 											<Thumb
 												src={postMediaPath(post.id, "thumbnail")}
+												width={640}
 												lazy
 												className="object-cover size-full"
 											/>
@@ -93,6 +94,7 @@ function Page() {
 										<span className={preview}>
 											<Thumb
 												src={postMediaPath(post.id, "thumbnail")}
+												width={640}
 												lazy
 												className="object-cover size-full"
 											/>

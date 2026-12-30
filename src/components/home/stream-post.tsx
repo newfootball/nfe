@@ -106,11 +106,13 @@ export function StreamPost({
 	locale,
 	now,
 	canPin,
+	eager,
 }: {
 	post: PublicPost;
 	locale: Locale;
 	now: number;
 	canPin: boolean;
+	eager: boolean;
 }) {
 	return (
 		<article data-post-id={post.id} className="border-t pt-3.5 pb-5">
@@ -121,6 +123,7 @@ export function StreamPost({
 					locale={locale}
 					title={post.title}
 					bleed
+					eager={eager}
 					onPlaying={() =>
 						void markViewed({ data: { id: post.id } }).catch(() => {})
 					}
