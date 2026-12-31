@@ -17,6 +17,7 @@ import {
 	roleDB,
 	withTransaction,
 } from "./auth-context.server";
+import { retryInteraction } from "./interactions-concurrency";
 import {
 	connection as interactionConnection,
 	visible as visiblePost,
@@ -332,19 +333,22 @@ export async function createContentReportWith(
 	const { targetType, targetId, reason, details } = input.data;
 	const target = await s.resolve(targetType, targetId, viewer.id);
 	if (target.userId === viewer.id) throw new AuthFailure("forbidden");
-	const existing = await s.db.listRows({
-		databaseId: s.databaseId,
-		tableId: REPORTS,
-		queries: [
-			Query.equal("targetType", targetType),
-			Query.equal("targetId", targetId),
-			Query.equal("userId", viewer.id),
-			Query.select(["$id"]),
-			Query.limit(1),
-		],
-		total: false,
-	});
-	if (existing.rows.length) return { created: false, limited: false };
+	const filed = async () => {
+		const { rows } = await s.db.listRows({
+			databaseId: s.databaseId,
+			tableId: REPORTS,
+			queries: [
+				Query.equal("targetType", targetType),
+				Query.equal("targetId", targetId),
+				Query.equal("userId", viewer.id),
+				Query.select(["$id"]),
+				Query.limit(1),
+			],
+			total: false,
+		});
+		return rows.length > 0;
+	};
+	if (await filed()) return { created: false, limited: false };
 	const recent = await s.db.listRows({
 		databaseId: s.databaseId,
 		tableId: REPORTS,
@@ -359,8 +363,8 @@ export async function createContentReportWith(
 	if (reportQuotaReached(recent.rows.length))
 		return { created: false, limited: true };
 	const at = new Date(s.now()).toISOString();
-	try {
-		await withTransaction(s.db, async (transactionId) => {
+	const file = () =>
+		withTransaction(s.db, async (transactionId) => {
 			await s.fence(transactionId, [viewer.id, target.userId]);
 			await s.db.createRow({
 				databaseId: s.databaseId,
@@ -382,11 +386,19 @@ export async function createContentReportWith(
 				},
 			});
 		});
-	} catch (e) {
-		if (isAppwrite(e, 409)) return { created: false, limited: false };
-		throw e;
-	}
-	return { created: true, limited: false };
+	return retryInteraction(
+		async () => {
+			try {
+				await file();
+				return { created: true, limited: false };
+			} catch (e) {
+				if (isAppwrite(e, 409) && (await filed()))
+					return { created: false, limited: false };
+				throw e;
+			}
+		},
+		(e) => isAppwrite(e, 409),
+	);
 }
 export type DecisionServices = {
 	checkOrigin: () => unknown;
