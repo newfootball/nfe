@@ -371,6 +371,52 @@ describe("content reports", () => {
 		expect(h.rows("content_reports")).toHaveLength(1);
 	});
 
+	test.each(["transaction_conflict", "account_anchor_conflict"])(
+		"a report survives a concurrent %s instead of passing for a duplicate",
+		async (type) => {
+			const h = reportHarness();
+			let attempts = 0;
+			h.s.fence = async () => {
+				if (++attempts < 3) throw new AppwriteException("busy", 409, type);
+			};
+			expect(await createContentReportWith(report("c1"), h.s)).toEqual({
+				created: true,
+				limited: false,
+			});
+			expect(attempts).toBe(3);
+			expect(h.rows("content_reports")).toHaveLength(1);
+		},
+	);
+
+	test("a conflict caused by the same report filed twice is a replay", async () => {
+		const h = reportHarness();
+		h.s.fence = async () => {
+			await h.db.createRow({
+				databaseId: "db",
+				tableId: "content_reports",
+				rowId: "twin",
+				data: { targetType: "COMMENT", targetId: "c1", userId: "A" },
+			});
+			throw new AppwriteException("twin", 409, "row_already_exists");
+		};
+		expect(await createContentReportWith(report("c1"), h.s)).toEqual({
+			created: false,
+			limited: false,
+		});
+		expect(h.rows("content_reports")).toHaveLength(1);
+	});
+
+	test("a lasting conflict fails instead of claiming the report exists", async () => {
+		const h = reportHarness();
+		h.s.fence = async () => {
+			throw new AppwriteException("busy", 409, "transaction_conflict");
+		};
+		await expect(
+			createContentReportWith(report("c1"), h.s),
+		).rejects.toMatchObject({ code: 409 });
+		expect(h.rows("content_reports")).toHaveLength(0);
+	});
+
 	test("own and invisible targets are refused, the hourly quota applies", async () => {
 		const h = reportHarness();
 		expect(
