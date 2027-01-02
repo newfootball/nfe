@@ -757,6 +757,7 @@ test("onboarding and edit writes preserve NFC/case search semantics", async ({
 			city: "Paris",
 			biography: "Synthetic",
 			birthDate: "2000-01-01",
+			gender: "male",
 			position: ["STRIKER"],
 			foot: "RIGHT",
 			license: "",

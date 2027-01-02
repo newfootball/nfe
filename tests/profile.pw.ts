@@ -236,6 +236,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 				.getByLabel("Date of birth", { exact: true })
 				.fill("2001-03-04");
 		if (type === "PLAYER") {
+			await page.getByRole("radio", { name: "Female", exact: true }).check();
 			await page.getByLabel("Striker", { exact: true }).check();
 			await page.getByLabel("Left winger", { exact: true }).check();
 			await page.getByRole("radio", { name: "Both", exact: true }).check();
@@ -274,6 +275,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		if (type === "PLAYER") {
 			expect(publicRow.position).toEqual(["LEFT_WINGER", "STRIKER"]);
 			expect(publicRow.foot).toEqual(["LEFT", "RIGHT"]);
+			expect(privateRow.gender).toBe("female");
 		}
 		if (type === "COACH" || type === "RECRUITER") {
 			expect(publicRow.clubName).toBe(`Private club ${type}`);
@@ -388,10 +390,31 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 			await page
 				.getByLabel("Private full name / club")
 				.fill(`Private edited ${type}`);
+		if (type === "PLAYER") {
+			await page.getByRole("tab", { name: "On the pitch" }).click();
+			await page.getByLabel("Height (cm)").fill("171");
+			await page.getByLabel("Weight (kg)").fill("63");
+			await page
+				.getByRole("combobox", { name: "Contract", exact: true })
+				.selectOption("AMATEUR");
+		}
 		const edit = postCall(page);
 		await page.getByRole("button", { name: "Save", exact: true }).click();
 		editCall = await edit;
 		await expect(page.getByTestId("profile-name")).toHaveText(editName);
+		if (type === "PLAYER")
+			expect(
+				await db.getRow({
+					databaseId,
+					tableId: "private_profiles",
+					rowId: user.$id,
+				}),
+			).toMatchObject({
+				size: 171,
+				weight: 63,
+				gender: "female",
+				contract: "AMATEUR",
+			});
 		await page.reload();
 		await expect(page.getByTestId("profile-name")).toHaveText(editName);
 		await page
@@ -507,6 +530,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		biography: "Fresh",
 		userType: "PLAYER",
 		birthDate: "2002-01-02",
+		gender: "male",
 		position: ["STRIKER"],
 		foot: "BOTH",
 		license: "private-rollback-license",

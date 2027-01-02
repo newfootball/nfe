@@ -22,6 +22,7 @@ const player = {
 	...common,
 	userType: "PLAYER",
 	birthDate: "2000-05-02",
+	gender: "female",
 	position: ["STRIKER"],
 	foot: "BOTH",
 	license: "Private license",
@@ -94,6 +95,8 @@ describe("strict onboarding contract", () => {
 			null,
 			[],
 			{},
+			{ ...player, gender: undefined },
+			{ ...player, gender: "other" },
 			{ ...player, birthDate: "2025-02-30" },
 			{ ...player, birthDate: "2999-01-01" },
 			{ ...player, birthDate: new Date().toISOString().slice(0, 10) },
@@ -146,7 +149,22 @@ describe("strict onboarding contract", () => {
 			expect(
 				EditProfileSchema.safeParse({ ...valid, level, isOpen: true }).success,
 			).toBe(true);
-		for (const patch of [{ level: "WORLD" }, { isOpen: "yes" }])
+		for (const patch of [
+			{ size: 182, weight: 75, gender: "male", contract: "PRO" },
+			{ size: null, weight: null, gender: null, contract: null },
+		])
+			expect(EditProfileSchema.safeParse({ ...valid, ...patch }).success).toBe(
+				true,
+			);
+		for (const patch of [
+			{ level: "WORLD" },
+			{ isOpen: "yes" },
+			{ size: 99 },
+			{ size: 180.5 },
+			{ weight: 151 },
+			{ gender: "other" },
+			{ contract: "FREE" },
+		])
 			expect(EditProfileSchema.safeParse({ ...valid, ...patch }).success).toBe(
 				false,
 			);

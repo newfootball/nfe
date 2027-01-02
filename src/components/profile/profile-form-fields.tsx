@@ -1,7 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Locale } from "../../lib/messages";
-import type { ProfileTab } from "../../lib/profile-contract";
+import type { OwnProfile } from "../../lib/profile.server";
+import {
+	CONTRACTS,
+	type Contract,
+	GENDERS,
+	type Gender,
+	HEIGHT_CM,
+	type ProfileTab,
+	WEIGHT_KG,
+} from "../../lib/profile-contract";
 import { profileMessages } from "../../lib/profile-messages";
 
 export const inputClass =
@@ -100,5 +109,84 @@ export function SettingsPanel({
 				</Link>
 			</p>
 		</Panel>
+	);
+}
+
+const isContract = (value: string | null): value is Contract =>
+	(CONTRACTS as readonly (string | null)[]).includes(value);
+// An imported contract outside the list is kept until the player picks a value.
+export function readPhysical(f: FormData, storedContract: string | null) {
+	const text = (key: string) => String(f.get(key) ?? "");
+	const number = (key: string) => (text(key) ? Number(text(key)) : null);
+	const contract = text("contract") || null;
+	return {
+		size: number("size"),
+		weight: number("weight"),
+		gender: (text("gender") || null) as Gender | null,
+		contract: isContract(contract)
+			? contract
+			: storedContract && !isContract(storedContract)
+				? undefined
+				: null,
+	};
+}
+export function PhysicalFields({
+	locale,
+	details,
+}: {
+	locale: Locale;
+	details: OwnProfile["details"];
+}) {
+	const t = profileMessages[locale];
+	const number = (
+		name: "size" | "weight",
+		range: { min: number; max: number },
+	) => (
+		<label className="block space-y-1.5">
+			<span className={labelClass}>{t[name]}</span>
+			<input
+				className={inputClass}
+				name={name}
+				type="number"
+				inputMode="numeric"
+				min={range.min}
+				max={range.max}
+				defaultValue={details?.[name] ?? ""}
+			/>
+		</label>
+	);
+	const select = (
+		name: "gender" | "contract",
+		value: string | null | undefined,
+		options: [value: string, label: string][],
+	) => (
+		<label className="block space-y-1.5">
+			<span className={labelClass}>{t[name]}</span>
+			<select className={inputClass} name={name} defaultValue={value ?? ""}>
+				<option value="">{t.noLevel}</option>
+				{options.map(([v, text]) => (
+					<option key={v} value={v}>
+						{text}
+					</option>
+				))}
+			</select>
+		</label>
+	);
+	const contract = details?.contract ?? null;
+	return (
+		<div className="grid gap-4 sm:grid-cols-2">
+			{number("size", HEIGHT_CM)}
+			{number("weight", WEIGHT_KG)}
+			{select(
+				"gender",
+				details?.gender,
+				GENDERS.map((v) => [v, t.genders[v]]),
+			)}
+			{select(
+				"contract",
+				isContract(contract) ? contract : null,
+				CONTRACTS.map((v) => [v, t.contracts[v]]),
+			)}
+		</div>
 	);
 }
