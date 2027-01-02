@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as AboutUsRouteImport } from './routes/about-us'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as ClubsRouteImport } from './routes/clubs'
 import { Route as CoachesRouteImport } from './routes/coaches'
@@ -59,6 +60,7 @@ import { Route as LocaleScoutingRouteImport } from './routes/$locale.scouting'
 import { Route as LocaleSignInRouteImport } from './routes/$locale.sign-in'
 import { Route as LocaleSignUpRouteImport } from './routes/$locale.sign-up'
 import { Route as LocaleAboutUsRouteImport } from './routes/$locale_.about-us'
+import { Route as LocaleBlogRouteImport } from './routes/$locale_.blog'
 import { Route as LocaleClubsRouteImport } from './routes/$locale_.clubs'
 import { Route as LocaleCoachesRouteImport } from './routes/$locale_.coaches'
 import { Route as LocaleContactRouteImport } from './routes/$locale_.contact'
@@ -72,6 +74,9 @@ import { Route as LocaleSiteMapRouteImport } from './routes/$locale_.site-map'
 import { Route as LocaleTermsRouteImport } from './routes/$locale_.terms'
 import { Route as AccountExportIdRouteImport } from './routes/account-export.$id'
 import { Route as AdminSplatRouteImport } from './routes/admin_.$'
+import { Route as ApiPushrankRouteImport } from './routes/api/pushrank'
+import { Route as BlogImageNameRouteImport } from './routes/blog-image.$name'
+import { Route as BlogSlugRouteImport } from './routes/blog_.$slug'
 import { Route as GlossaryTermRouteImport } from './routes/glossary_.$term'
 import { Route as InternalConsumeRouteImport } from './routes/internal.consume'
 import { Route as MediaIdRouteImport } from './routes/media.$id'
@@ -100,6 +105,7 @@ import { Route as LocaleProfileFavoritesRouteImport } from './routes/$locale.pro
 import { Route as LocaleProfileFollowsRouteImport } from './routes/$locale.profile_.follows'
 import { Route as LocaleProfileMyDataRouteImport } from './routes/$locale.profile_.my-data'
 import { Route as LocaleUserIdRouteImport } from './routes/$locale.user.$id'
+import { Route as LocaleBlogSlugRouteImport } from './routes/$locale_.blog_.$slug'
 import { Route as LocaleGlossaryTermRouteImport } from './routes/$locale_.glossary_.$term'
 import { Route as LocalePlayersIndexRouteImport } from './routes/$locale_.players.index'
 import { Route as LocalePlayersPositionRouteImport } from './routes/$locale_.players.$position'
@@ -127,6 +133,11 @@ const AboutUsRoute = AboutUsRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogRoute = BlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChangePasswordRoute = ChangePasswordRouteImport.update({
@@ -359,6 +370,11 @@ const LocaleAboutUsRoute = LocaleAboutUsRouteImport.update({
   path: '/$locale/about-us',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocaleBlogRoute = LocaleBlogRouteImport.update({
+  id: '/$locale_/blog',
+  path: '/$locale/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LocaleClubsRoute = LocaleClubsRouteImport.update({
   id: '/$locale_/clubs',
   path: '/$locale/clubs',
@@ -422,6 +438,21 @@ const AccountExportIdRoute = AccountExportIdRouteImport.update({
 const AdminSplatRoute = AdminSplatRouteImport.update({
   id: '/admin_/$',
   path: '/admin/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPushrankRoute = ApiPushrankRouteImport.update({
+  id: '/api/pushrank',
+  path: '/api/pushrank',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogImageNameRoute = BlogImageNameRouteImport.update({
+  id: '/blog-image/$name',
+  path: '/blog-image/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog_/$slug',
+  path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GlossaryTermRoute = GlossaryTermRouteImport.update({
@@ -565,6 +596,11 @@ const LocaleUserIdRoute = LocaleUserIdRouteImport.update({
   path: '/user/$id',
   getParentRoute: () => LocaleRoute,
 } as any)
+const LocaleBlogSlugRoute = LocaleBlogSlugRouteImport.update({
+  id: '/$locale_/blog_/$slug',
+  path: '/$locale/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LocaleGlossaryTermRoute = LocaleGlossaryTermRouteImport.update({
   id: '/$locale_/glossary_/$term',
   path: '/$locale/glossary/$term',
@@ -611,6 +647,7 @@ export interface FileRoutesByFullPath {
   '/$locale': typeof LocaleRouteWithChildren
   '/about-us': typeof AboutUsRoute
   '/admin': typeof AdminRoute
+  '/blog': typeof BlogRoute
   '/change-password': typeof ChangePasswordRoute
   '/clubs': typeof ClubsRoute
   '/coaches': typeof CoachesRoute
@@ -656,6 +693,7 @@ export interface FileRoutesByFullPath {
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/$locale/sign-up': typeof LocaleSignUpRoute
   '/$locale/about-us': typeof LocaleAboutUsRoute
+  '/$locale/blog': typeof LocaleBlogRoute
   '/$locale/clubs': typeof LocaleClubsRoute
   '/$locale/coaches': typeof LocaleCoachesRoute
   '/$locale/contact': typeof LocaleContactRoute
@@ -669,6 +707,9 @@ export interface FileRoutesByFullPath {
   '/$locale/terms': typeof LocaleTermsRoute
   '/account-export/$id': typeof AccountExportIdRoute
   '/admin/$': typeof AdminSplatRoute
+  '/api/pushrank': typeof ApiPushrankRoute
+  '/blog-image/$name': typeof BlogImageNameRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/glossary/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
@@ -698,6 +739,7 @@ export interface FileRoutesByFullPath {
   '/$locale/profile/follows': typeof LocaleProfileFollowsRoute
   '/$locale/profile/my-data': typeof LocaleProfileMyDataRoute
   '/$locale/user/$id': typeof LocaleUserIdRoute
+  '/$locale/blog/$slug': typeof LocaleBlogSlugRoute
   '/$locale/glossary/$term': typeof LocaleGlossaryTermRoute
   '/$locale/players/$position': typeof LocalePlayersPositionRoute
   '/players/city/$city': typeof PlayersCityCityRoute
@@ -711,6 +753,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about-us': typeof AboutUsRoute
   '/admin': typeof AdminRoute
+  '/blog': typeof BlogRoute
   '/change-password': typeof ChangePasswordRoute
   '/clubs': typeof ClubsRoute
   '/coaches': typeof CoachesRoute
@@ -756,6 +799,7 @@ export interface FileRoutesByTo {
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/$locale/sign-up': typeof LocaleSignUpRoute
   '/$locale/about-us': typeof LocaleAboutUsRoute
+  '/$locale/blog': typeof LocaleBlogRoute
   '/$locale/clubs': typeof LocaleClubsRoute
   '/$locale/coaches': typeof LocaleCoachesRoute
   '/$locale/contact': typeof LocaleContactRoute
@@ -769,6 +813,9 @@ export interface FileRoutesByTo {
   '/$locale/terms': typeof LocaleTermsRoute
   '/account-export/$id': typeof AccountExportIdRoute
   '/admin/$': typeof AdminSplatRoute
+  '/api/pushrank': typeof ApiPushrankRoute
+  '/blog-image/$name': typeof BlogImageNameRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/glossary/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
@@ -798,6 +845,7 @@ export interface FileRoutesByTo {
   '/$locale/profile/follows': typeof LocaleProfileFollowsRoute
   '/$locale/profile/my-data': typeof LocaleProfileMyDataRoute
   '/$locale/user/$id': typeof LocaleUserIdRoute
+  '/$locale/blog/$slug': typeof LocaleBlogSlugRoute
   '/$locale/glossary/$term': typeof LocaleGlossaryTermRoute
   '/$locale/players/$position': typeof LocalePlayersPositionRoute
   '/players/city/$city': typeof PlayersCityCityRoute
@@ -813,6 +861,7 @@ export interface FileRoutesById {
   '/$locale': typeof LocaleRouteWithChildren
   '/about-us': typeof AboutUsRoute
   '/admin': typeof AdminRoute
+  '/blog': typeof BlogRoute
   '/change-password': typeof ChangePasswordRoute
   '/clubs': typeof ClubsRoute
   '/coaches': typeof CoachesRoute
@@ -858,6 +907,7 @@ export interface FileRoutesById {
   '/$locale/sign-in': typeof LocaleSignInRoute
   '/$locale/sign-up': typeof LocaleSignUpRoute
   '/$locale_/about-us': typeof LocaleAboutUsRoute
+  '/$locale_/blog': typeof LocaleBlogRoute
   '/$locale_/clubs': typeof LocaleClubsRoute
   '/$locale_/coaches': typeof LocaleCoachesRoute
   '/$locale_/contact': typeof LocaleContactRoute
@@ -871,6 +921,9 @@ export interface FileRoutesById {
   '/$locale_/terms': typeof LocaleTermsRoute
   '/account-export/$id': typeof AccountExportIdRoute
   '/admin_/$': typeof AdminSplatRoute
+  '/api/pushrank': typeof ApiPushrankRoute
+  '/blog-image/$name': typeof BlogImageNameRoute
+  '/blog_/$slug': typeof BlogSlugRoute
   '/glossary_/$term': typeof GlossaryTermRoute
   '/internal/consume': typeof InternalConsumeRoute
   '/media/$id': typeof MediaIdRoute
@@ -900,6 +953,7 @@ export interface FileRoutesById {
   '/$locale/profile_/follows': typeof LocaleProfileFollowsRoute
   '/$locale/profile_/my-data': typeof LocaleProfileMyDataRoute
   '/$locale/user/$id': typeof LocaleUserIdRoute
+  '/$locale_/blog_/$slug': typeof LocaleBlogSlugRoute
   '/$locale_/glossary_/$term': typeof LocaleGlossaryTermRoute
   '/$locale_/players/$position': typeof LocalePlayersPositionRoute
   '/players/city/$city': typeof PlayersCityCityRoute
@@ -916,6 +970,7 @@ export interface FileRouteTypes {
     | '/$locale'
     | '/about-us'
     | '/admin'
+    | '/blog'
     | '/change-password'
     | '/clubs'
     | '/coaches'
@@ -961,6 +1016,7 @@ export interface FileRouteTypes {
     | '/$locale/sign-in'
     | '/$locale/sign-up'
     | '/$locale/about-us'
+    | '/$locale/blog'
     | '/$locale/clubs'
     | '/$locale/coaches'
     | '/$locale/contact'
@@ -974,6 +1030,9 @@ export interface FileRouteTypes {
     | '/$locale/terms'
     | '/account-export/$id'
     | '/admin/$'
+    | '/api/pushrank'
+    | '/blog-image/$name'
+    | '/blog/$slug'
     | '/glossary/$term'
     | '/internal/consume'
     | '/media/$id'
@@ -1003,6 +1062,7 @@ export interface FileRouteTypes {
     | '/$locale/profile/follows'
     | '/$locale/profile/my-data'
     | '/$locale/user/$id'
+    | '/$locale/blog/$slug'
     | '/$locale/glossary/$term'
     | '/$locale/players/$position'
     | '/players/city/$city'
@@ -1016,6 +1076,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about-us'
     | '/admin'
+    | '/blog'
     | '/change-password'
     | '/clubs'
     | '/coaches'
@@ -1061,6 +1122,7 @@ export interface FileRouteTypes {
     | '/$locale/sign-in'
     | '/$locale/sign-up'
     | '/$locale/about-us'
+    | '/$locale/blog'
     | '/$locale/clubs'
     | '/$locale/coaches'
     | '/$locale/contact'
@@ -1074,6 +1136,9 @@ export interface FileRouteTypes {
     | '/$locale/terms'
     | '/account-export/$id'
     | '/admin/$'
+    | '/api/pushrank'
+    | '/blog-image/$name'
+    | '/blog/$slug'
     | '/glossary/$term'
     | '/internal/consume'
     | '/media/$id'
@@ -1103,6 +1168,7 @@ export interface FileRouteTypes {
     | '/$locale/profile/follows'
     | '/$locale/profile/my-data'
     | '/$locale/user/$id'
+    | '/$locale/blog/$slug'
     | '/$locale/glossary/$term'
     | '/$locale/players/$position'
     | '/players/city/$city'
@@ -1117,6 +1183,7 @@ export interface FileRouteTypes {
     | '/$locale'
     | '/about-us'
     | '/admin'
+    | '/blog'
     | '/change-password'
     | '/clubs'
     | '/coaches'
@@ -1162,6 +1229,7 @@ export interface FileRouteTypes {
     | '/$locale/sign-in'
     | '/$locale/sign-up'
     | '/$locale_/about-us'
+    | '/$locale_/blog'
     | '/$locale_/clubs'
     | '/$locale_/coaches'
     | '/$locale_/contact'
@@ -1175,6 +1243,9 @@ export interface FileRouteTypes {
     | '/$locale_/terms'
     | '/account-export/$id'
     | '/admin_/$'
+    | '/api/pushrank'
+    | '/blog-image/$name'
+    | '/blog_/$slug'
     | '/glossary_/$term'
     | '/internal/consume'
     | '/media/$id'
@@ -1204,6 +1275,7 @@ export interface FileRouteTypes {
     | '/$locale/profile_/follows'
     | '/$locale/profile_/my-data'
     | '/$locale/user/$id'
+    | '/$locale_/blog_/$slug'
     | '/$locale_/glossary_/$term'
     | '/$locale_/players/$position'
     | '/players/city/$city'
@@ -1219,6 +1291,7 @@ export interface RootRouteChildren {
   LocaleRoute: typeof LocaleRouteWithChildren
   AboutUsRoute: typeof AboutUsRoute
   AdminRoute: typeof AdminRoute
+  BlogRoute: typeof BlogRoute
   ChangePasswordRoute: typeof ChangePasswordRoute
   ClubsRoute: typeof ClubsRoute
   CoachesRoute: typeof CoachesRoute
@@ -1250,6 +1323,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   LocaleAboutUsRoute: typeof LocaleAboutUsRoute
+  LocaleBlogRoute: typeof LocaleBlogRoute
   LocaleClubsRoute: typeof LocaleClubsRoute
   LocaleCoachesRoute: typeof LocaleCoachesRoute
   LocaleContactRoute: typeof LocaleContactRoute
@@ -1263,6 +1337,9 @@ export interface RootRouteChildren {
   LocaleTermsRoute: typeof LocaleTermsRoute
   AccountExportIdRoute: typeof AccountExportIdRoute
   AdminSplatRoute: typeof AdminSplatRoute
+  ApiPushrankRoute: typeof ApiPushrankRoute
+  BlogImageNameRoute: typeof BlogImageNameRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   GlossaryTermRoute: typeof GlossaryTermRoute
   InternalConsumeRoute: typeof InternalConsumeRoute
   MediaIdRoute: typeof MediaIdRoute
@@ -1280,6 +1357,7 @@ export interface RootRouteChildren {
   RecoveryCallbackRoute: typeof RecoveryCallbackRoute
   UserIdRoute: typeof UserIdRoute
   PlayersIndexRoute: typeof PlayersIndexRoute
+  LocaleBlogSlugRoute: typeof LocaleBlogSlugRoute
   LocaleGlossaryTermRoute: typeof LocaleGlossaryTermRoute
   LocalePlayersPositionRoute: typeof LocalePlayersPositionRoute
   PlayersCityCityRoute: typeof PlayersCityCityRoute
@@ -1317,6 +1395,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog': {
+      id: '/blog'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof BlogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/change-password': {
@@ -1641,6 +1726,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAboutUsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$locale_/blog': {
+      id: '/$locale_/blog'
+      path: '/$locale/blog'
+      fullPath: '/$locale/blog'
+      preLoaderRoute: typeof LocaleBlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$locale_/clubs': {
       id: '/$locale_/clubs'
       path: '/$locale/clubs'
@@ -1730,6 +1822,27 @@ declare module '@tanstack/react-router' {
       path: '/admin/$'
       fullPath: '/admin/$'
       preLoaderRoute: typeof AdminSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pushrank': {
+      id: '/api/pushrank'
+      path: '/api/pushrank'
+      fullPath: '/api/pushrank'
+      preLoaderRoute: typeof ApiPushrankRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog-image/$name': {
+      id: '/blog-image/$name'
+      path: '/blog-image/$name'
+      fullPath: '/blog-image/$name'
+      preLoaderRoute: typeof BlogImageNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog_/$slug': {
+      id: '/blog_/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/glossary_/$term': {
@@ -1928,6 +2041,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleUserIdRouteImport
       parentRoute: typeof LocaleRoute
     }
+    '/$locale_/blog_/$slug': {
+      id: '/$locale_/blog_/$slug'
+      path: '/$locale/blog/$slug'
+      fullPath: '/$locale/blog/$slug'
+      preLoaderRoute: typeof LocaleBlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$locale_/glossary_/$term': {
       id: '/$locale_/glossary_/$term'
       path: '/$locale/glossary/$term'
@@ -2064,6 +2184,7 @@ const rootRouteChildren: RootRouteChildren = {
   LocaleRoute: LocaleRouteWithChildren,
   AboutUsRoute: AboutUsRoute,
   AdminRoute: AdminRoute,
+  BlogRoute: BlogRoute,
   ChangePasswordRoute: ChangePasswordRoute,
   ClubsRoute: ClubsRoute,
   CoachesRoute: CoachesRoute,
@@ -2095,6 +2216,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   LocaleAboutUsRoute: LocaleAboutUsRoute,
+  LocaleBlogRoute: LocaleBlogRoute,
   LocaleClubsRoute: LocaleClubsRoute,
   LocaleCoachesRoute: LocaleCoachesRoute,
   LocaleContactRoute: LocaleContactRoute,
@@ -2108,6 +2230,9 @@ const rootRouteChildren: RootRouteChildren = {
   LocaleTermsRoute: LocaleTermsRoute,
   AccountExportIdRoute: AccountExportIdRoute,
   AdminSplatRoute: AdminSplatRoute,
+  ApiPushrankRoute: ApiPushrankRoute,
+  BlogImageNameRoute: BlogImageNameRoute,
+  BlogSlugRoute: BlogSlugRoute,
   GlossaryTermRoute: GlossaryTermRoute,
   InternalConsumeRoute: InternalConsumeRoute,
   MediaIdRoute: MediaIdRoute,
@@ -2125,6 +2250,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecoveryCallbackRoute: RecoveryCallbackRoute,
   UserIdRoute: UserIdRoute,
   PlayersIndexRoute: PlayersIndexRoute,
+  LocaleBlogSlugRoute: LocaleBlogSlugRoute,
   LocaleGlossaryTermRoute: LocaleGlossaryTermRoute,
   LocalePlayersPositionRoute: LocalePlayersPositionRoute,
   PlayersCityCityRoute: PlayersCityCityRoute,

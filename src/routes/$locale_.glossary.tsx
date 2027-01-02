@@ -4,6 +4,7 @@ import {
 	PublicPageSection,
 	publicPageLinkClass,
 } from "../components/public-pages/layout";
+import { blogMessages } from "../lib/blog-messages";
 import { glossary } from "../lib/legal";
 import { intlLocales } from "../lib/messages";
 import { localePath } from "../lib/public-locale";
@@ -109,6 +110,11 @@ function Page() {
 						</PublicPageSection>
 					</div>
 				))}
+				<p>
+					<a href={localePath(locale, "/blog")} className={publicPageLinkClass}>
+						{blogMessages[locale].explore}
+					</a>
+				</p>
 			</PublicPageLayout>
 		</main>
 	);

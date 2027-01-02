@@ -4,6 +4,7 @@ import {
 	activeAccounts,
 	isAccountActive,
 } from "./account-lifecycle-anchor.server";
+import { blogSitemapArticles } from "./blog-read.server";
 import { nonEmptyDirectoryPaths, readDirectory } from "./directory.server";
 import { publicReadConnection } from "./feed.server";
 import { glossaryTermIds } from "./legal";
@@ -111,6 +112,28 @@ export function publicPageEntries(
 		),
 	];
 }
+/** The blog index is listed in the languages that have an article. */
+export function blogEntries(
+	articles: Awaited<ReturnType<typeof blogSitemapArticles>>,
+): SitemapEntry[] {
+	const [fr, en] = ["/fr/blog", "/en/blog"].map((path) =>
+		articles.some((article) => article.path.startsWith(`${path}/`))
+			? path
+			: null,
+	);
+	const index =
+		fr && en
+			? [localizedEntry("/blog")]
+			: [fr, en].flatMap((path) => (path ? [{ paths: [path] }] : []));
+	return [
+		...index,
+		...articles.map(({ path, lastmod, alternates }) => ({
+			paths: [path],
+			lastmod,
+			alternates,
+		})),
+	];
+}
 // One lookup per account across all directory listings: they overlap heavily.
 function memoizedActive() {
 	const seen = new Map<string, Promise<boolean>>();
@@ -126,8 +149,9 @@ function memoizedActive() {
 async function loadSitemapEntries(): Promise<SitemapEntry[]> {
 	const c = publicReadConnection();
 	const active = memoizedActive();
-	const [directories, profiles, posts] = await Promise.all([
+	const [directories, articles, profiles, posts] = await Promise.all([
 		nonEmptyDirectoryPaths((input) => readDirectory(input, active)),
+		blogSitemapArticles(),
 		c.publicDB.listRows({
 			databaseId: c.databaseId,
 			tableId: "profiles",
@@ -181,6 +205,7 @@ async function loadSitemapEntries(): Promise<SitemapEntry[]> {
 		localizedEntry(""),
 		localizedEntry("/explore"),
 		...publicPageEntries(directories),
+		...blogEntries(articles),
 		...profiles.rows
 			.filter((row) => activeIds.has(row.$id))
 			.map((row) =>

@@ -77,6 +77,8 @@ Example values are placeholders.
 | `START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY` | server | yes | `<api key>` | `account-deletion.server.ts`, `account-lifecycle-anchor.server.ts`, `recovery.server.ts` (session revocation after a reset) |
 | `START_APPWRITE_MEDIA_READER_KEY` | server | yes | `<api key>` | `media-db.server.ts` |
 | `START_APPWRITE_MEDIA_WRITER_KEY` | server | yes | `<api key>` | `media-db.server.ts` |
+| `START_APPWRITE_BLOG_WRITER_KEY` | server | no (blog webhook off) | `<api key: rows.read, rows.write>` | `blog-webhook.server.ts` |
+| `START_PUSHRANK_WEBHOOK_SECRET` | server | no (blog webhook off) | `<secret set in PushRank>` | `blog-webhook.server.ts` (signature of PushRank deliveries) |
 | `B2_APPLICATION_KEY_ID` | server | yes | `0031234567890000000000001` | `media-storage.server.ts` (S3 client, presigned URLs) |
 | `B2_APPLICATION_KEY` | server | yes | `<application key>` | `media-storage.server.ts` |
 | `B2_BUCKET_NAME` | server | yes | `nfe-media` | `media-storage.server.ts` |
@@ -575,6 +577,26 @@ NFE_MESSAGE_CLEARS_SCHEMA_KEY=<temporary key> bun run message-clears:schema
 
 Until it is applied, deleting a conversation fails with a generic error, and everything
 else, deleting a message included, works as usual. Delete the key afterwards.
+
+## Blog (PushRank)
+
+Articles reach the site through a signed webhook: [blog-pushrank.md](blog-pushrank.md).
+The blog stays empty and the webhook answers `503` until every step below is done.
+
+1. Apply the additive `blog-v1` schema with a temporary key carrying the same scopes as
+   `export:schema`; it requires the `account-lifecycle-v1` marker and is idempotent:
+
+   ```sh
+   export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+   NFE_BLOG_SCHEMA_KEY=<temporary key> bun run blog:schema
+   ```
+
+   Delete the key afterwards.
+2. Create an Appwrite key with `rows.read` and `rows.write` only, and a random webhook
+   secret (`openssl rand -hex 32`). Set `START_APPWRITE_BLOG_WRITER_KEY` and
+   `START_PUSHRANK_WEBHOOK_SECRET`, then deploy.
+3. In the PushRank project, choose the custom webhook CMS with the URL
+   `https://nfe-foot.com/api/pushrank` and the same secret, then run its connection test.
 
 ## Smoke account and legacy seed data (#111)
 
