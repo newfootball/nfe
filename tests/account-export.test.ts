@@ -130,6 +130,7 @@ test("the document keeps an allowlist and gives absolute media links", () => {
 					name: "Left backs",
 					query: JSON.stringify({ position: "LEFT_BACK", radius: 50 }),
 					createdAt: "2026-01-01",
+					alertsSince: "2026-02-01",
 				},
 			],
 			blocks: [],
@@ -162,6 +163,7 @@ test("the document keeps an allowlist and gives absolute media links", () => {
 			id: "q1",
 			name: "Left backs",
 			createdAt: "2026-01-01",
+			alertsSince: "2026-02-01",
 			query: { position: "LEFT_BACK", radius: 50 },
 		},
 	]);

@@ -15,6 +15,8 @@ import type {
 	FeedResult,
 	PublicPost,
 } from "../src/lib/feed-contract";
+import { consumeNotifications } from "../src/lib/notification-outbox.server";
+import { consumeSavedSearchAlerts } from "../src/lib/saved-search-alerts.server";
 import { expectSignedInAs } from "./signed-in";
 
 const { endpoint, state } = localStacks.feed;
@@ -1081,6 +1083,233 @@ test("physical filters list only opted-in players, for verified recruiters", asy
 			licensed: null,
 		});
 		expect(await search({ minSize: 180 })).toEqual([]);
+	}
+});
+
+test("saved-search alerts notify a verified scout once per player", async ({
+	page,
+	context,
+	request,
+}) => {
+	// Request traces only exist inside the server, not for direct consumer calls.
+	delete process.env.START_FEED_TRACE;
+	const scoutId = fixture.actors[3]!.id;
+	const patch = (tableId: string, rowId: string, data: object) =>
+		admin.updateRow({ databaseId, tableId, rowId, data });
+	const verify = (scoutVerification: string) =>
+		patch("private_profiles", scoutId, { scoutVerification });
+	const oslo = { city: "N2", lon: 10.75, lat: 59.91, radius: 50 as const };
+	const players = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => `alert-player-${n}`);
+	const locate = (rowId: string, data: object = {}) =>
+		admin.upsertRow({
+			databaseId,
+			tableId: "profile_locations",
+			rowId,
+			data: {
+				userType: "PLAYER",
+				cityLocation: [oslo.lon, oslo.lat],
+				position: ["STRIKER"],
+				isOpen: true,
+				createdAt: new Date().toISOString(),
+				...data,
+			},
+			permissions: [],
+		});
+	const list = async (tableId: string, entityId: string) =>
+		(
+			await admin.listRows({
+				databaseId,
+				tableId,
+				queries: [
+					Query.equal("type", "PLAYER_MATCH"),
+					Query.equal("entityId", entityId),
+					Query.orderAsc("$createdAt"),
+					Query.limit(50),
+				],
+			})
+		).rows;
+	const searches = async () => {
+		const r = await call<
+			{ id: string; name: string; alerts: boolean | null }[]
+		>(request, "getSavedSearches", undefined, 3);
+		if (!r.result.ok) throw new Error(r.result.error);
+		return r.result.value;
+	};
+	// A day later: due, with every location row old enough to be read.
+	const run = async (id: string, data: object = {}) => {
+		await patch("scout_searches", id, {
+			...data,
+			checkedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+		});
+		return consumeSavedSearchAlerts({ now: Date.now() + 180_000 });
+	};
+	const deliver = async (id: string) => {
+		await expect
+			.poll(
+				async () => {
+					await consumeNotifications();
+					return (await list("notification_outbox_v1", id)).filter(
+						(r) => r.status !== "DELIVERED",
+					).length;
+				},
+				{ timeout: 20_000 },
+			)
+			.toBe(0);
+	};
+	const due = async (id: string) => {
+		for (const row of await list("notification_outbox_v1", id))
+			if (row.status === "PENDING")
+				await patch("notification_outbox_v1", row.$id, {
+					nextAttemptAt: new Date(0).toISOString(),
+				});
+	};
+
+	try {
+		await verify("VERIFIED");
+		for (const [n, id] of players.entries()) {
+			await admin.upsertRow({
+				databaseId,
+				tableId: "profiles",
+				rowId: id,
+				data: {
+					name: `Alert Player ${n}`,
+					nameFolded: `alert player ${n}`,
+					image: null,
+					biography: null,
+					position: ["STRIKER"],
+					foot: [],
+					localisation: null,
+					userType: "PLAYER",
+					isOnboarded: true,
+					createdAt: new Date().toISOString(),
+					updatedAt: null,
+				},
+				permissions: [Permission.read(Role.any())],
+			});
+			if (n < 6) await locate(id);
+		}
+		await mutate(
+			request,
+			"saveSearch",
+			{
+				name: "Oslo strikers",
+				search: { ...oslo, label: "Oslo", position: "STRIKER" },
+			},
+			3,
+		);
+		const saved = (await searches()).find((s) => s.name === "Oslo strikers")!;
+		expect(saved.alerts).toBe(false);
+
+		// Off by default, and only the owner can turn them on.
+		await consumeSavedSearchAlerts({ now: Date.now() + 2 * 86_400_000 });
+		expect(await list("notification_outbox_v1", saved.id)).toEqual([]);
+		await context.addCookies([
+			{
+				name: "nfe-session-dev",
+				value: fixture.actors[3]!.secret,
+				url: origin,
+			},
+		]);
+		await page.setViewportSize({ width: 390, height: 900 });
+		await page.goto("/fr/scouting");
+		const toggle = page.getByRole("button", {
+			name: "Alertes pour Oslo strikers",
+		});
+		await expect(toggle).toHaveAttribute("aria-pressed", "false");
+		await page.waitForLoadState("networkidle");
+		await toggle.click();
+		await expect(toggle).toHaveAttribute("aria-pressed", "true");
+		await page.screenshot({
+			path: test.info().outputPath("search-alerts.png"),
+			fullPage: true,
+		});
+
+		// Players already listed before the opt-in are not announced.
+		await run(saved.id);
+		expect(await list("notification_outbox_v1", saved.id)).toEqual([]);
+
+		// Joining later: five a day, the sixth the next day, never twice.
+		for (const id of players.slice(0, 6)) {
+			await locate(id, { isOpen: false });
+			await locate(id);
+		}
+		const rewound = {
+			alertsSince: new Date(Date.now() - 3_600_000).toISOString(),
+		};
+		expect((await run(saved.id, rewound)).alerted).toBe(5);
+		expect((await run(saved.id, rewound)).alerted).toBe(1);
+		expect((await run(saved.id, rewound)).alerted).toBe(0);
+		const staged = await list("notification_outbox_v1", saved.id);
+		expect(staged.map((r) => r.actorId).sort()).toEqual(players.slice(0, 6));
+		expect(staged.every((r) => r.recipientId === scoutId)).toBe(true);
+
+		// Rechecked when sent: closed to offers, moved away, blocked, suspended.
+		await locate(players[1]!, { isOpen: false });
+		await locate(players[2]!, { cityLocation: [2.35, 48.85] });
+		await admin.createRow({
+			databaseId,
+			tableId: "blocks",
+			rowId: "alert-block",
+			data: {
+				blockerId: players[3]!,
+				blockedId: scoutId,
+				createdAt: new Date().toISOString(),
+			},
+			permissions: [],
+		});
+		await admin.upsertRow({
+			databaseId,
+			tableId: "account_lifecycle_anchors",
+			rowId: players[4]!,
+			data: {
+				state: "PREPARING",
+				operationId: null,
+				updatedAt: new Date().toISOString(),
+			},
+			permissions: [],
+		});
+		await due(saved.id);
+		await deliver(saved.id);
+		const told = await list("notifications_v1", saved.id);
+		expect(told.map((r) => r.targetId).sort()).toEqual([
+			players[0]!,
+			players[5]!,
+		]);
+		await page.goto("/fr/notifications");
+		await expect(
+			page.getByText("Alert Player 0 correspond à une de tes recherches"),
+		).toBeVisible();
+		await page.screenshot({
+			path: test.info().outputPath("player-match.png"),
+			fullPage: true,
+		});
+
+		// A scout who lost the verification is told nothing.
+		await locate(players[6]!);
+		expect((await run(saved.id, rewound)).alerted).toBe(1);
+		await verify("REJECTED");
+		await due(saved.id);
+		await deliver(saved.id);
+		expect(await list("notifications_v1", saved.id)).toHaveLength(2);
+		await locate(players[7]!);
+		expect((await run(saved.id, rewound)).alerted).toBe(0);
+		await verify("VERIFIED");
+		expect((await run(saved.id, rewound)).alerted).toBe(1);
+
+		// Deleting the search removes its alerts.
+		await mutate(request, "removeSavedSearch", { id: saved.id }, 3);
+		for (const table of ["notification_outbox_v1", "notifications_v1"])
+			expect(await list(table, saved.id)).toEqual([]);
+		expect((await searches()).some((s) => s.id === saved.id)).toBe(false);
+	} finally {
+		for (const [tableId, rows] of [
+			["profile_locations", players],
+			["profiles", players],
+			["account_lifecycle_anchors", players],
+			["blocks", ["alert-block"]],
+		] as const)
+			for (const rowId of rows)
+				await admin.deleteRow({ databaseId, tableId, rowId }).catch(() => {});
 	}
 });
 

@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { validate } from "./input";
 import {
+	changeSavedSearchAlerts,
 	changeShortlist,
 	createSavedSearch,
 	deleteSavedSearch,
@@ -9,6 +10,7 @@ import {
 	readShortlist,
 } from "./scout-lists.server";
 import {
+	SavedSearchAlertsSchema,
 	SavedSearchSchema,
 	ScoutRowIdSchema,
 	ShortlistChangeSchema,
@@ -29,6 +31,9 @@ export const saveSearch = createServerFn({ method: "POST" })
 export const removeSavedSearch = createServerFn({ method: "POST" })
 	.validator((v: unknown) => validate(ScoutRowIdSchema, v))
 	.handler(({ data }) => deleteSavedSearch(data));
+export const setSavedSearchAlerts = createServerFn({ method: "POST" })
+	.validator((v: unknown) => validate(SavedSearchAlertsSchema, v))
+	.handler(({ data }) => changeSavedSearchAlerts(data));
 const unwrap = async <T>(
 	r: Promise<{ ok: true; value: T } | { ok: false; error: string }>,
 ) => {

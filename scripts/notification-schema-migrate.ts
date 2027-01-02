@@ -1,6 +1,6 @@
 // Operator tool: applies the additive notification-v2 (moderation types,
-// per-user preferences) then notification-v3 (Web Push) schemas. Idempotent;
-// requires the notification-v1 marker.
+// per-user preferences), notification-v3 (Web Push) then notification-v4
+// (saved-search alerts) schemas. Idempotent; requires the notification-v1 marker.
 import { resolve } from "node:path";
 import { AppwriteException, Client, TablesDB } from "node-appwrite";
 
@@ -24,9 +24,13 @@ async function main() {
 	const { provisionNotificationV3 } = await import(
 		`${directory}/notification-v3.mts`
 	);
+	const { provisionNotificationV4 } = await import(
+		`${directory}/notification-v4.mts`
+	);
 	return [
 		await provisionNotificationV2(db, databaseId),
 		await provisionNotificationV3(db, databaseId),
+		await provisionNotificationV4(db, databaseId),
 	];
 }
 

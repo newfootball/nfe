@@ -65,24 +65,26 @@ export async function mutedTypes(userId: string) {
 		throw e;
 	}
 }
-let schemaV2 = false;
-// Moderation types exist only once notification-v2 extended the enum. Staging
-// them earlier would abort the moderation transaction, so they are skipped.
-export async function notificationSchemaV2() {
-	if (schemaV2) return true;
+const applied = new Set<string>();
+/** Whether a schema marker exists; asked again until it does. */
+export async function schemaApplied(version: string) {
+	if (applied.has(version)) return true;
 	const c = notificationConnection();
 	try {
 		await c.db.getRow({
 			databaseId: c.databaseId,
 			tableId: "schema_versions",
-			rowId: "notification-v2",
+			rowId: version,
 		});
-		schemaV2 = true;
+		applied.add(version);
 	} catch (e) {
 		if (!isAppwrite(e, 404)) throw e;
 	}
-	return schemaV2;
+	return applied.has(version);
 }
+// Moderation types exist only once notification-v2 extended the enum. Staging
+// them earlier would abort the moderation transaction, so they are skipped.
+export const notificationSchemaV2 = () => schemaApplied("notification-v2");
 // Internal-only seam: caller MUST pass its open business transaction. No RPC accepts events.
 // The transaction is shared across keys in the same Appwrite project.
 export async function stageNotification(

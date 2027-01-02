@@ -21,6 +21,7 @@ import {
 	scoutingV2Tables,
 } from "./scouting-v2-contract.mts";
 import { scoutingV3Columns } from "./scouting-v3-contract.mts";
+import { scoutingV4Columns } from "./scouting-v4-contract.mts";
 
 const prisma = await Bun.file(
 	new URL("./legacy/schema.prisma", import.meta.url),
@@ -235,6 +236,17 @@ for (const [name, extension] of Object.entries(scoutingV3Columns)) {
 	for (const [key, column] of Object.entries(extension.columns)) {
 		assert.ok(!existing[key], `scouting-v3 redefines ${name}.${key}`);
 		assert.equal(column.required, false, `scouting-v3 ${name}.${key} optional`);
+	}
+	for (const index of extension.indexes)
+		for (const column of index.columns)
+			assert.ok(existing[column] ?? extension.columns[column]);
+}
+for (const [name, extension] of Object.entries(scoutingV4Columns)) {
+	const existing = scoutingV2Tables[name]?.columns;
+	assert.ok(existing, `scouting-v4 extends unknown table ${name}`);
+	for (const [key, column] of Object.entries(extension.columns)) {
+		assert.ok(!existing[key], `scouting-v4 redefines ${name}.${key}`);
+		assert.equal(column.required, false, `scouting-v4 ${name}.${key} optional`);
 	}
 	for (const index of extension.indexes)
 		for (const column of index.columns)

@@ -61,6 +61,29 @@ test("a deletion failure still runs notifications and keeps only the error name"
 	expect(JSON.stringify(result)).not.toContain("key=");
 });
 
+test("saved-search alerts never fail the run and stay silent when idle", async () => {
+	const base = {
+		deletions: async () => [],
+		notifications: async () => ({ examined: 0, delivered: 0, failed: 0 }),
+	};
+	const idle = { checked: 0, alerted: 0, failed: 0 };
+	expect(
+		await runBackgroundConsumers({ ...base, alerts: async () => idle }),
+	).not.toHaveProperty("alerts");
+	const batch = { checked: 2, alerted: 3, failed: 0 };
+	expect(
+		await runBackgroundConsumers({ ...base, alerts: async () => batch }),
+	).toMatchObject({ alerts: batch });
+	expect(
+		await runBackgroundConsumers({
+			...base,
+			alerts: async () => {
+				throw new TypeError("key=xyz");
+			},
+		}),
+	).toMatchObject({ alerts: { error: "TypeError" } });
+});
+
 test("the internal trigger requires the exact boot token", () => {
 	expect(internalConsumerAuthorized(token, token)).toBe(true);
 	expect(internalConsumerAuthorized(null, token)).toBe(false);

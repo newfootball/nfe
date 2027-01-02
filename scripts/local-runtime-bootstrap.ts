@@ -276,6 +276,9 @@ export async function provisionLocal(credentials: Credentials) {
 	await (
 		await import(`${directory}/notification-v3.mts`)
 	).provisionNotificationV3(db, databaseId);
+	await (
+		await import(`${directory}/notification-v4.mts`)
+	).provisionNotificationV4(db, databaseId);
 	const { provisionLifecycleV1 } = await import(
 		`${directory}/lifecycle-v1.mts`
 	);
@@ -304,6 +307,8 @@ export async function provisionLocal(credentials: Credentials) {
 	await provisionScoutingV2(db, databaseId);
 	const { provisionScoutingV3 } = await import(`${directory}/scouting-v3.mts`);
 	await provisionScoutingV3(db, databaseId);
+	const { provisionScoutingV4 } = await import(`${directory}/scouting-v4.mts`);
+	await provisionScoutingV4(db, databaseId);
 	const fixture = await loadOrCreate(`${state}/fixture.json`, () => ({
 		id: "local-player",
 		email: "local-player@example.test",
