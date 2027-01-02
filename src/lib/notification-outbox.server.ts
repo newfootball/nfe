@@ -15,6 +15,7 @@ import {
 	notificationConnection,
 	notificationTransaction,
 } from "./notification-staging.server";
+import { playerMatchDeliverable } from "./saved-search-alerts.server";
 
 // Capped exponential backoff with jitter: failures 1..11 wait 2 s doubling up to
 // 5 min, so retries span about 23 min (at least 18 min) before FAILED.
@@ -109,6 +110,22 @@ async function claim(row: Models.DefaultRow) {
 	});
 	return claimed.claim === token ? claimed : null;
 }
+function acknowledge(row: Models.DefaultRow, transactionId: string) {
+	const c = notificationConnection();
+	return c.db.updateRow({
+		databaseId: c.databaseId,
+		tableId: "notification_outbox_v1",
+		rowId: row.$id,
+		transactionId,
+		data: {
+			status: "DELIVERED",
+			deliveredAt: new Date().toISOString(),
+			leaseUntil: null,
+			claim: null,
+		},
+	});
+}
+/** False when the alert no longer applies: acknowledged, nobody is notified. */
 export async function deliverClaim(
 	row: Models.DefaultRow,
 	hooks: NotificationDeliveryHooks = {},
@@ -121,6 +138,10 @@ export async function deliverClaim(
 		};
 	if (!row.claim || Date.parse(String(row.leaseUntil)) <= Date.now())
 		throw new NotificationContention();
+	if (row.type === "PLAYER_MATCH" && !(await playerMatchDeliverable(row))) {
+		await fenced(row, (transactionId) => acknowledge(row, transactionId));
+		return false;
+	}
 	await fenced(
 		row,
 		async (transactionId) => {
@@ -155,21 +176,11 @@ export async function deliverClaim(
 			await hooks.beforeAck?.(row, transactionId);
 			if (Date.parse(String(row.leaseUntil)) <= Date.now())
 				throw new NotificationContention();
-			await c.db.updateRow({
-				databaseId: c.databaseId,
-				tableId: "notification_outbox_v1",
-				rowId: row.$id,
-				transactionId,
-				data: {
-					status: "DELIVERED",
-					deliveredAt: new Date().toISOString(),
-					leaseUntil: null,
-					claim: null,
-				},
-			});
+			await acknowledge(row, transactionId);
 		},
 		hooks.afterFence,
 	);
+	return true;
 }
 // Explicit operator runner only, bounded both per invocation and per event. No scheduler.
 // Push is best effort: the in-app notification is already acknowledged.
@@ -212,7 +223,7 @@ export async function consumeNotifications(
 			owned = await claim(row);
 			if (!owned) continue;
 			await hooks.afterClaim?.(owned);
-			await deliverClaim(owned, hooks);
+			if (!(await deliverClaim(owned, hooks))) continue;
 			delivered++;
 			pushed += await pushedCount(owned);
 		} catch (error) {

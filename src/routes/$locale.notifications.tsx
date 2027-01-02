@@ -64,6 +64,7 @@ const typeIcon: Record<Notification["type"], IconName> = {
 	POST_REJECTED: "shield",
 	POST_RESTORED: "check",
 	REPORT_REVIEWED: "flag",
+	PLAYER_MATCH: "user",
 };
 
 type Target =
@@ -76,7 +77,7 @@ function target(item: Notification, locale: Locale): Target | null {
 	if (!item.target.available || !id) return null;
 	if (item.type === "MESSAGE")
 		return { to: "/$locale/messages/$id", params: { locale, id } };
-	if (item.type === "FOLLOW")
+	if (item.type === "FOLLOW" || item.type === "PLAYER_MATCH")
 		return { to: "/$locale/user/$id", params: { locale, id } };
 	if (item.type === "POST_REJECTED")
 		return { to: "/$locale/post/my", params: { locale } };

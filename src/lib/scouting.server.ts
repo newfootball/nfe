@@ -31,70 +31,37 @@ export type ScoutingReader = (
 ) => Promise<Rows>;
 // Coordinates live in profile_locations, readable only with the server reader key.
 // Access is decided before any location is read.
-export async function requireScout(viewer: Viewer, read: ScoutingReader) {
-	const admin = viewer.role === "admin";
+async function scoutStatus(id: string, read: ScoutingReader, admin: boolean) {
 	const [[own], [details]] = await Promise.all([
 		read("profiles", [
-			Query.equal("$id", viewer.id),
+			Query.equal("$id", id),
 			Query.select(["$id", "userType"]),
 			Query.limit(1),
 		]),
 		admin
 			? Promise.resolve([])
 			: read("private_profiles", [
-					Query.equal("$id", viewer.id),
+					Query.equal("$id", id),
 					Query.select(["$id", "scoutVerification"]),
 					Query.limit(1),
 				]),
 	]);
-	if (
-		scoutAccess(own?.userType, details?.scoutVerification, admin) !== "allowed"
-	)
+	return scoutAccess(own?.userType, details?.scoutVerification, admin);
+}
+export async function scoutVerified(id: string, read: ScoutingReader) {
+	return (await scoutStatus(id, read, false)) === "allowed";
+}
+export async function requireScout(viewer: Viewer, read: ScoutingReader) {
+	const admin = viewer.role === "admin";
+	if ((await scoutStatus(viewer.id, read, admin)) !== "allowed")
 		throw new AuthFailure("forbidden");
 }
-export async function scoutedPlayerIds(
-	viewer: Viewer,
-	input: ScoutingRequest,
-	read: ScoutingReader,
-) {
-	await requireScout(viewer, read);
-	const page = [
-		Query.notEqual("$id", viewer.id),
-		...excludeHidden("$id"),
-		Query.orderDesc("createdAt"),
-		Query.orderDesc("$id"),
-		Query.limit(SCOUTING_PAGE_SIZE + 1),
-		Query.offset((input.page - 1) * SCOUTING_PAGE_SIZE),
-		Query.select(["$id"]),
-	];
-	const near =
-		input.city !== undefined &&
-		input.lon !== undefined &&
-		input.lat !== undefined;
-	// Private details are only copied there by players who opted in.
-	const physical = hasPhysicalFilter(input);
-	// Without a city, public profile rows list the most recent open players.
-	const queries = near
-		? [
-				Query.equal("userType", "PLAYER"),
-				Query.distanceLessThan(
-					"cityLocation",
-					[input.lon, input.lat],
-					input.radius * 1000,
-					true,
-				),
-				...page,
-			]
-		: [
-				Query.equal("userType", "PLAYER"),
-				...(physical ? [] : [Query.equal("isOnboarded", true)]),
-				Query.equal("isOpen", true),
-				...page,
-			];
+type Filters = Omit<ScoutingRequest, "page" | "city" | "lon" | "lat">;
+function filterQueries(input: Filters) {
+	const queries: string[] = [];
 	if (input.position)
 		queries.push(Query.contains("position", [input.position]));
 	if (input.level) queries.push(Query.equal("level", input.level));
-	if (input.open && near) queries.push(Query.equal("isOpen", true));
 	if (input.foot) queries.push(Query.contains("foot", [input.foot]));
 	// Players hiding their age carry no birth year and drop out of age searches.
 	const born = birthYearRange(input.minAge, input.maxAge);
@@ -113,9 +80,56 @@ export async function scoutedPlayerIds(
 	if (input.contract) queries.push(Query.equal("contract", input.contract));
 	if (input.licensed !== undefined)
 		queries.push(Query.equal("licensed", input.licensed));
+	return queries;
+}
+/** Listed players of profile_locations matching a search around a city. */
+export function nearbyPlayerQueries(
+	input: Filters & { lon: number; lat: number },
+) {
+	return [
+		Query.equal("userType", "PLAYER"),
+		Query.distanceLessThan(
+			"cityLocation",
+			[input.lon, input.lat],
+			input.radius * 1000,
+			true,
+		),
+		...excludeHidden("$id"),
+		...(input.open ? [Query.equal("isOpen", true)] : []),
+		...filterQueries(input),
+	];
+}
+export async function scoutedPlayerIds(
+	viewer: Viewer,
+	input: ScoutingRequest,
+	read: ScoutingReader,
+) {
+	await requireScout(viewer, read);
+	const { city, lon, lat } = input;
+	const near = city !== undefined && lon !== undefined && lat !== undefined;
+	// Private details are only copied there by players who opted in.
+	const physical = hasPhysicalFilter(input);
+	// Without a city, public profile rows list the most recent open players.
+	const matches = near
+		? nearbyPlayerQueries({ ...input, lon, lat })
+		: [
+				Query.equal("userType", "PLAYER"),
+				...(physical ? [] : [Query.equal("isOnboarded", true)]),
+				Query.equal("isOpen", true),
+				...excludeHidden("$id"),
+				...filterQueries(input),
+			];
 	const located = await read(
 		near || physical ? "profile_locations" : "profiles",
-		queries,
+		[
+			...matches,
+			Query.notEqual("$id", viewer.id),
+			Query.orderDesc("createdAt"),
+			Query.orderDesc("$id"),
+			Query.limit(SCOUTING_PAGE_SIZE + 1),
+			Query.offset((input.page - 1) * SCOUTING_PAGE_SIZE),
+			Query.select(["$id"]),
+		],
 	);
 	return {
 		ids: located.slice(0, SCOUTING_PAGE_SIZE).map((r) => r.$id),

@@ -1,6 +1,6 @@
 // Operator tool for scouting verification (issue #43). Prints counts only, never a
 // profile id or a coordinate. Dry run unless `--apply` is given; every phase is idempotent.
-//   provision        apply the additive scouting-v1, v2 and v3 schemas (requires geo-v1)
+//   provision        apply the additive scouting-v1 to v4 schemas (requires geo-v1)
 //   copy [--apply]   copy profile coordinates to owner/admin-only profile_locations rows,
 //                    drop stale location rows, set RECRUITER/CLUB without a status to PENDING.
 //                    Also backfills the scouting-v2 foot and published birth-year filters,
@@ -129,9 +129,11 @@ async function provision() {
 		db,
 		databaseId,
 	);
-	process.stdout.write(
-		"scouting-v1, scouting-v2 and scouting-v3 schemas ready.\n",
+	await (await import(`${directory}/scouting-v4.mts`)).provisionScoutingV4(
+		db,
+		databaseId,
 	);
+	process.stdout.write("scouting-v1 to scouting-v4 schemas ready.\n");
 }
 export async function copy(db: TablesDB, databaseId: string, apply: boolean) {
 	const counts = {

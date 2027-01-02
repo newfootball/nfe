@@ -105,6 +105,7 @@ const actions: Record<
 		POST_REJECTED: () => "Ta publication a été retirée par la modération",
 		POST_RESTORED: () => "Ta publication a été rétablie par la modération",
 		REPORT_REVIEWED: () => "Ton signalement a été traité, merci",
+		PLAYER_MATCH: (n) => `${n} correspond à une de tes recherches`,
 	},
 	en: {
 		LIKE: (n) => `${n} liked your post`,
@@ -114,6 +115,7 @@ const actions: Record<
 		POST_REJECTED: () => "Your post was removed by moderation",
 		POST_RESTORED: () => "Your post was restored by moderation",
 		REPORT_REVIEWED: () => "Your report was reviewed, thank you",
+		PLAYER_MATCH: (n) => `${n} matches one of your searches`,
 	},
 };
 export function notificationText(

@@ -339,6 +339,29 @@ exist, so the order with the deploy does not matter.
    accept the browser prompt, have another account like a post → a system notification
    opens `/<locale>/notifications`; unchecking "Likes" in the Push column stops it.
 
+## Saved-search alerts (notification-v4, scouting-v4)
+
+Verified scouts can turn alerts on for each saved search. The background consumer checks a
+search once a day, the first time 24 h after activation, and announces at most 5 players per
+check, each player once per search (20 searches at most, so 100 alerts a day per scout). Only players who join or update their location row after
+activation are announced. Verification, blocks, suspension and the player's "open to offers"
+choice are checked again when the alert is sent. Deleting the search or the account removes
+its alerts.
+
+`notification-v4` adds the `PLAYER_MATCH` type; `scouting-v4` adds `alertsSince` and
+`checkedAt` to `scout_searches`. Both are additive and idempotent. The toggle stays hidden
+and the consumer idle until both markers exist, so the order with the deploy does not matter:
+
+```sh
+NFE_NOTIFICATION_SCHEMA_KEY=<temporary key> bun run notification:schema
+NFE_SCOUTING_SCHEMA_KEY=<temporary key> bun run scouting:migrate provision
+```
+
+- A bulk rewrite of `profile_locations` (such as `scouting:migrate copy --apply` with a
+  backfill) counts as an update: matching players may be announced to scouts with alerts on.
+- **Rollback**: an older image cannot render `PLAYER_MATCH`. Before rolling back, delete the
+  rows with `type = PLAYER_MATCH` from `notification_outbox_v1` and `notifications_v1`.
+
 ## Geolocated cities (autocomplete, scouting)
 
 Profiles store a geolocated city (`cityId` = OSM id, `cityCountry`, `cityLocation` point

@@ -2,16 +2,16 @@ import { chmod } from "node:fs/promises";
 import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
 import { localStacks } from "./local-stacks";
 import { bootstrap } from "./notification-bootstrap";
-import { provisionRuntimeSchemas } from "./synthetic-runtime";
+import {
+	notificationSchemas,
+	provisionRuntimeSchemas,
+} from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.notification;
 
 export const databaseId = "notifications-proof";
 async function provisionSchema(db: TablesDB) {
-	await provisionRuntimeSchemas(db, databaseId, [
-		["notification-v2", "provisionNotificationV2"],
-		["notification-v3", "provisionNotificationV3"],
-	]);
+	await provisionRuntimeSchemas(db, databaseId, notificationSchemas);
 }
 
 export async function fixtures() {

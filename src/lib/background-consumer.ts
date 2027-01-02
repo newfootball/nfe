@@ -21,12 +21,15 @@ type ReclaimBatch = {
 	failed: number;
 };
 
+type AlertBatch = { checked: number; alerted: number; failed: number };
+
 type BackgroundConsumers = {
 	deletions: () => Promise<DeletionStep[]>;
 	notifications: () => Promise<NotificationBatch>;
 	media?: () => Promise<MediaPurgeBatch>;
 	exports?: () => Promise<ExportBatch>;
 	outbox?: () => Promise<OutboxCounts | undefined>;
+	alerts?: () => Promise<AlertBatch | undefined>;
 	reclaim?: () => Promise<ReclaimBatch | undefined>;
 	budgetMs?: number;
 	now?: () => number;
@@ -49,12 +52,25 @@ async function reclaimCounts(
 	}
 }
 
+// Reported only when a search was due: most ticks have none.
+async function alertCounts(
+	alerts: BackgroundConsumers["alerts"],
+): Promise<{ alerts?: Partial<AlertBatch> & { error?: string } }> {
+	try {
+		const batch = await alerts?.();
+		return batch && (batch.checked || batch.failed) ? { alerts: batch } : {};
+	} catch (error) {
+		return { alerts: { error: errorName(error) } };
+	}
+}
+
 export async function runBackgroundConsumers({
 	deletions,
 	notifications,
 	media,
 	exports,
 	outbox,
+	alerts,
 	reclaim,
 	budgetMs = 8000,
 	now = Date.now,
@@ -121,6 +137,7 @@ export async function runBackgroundConsumers({
 	} catch (error) {
 		counts = { error: errorName(error) };
 	}
+	const alerted = await alertCounts(alerts);
 	// Last: a reclaim run is the slowest step and must not delay the others.
 	const reclaimed = await reclaimCounts(reclaim);
 	return {
@@ -129,6 +146,7 @@ export async function runBackgroundConsumers({
 		...(purge && { media: purge }),
 		...(exported && { exports: exported }),
 		...(counts && { outbox: counts }),
+		...alerted,
 		...reclaimed,
 	};
 }

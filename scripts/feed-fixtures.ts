@@ -3,9 +3,16 @@ import { Client, Permission, Role, TablesDB, Users } from "node-appwrite";
 import { bootstrap } from "./feed-bootstrap";
 import { databaseId } from "./feed-capabilities";
 import { localStacks } from "./local-stacks";
-import { provisionRuntimeSchemas } from "./synthetic-runtime";
+import {
+	notificationSchemas,
+	provisionRuntimeSchemas,
+} from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.feed;
+const schemas = [
+	...notificationSchemas,
+	["safety-v1", "provisionSafetyV1"],
+] as const;
 export const timestamp = "2026-01-15T12:34:56.123Z";
 export async function fixtureSetup() {
 	const c = await bootstrap(),
@@ -15,9 +22,9 @@ export async function fixtureSetup() {
 			.setKey(c.proofKey),
 		db = new TablesDB(admin),
 		users = new Users(admin);
-	await provisionRuntimeSchemas(db, databaseId);
+	await provisionRuntimeSchemas(db, databaseId, schemas);
 	// Production reruns the chain on a migrated database.
-	await provisionRuntimeSchemas(db, databaseId);
+	await provisionRuntimeSchemas(db, databaseId, schemas);
 	const file = Bun.file(`${state}/fixture.json`);
 	if (await file.exists()) return await file.json();
 	// Fresh project owned by this proof only; finite known probe rows, never source data.

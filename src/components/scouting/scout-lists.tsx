@@ -6,6 +6,7 @@ import {
 	removeSavedSearch,
 	savedSearchesOptions,
 	saveSearch,
+	setSavedSearchAlerts,
 	setShortlisted,
 	shortlistOptions,
 } from "../../lib/scout-lists";
@@ -134,6 +135,24 @@ export function ScoutLists({
 								>
 									{saved.name}
 								</Link>
+								{saved.alerts !== null && (
+									<Button
+										variant={saved.alerts ? "default" : "outline"}
+										size="sm"
+										aria-pressed={saved.alerts}
+										aria-label={t.alertsFor(saved.name)}
+										disabled={busy}
+										onClick={() =>
+											run(() =>
+												setSavedSearchAlerts({
+													data: { id: saved.id, enabled: !saved.alerts },
+												}),
+											)
+										}
+									>
+										{t.alerts}
+									</Button>
+								)}
 								<Button
 									variant="outline"
 									size="sm"
@@ -147,6 +166,9 @@ export function ScoutLists({
 							</li>
 						))}
 					</ul>
+				)}
+				{searches.data?.some((saved) => saved.alerts !== null) && (
+					<p className="text-sm text-muted-foreground">{t.alertsHint}</p>
 				)}
 			</div>
 			<div className="space-y-3">

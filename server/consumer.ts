@@ -4,6 +4,8 @@ type Counts = {
 	notifications?: { examined?: number; error?: string };
 	exports?: { examined?: number; purged?: number; error?: string };
 	outbox?: { pending?: number; failed?: number; error?: string };
+	// Present only on the ticks where a saved search was due.
+	alerts?: object;
 	// Present only on the ticks where a media reclaim ran: every run is logged.
 	reclaim?: object;
 };
@@ -51,6 +53,7 @@ export function startConsumer(options: {
 				counts.exports?.examined ||
 				counts.exports?.purged ||
 				counts.exports?.error ||
+				counts.alerts ||
 				counts.reclaim
 			)
 				options.emit("consumer", { ...counts, ms });

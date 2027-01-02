@@ -5,6 +5,8 @@ export const MUTABLE_NOTIFICATION_TYPES = [
 	"FOLLOW",
 	"MESSAGE",
 ] as const;
+// Opted into per saved search, so it has no entry in the preferences.
+const SCOUTING_NOTIFICATION_TYPES = ["PLAYER_MATCH"] as const;
 const MODERATION_NOTIFICATION_TYPES = [
 	"POST_REJECTED",
 	"POST_RESTORED",
@@ -13,6 +15,7 @@ const MODERATION_NOTIFICATION_TYPES = [
 export const NOTIFICATION_TYPES = [
 	...MUTABLE_NOTIFICATION_TYPES,
 	...MODERATION_NOTIFICATION_TYPES,
+	...SCOUTING_NOTIFICATION_TYPES,
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export type MutableNotificationType =

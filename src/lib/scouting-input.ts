@@ -117,6 +117,11 @@ export const ShortlistChangeSchema = z.strictObject({
 	saved: z.boolean(),
 });
 export const ScoutRowIdSchema = z.strictObject({ id: rowId });
+export const SavedSearchAlertsSchema = z.strictObject({
+	id: rowId,
+	enabled: z.boolean(),
+});
+export type SavedSearchAlerts = z.infer<typeof SavedSearchAlertsSchema>;
 export type SavedSearchInput = z.infer<typeof SavedSearchSchema>;
 export type ShortlistChange = z.infer<typeof ShortlistChangeSchema>;
 const SCOUTING_ROLES = [

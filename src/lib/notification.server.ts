@@ -74,6 +74,7 @@ const PUBLIC_POST_TYPES = new Set([
 	"POST_RESTORED",
 	"REPORT_REVIEWED",
 ]);
+const PROFILE_TYPES = new Set(["FOLLOW", "PLAYER_MATCH"]);
 type Related = {
 	profiles: Rows;
 	posts: Rows;
@@ -88,7 +89,8 @@ function targetAvailable(
 ) {
 	if (!row.targetId) return false;
 	const target = String(row.targetId);
-	if (row.type === "FOLLOW") return !!related.profiles.get(target)?.isOnboarded;
+	if (PROFILE_TYPES.has(String(row.type)))
+		return !!related.profiles.get(target)?.isOnboarded;
 	if (row.type === "POST_REJECTED") {
 		const post = related.rejected.get(target);
 		return post?.userId === viewerId && post.status === "REJECTED";
@@ -122,7 +124,7 @@ export async function presentNotifications(
 		rowsById(publicDb, "profiles", [
 			...ids(rows, "actorId"),
 			...ids(
-				of((t) => t === "FOLLOW"),
+				of((t) => PROFILE_TYPES.has(t)),
 				"targetId",
 			),
 		]),

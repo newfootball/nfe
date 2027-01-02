@@ -23,6 +23,7 @@ import { notificationText } from "./notification-messages";
 import {
 	notificationConnection,
 	notificationTransaction,
+	schemaApplied,
 } from "./notification-staging.server";
 import type { Validated } from "./profile-input";
 import type {
@@ -41,23 +42,8 @@ const PUSH_PREFERENCES_TABLE = "notification_push_preferences_v1";
 const PUSH_SUBSCRIPTIONS_TABLE = "push_subscriptions_v1";
 export const PUSH_SUBSCRIPTIONS_PER_ACCOUNT = 10;
 
-let schemaV3 = false;
 // Push tables exist only once notification-v3 is applied; before, push stays off.
-async function notificationSchemaV3() {
-	if (schemaV3) return true;
-	const c = notificationConnection();
-	try {
-		await c.db.getRow({
-			databaseId: c.databaseId,
-			tableId: "schema_versions",
-			rowId: "notification-v3",
-		});
-		schemaV3 = true;
-	} catch (e) {
-		if (!isAppwrite(e, 404)) throw e;
-	}
-	return schemaV3;
-}
+const notificationSchemaV3 = () => schemaApplied("notification-v3");
 export function pushSubscriptionId(endpoint: string) {
 	return createHash("sha256")
 		.update(`push-v1:${endpoint}`)
@@ -267,7 +253,7 @@ export async function pushDelivered(
 		type = row.type as NotificationType;
 	if (
 		!isModerationType(type) &&
-		(await pushMutedTypes(recipientId)).includes(type)
+		(await pushMutedTypes(recipientId)).some((t) => t === type)
 	)
 		return result;
 	const subscriptions = (await subscriptionsOf(recipientId)).slice(

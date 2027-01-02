@@ -18,10 +18,16 @@ import {
 } from "./auth-context.server";
 import { feedList, publicReadConnection } from "./feed.server";
 import type { Validated } from "./input";
-import { requireScout, scoutedUsers } from "./scouting.server";
+import {
+	alertsOn,
+	alertsSchema,
+	forgetPlayerMatches,
+} from "./saved-search-alerts.server";
+import { requireScout, scoutedUsers, scoutVerified } from "./scouting.server";
 import {
 	parseSavedSearch,
 	SAVED_SEARCH_LIMIT,
+	type SavedSearchAlerts,
 	type SavedSearchInput,
 	type SavedSearchQuery,
 	SHORTLIST_LIMIT,
@@ -151,14 +157,46 @@ export type SavedSearch = {
 	id: string;
 	name: string;
 	search: SavedSearchQuery;
+	// Null when this account cannot receive alerts yet.
+	alerts: boolean | null;
 };
+async function alertsAvailable(s: Scout) {
+	const reader = s.c.reader();
+	return (
+		(await alertsSchema()) &&
+		(await scoutVerified(s.viewer.id, (tableId, queries) =>
+			feedList(s.c, reader, tableId, queries),
+		))
+	);
+}
+async function ownSearch(s: Scout, id: string) {
+	const [row] = await feedList(s.c, s.own, "scout_searches", [
+		Query.equal("$id", id),
+		Query.equal("scoutId", s.viewer.id),
+		Query.limit(1),
+	]);
+	return row;
+}
+async function writeAlerts(rowId: string, since: string | null) {
+	await writer().updateRow({
+		databaseId: publicReadConnection().databaseId,
+		tableId: "scout_searches",
+		rowId,
+		data: { alertsSince: since, checkedAt: since },
+	});
+}
 export function readSavedSearches() {
 	return guard(async () => {
 		const s = await scout();
-		const rows = await ownRows(s, "scout_searches", SAVED_SEARCH_LIMIT);
+		const [rows, available] = await Promise.all([
+			ownRows(s, "scout_searches", SAVED_SEARCH_LIMIT),
+			alertsAvailable(s),
+		]);
 		return rows.flatMap((r): SavedSearch[] => {
 			const search = parseSavedSearch(String(r.query));
-			return search ? [{ id: r.$id, name: String(r.name), search }] : [];
+			if (!search) return [];
+			const alerts = available ? alertsOn(r) : null;
+			return [{ id: r.$id, name: String(r.name), search, alerts }];
 		});
 	});
 }
@@ -183,13 +221,28 @@ export function deleteSavedSearch(input: Validated<{ id: string }>) {
 	return guard(async () => {
 		const s = await scout(true);
 		if (!input.valid) throw new AuthFailure("invalid");
-		const [row] = await feedList(s.c, s.own, "scout_searches", [
-			Query.equal("$id", input.data.id),
-			Query.equal("scoutId", s.viewer.id),
-			Query.select(["$id"]),
-			Query.limit(1),
-		]);
-		if (row) await removeRow("scout_searches", row.$id);
+		const row = await ownSearch(s, input.data.id);
+		if (!row) return { deleted: true as const };
+		// The search goes last, so a failure on the way can be retried.
+		if (await alertsSchema()) {
+			await writeAlerts(row.$id, null);
+			await forgetPlayerMatches(s.viewer.id, row.$id);
+		}
+		await removeRow("scout_searches", row.$id);
 		return { deleted: true as const };
+	});
+}
+export function changeSavedSearchAlerts(input: Validated<SavedSearchAlerts>) {
+	return guard(async () => {
+		const s = await scout(true);
+		if (!input.valid) throw new AuthFailure("invalid");
+		const { id, enabled } = input.data;
+		if (!(await alertsAvailable(s))) throw new AuthFailure("unavailable");
+		const row = await ownSearch(s, id);
+		if (!row) throw new AuthFailure("forbidden");
+		// Asking twice keeps the first date, so no player is skipped.
+		if (alertsOn(row) !== enabled)
+			await writeAlerts(id, enabled ? new Date().toISOString() : null);
+		return { enabled };
 	});
 }

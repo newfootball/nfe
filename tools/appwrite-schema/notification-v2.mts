@@ -15,6 +15,7 @@ import {
 	notificationV2Types,
 	notificationV2Version,
 } from "./notification-v2-contract.mts";
+import { notificationV4Types } from "./notification-v4-contract.mts";
 
 export {
 	notificationV2Digest,
@@ -78,9 +79,10 @@ export async function provisionNotificationV2(
 			elements: string[];
 			required: boolean;
 		};
-		assert.equal(
-			sorted(actual.elements),
-			sorted(notificationV2Types),
+		assert(
+			[notificationV2Types, notificationV4Types].some(
+				(types) => sorted(actual.elements) === sorted(types),
+			),
 			"notification-v2 enum drift",
 		);
 		assert.equal(actual.required, true);

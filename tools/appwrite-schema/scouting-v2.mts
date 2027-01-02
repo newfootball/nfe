@@ -13,6 +13,7 @@ import {
 	scoutingV2Tables,
 	scoutingV2Version,
 } from "./scouting-v2-contract.mts";
+import { scoutingV4Columns } from "./scouting-v4-contract.mts";
 
 export {
 	PUBLIC_PROFILE_FIELDS,
@@ -155,7 +156,10 @@ export async function provisionScoutingV2(db: TablesDB, databaseId: string) {
 			queries: [Query.limit(100)],
 		});
 		for (const c of columns.columns)
-			assert(table.columns[c.key], "Unexpected scouting-v2 column");
+			assert(
+				table.columns[c.key] ?? scoutingV4Columns[tableId]?.columns[c.key],
+				"Unexpected scouting-v2 column",
+			);
 		await ensureColumns(db, ref, table.columns, !!applied);
 		await ensureIndexes(db, ref, table.indexes, !!applied);
 	}

@@ -145,7 +145,7 @@ export function buildExportDocument(
 				.sort(byCreated)
 				.map((r) => pick(r, ["playerId", "createdAt"])),
 			savedSearches: [...sources.savedSearches].sort(byCreated).map((r) =>
-				Object.assign(pick(r, ["name", "createdAt"]), {
+				Object.assign(pick(r, ["name", "createdAt", "alertsSince"]), {
 					query: parseQuery(r.query),
 				}),
 			),

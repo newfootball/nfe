@@ -43,6 +43,10 @@ export const scoutingMessages = {
 		searchName: "Nom de la recherche",
 		saveSearch: "Sauvegarder",
 		deleteSearch: "Supprimer",
+		alerts: "Alertes",
+		alertsFor: (name: string) => `Alertes pour ${name}`,
+		alertsHint:
+			"Alertes : une fois par jour, jusqu'à 5 joueurs ouverts aux opportunités qui rejoignent la recherche ou mettent à jour leur profil.",
 		full: "Limite atteinte : supprime un élément pour en ajouter un.",
 		actionError: "Action impossible, réessaie.",
 	},
@@ -90,6 +94,10 @@ export const scoutingMessages = {
 		searchName: "Search name",
 		saveSearch: "Save",
 		deleteSearch: "Delete",
+		alerts: "Alerts",
+		alertsFor: (name: string) => `Alerts for ${name}`,
+		alertsHint:
+			"Alerts: once a day, up to 5 players open to opportunities who join the search or update their profile.",
 		full: "Limit reached: remove an item to add another.",
 		actionError: "Action failed, try again.",
 	},

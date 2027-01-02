@@ -8,6 +8,7 @@ import {
 	notificationV1Tables as tables,
 } from "./notification-v1-contract.mts";
 import { notificationV2Types } from "./notification-v2-contract.mts";
+import { notificationV4Types } from "./notification-v4-contract.mts";
 import {
 	schemaDigest as baselineDigest,
 	schemaVersion as baselineVersion,
@@ -49,11 +50,13 @@ export function checkColumn(expected: Column, actual: object) {
 	if (expected.size) assert.equal(a.size, expected.size, "Column size drift");
 	if (expected.elements) {
 		assert.equal(a.format, "enum");
-		// notification-v2 extends the type enum in place; it is the only accepted superset.
+		// notification-v2 then v4 extend the type enum in place; no other superset is accepted.
 		const sorted = (v: unknown) => JSON.stringify([...(v as string[])].sort());
-		const superset =
-			sorted(a.elements) === sorted(notificationV2Types) &&
-			expected.elements.every((e) => notificationV2Types.includes(e));
+		const superset = [notificationV2Types, notificationV4Types].some(
+			(types) =>
+				sorted(a.elements) === sorted(types) &&
+				expected.elements?.every((e) => types.includes(e)),
+		);
 		if (!superset)
 			assert.deepEqual(a.elements, expected.elements, "Column enum drift");
 	}

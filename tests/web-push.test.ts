@@ -423,6 +423,9 @@ test("push payload carries no message content and a local URL", () => {
 	expect(payload.url).toBe("/fr/notifications");
 	expect(payload.tag).toBe("n1");
 	expect(payload.body).toContain("Zoé");
+	expect(
+		pushPayload("en", { $id: "n2", type: "PLAYER_MATCH" }, "Zoé").body,
+	).toBe("Zoé matches one of your searches");
 	expect(pushSubscriptionId("https://fcm.googleapis.com/a")).toHaveLength(36);
 	expect(pushSubscriptionId("https://fcm.googleapis.com/a")).not.toBe(
 		pushSubscriptionId("https://fcm.googleapis.com/b"),
