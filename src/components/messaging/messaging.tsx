@@ -5,7 +5,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useHydrated } from "../../lib/hydrated";
 import { messages as common, type Locale } from "../../lib/messages";
 import {
@@ -222,7 +222,8 @@ export function MessageThread({
 			retry: false,
 		}),
 		peer = cached ?? profile.data,
-		about = profile.data && peerSummary(profile.data, locale);
+		about = profile.data && peerSummary(profile.data, locale),
+		peerLabel = useId();
 	const [readTick, setReadTick] = useState(0);
 	const pendingRead = unread
 		.filter((id) => !attempted.current.has(id))
@@ -271,6 +272,8 @@ export function MessageThread({
 				<Link
 					to="/$locale/user/$id"
 					params={{ locale, id: peerId }}
+					aria-labelledby={`${peerLabel}-name`}
+					aria-describedby={about ? `${peerLabel}-about` : undefined}
 					className="flex items-center gap-3 w-fit max-w-full rounded-md hover:opacity-80"
 				>
 					<Jersey
@@ -280,11 +283,19 @@ export function MessageThread({
 						size={40}
 					/>
 					<div className="min-w-0">
-						<p className="truncate text-sm font-semibold">
+						<p
+							id={`${peerLabel}-name`}
+							className="truncate text-sm font-semibold"
+						>
 							{peer.name ?? peerId}
 						</p>
 						{about && (
-							<p className="truncate text-xs text-muted-foreground">{about}</p>
+							<p
+								id={`${peerLabel}-about`}
+								className="truncate text-xs text-muted-foreground"
+							>
+								{about}
+							</p>
 						)}
 					</div>
 				</Link>
