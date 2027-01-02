@@ -31,3 +31,15 @@ export function pickVideo(boxes: Box[], viewport: number, current: number) {
 	}
 	return best;
 }
+
+// Index of the closest video below the one being watched.
+export function nextVideo(tops: number[], from: number) {
+	let next = -1,
+		closest = Number.POSITIVE_INFINITY;
+	for (const [index, top] of tops.entries()) {
+		if (top <= from || top >= closest) continue;
+		next = index;
+		closest = top;
+	}
+	return next;
+}

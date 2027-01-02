@@ -1,9 +1,11 @@
 import { type RefObject, useEffect, useRef } from "react";
-import { pickVideo, visibleShare } from "./autoplay-pick";
+import { nextVideo, pickVideo, visibleShare } from "./autoplay-pick";
 
 type Player = {
 	element: HTMLVideoElement;
 	start: () => void;
+	// Loads without playing, so the video starts at once when reached.
+	prepare: () => void;
 	// Paused by the reader: stays paused until scrolled away.
 	held: boolean;
 	offscreen: { current: boolean };
@@ -49,6 +51,25 @@ function elect() {
 		take(best);
 		if (!best.held) best.start();
 	} else if (!best && current?.offscreen.current) take(null);
+}
+// Waits for the current video to be comfortably buffered: loading the next one
+// must never slow it down.
+function prepareNext() {
+	const playing = current?.element;
+	if (!playing || playing.paused || playing.readyState < 4 || savesData())
+		return;
+	const list = [...players];
+	const tops = list.map(({ element }) => element.getBoundingClientRect().top);
+	list[nextVideo(tops, playing.getBoundingClientRect().top)]?.prepare();
+}
+function savesData() {
+	const { connection } = navigator as Navigator & {
+		connection?: { saveData?: boolean; effectiveType?: string };
+	};
+	return (
+		connection?.saveData === true ||
+		connection?.effectiveType?.endsWith("2g") === true
+	);
 }
 function schedule() {
 	frame ||= requestAnimationFrame(elect);
@@ -98,13 +119,14 @@ export function useAutoplay(
 	video: RefObject<HTMLVideoElement | null>,
 	unloaded: boolean,
 	start: () => void,
+	prepare: () => void,
 	key: string,
 ) {
-	const state = useRef({ unloaded, start }),
+	const state = useRef({ unloaded, start, prepare }),
 		offscreen = useRef(false),
 		yielded = useRef(false),
 		claim = useRef(() => {});
-	state.current = { unloaded, start };
+	state.current = { unloaded, start, prepare };
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-armed for each post on the same element.
 	useEffect(() => {
 		const element = video.current;
@@ -121,6 +143,9 @@ export function useAutoplay(
 				if (state.current.unloaded) state.current.start();
 				else if (element.paused) playMuted(element);
 			},
+			prepare: () => {
+				if (state.current.unloaded) state.current.prepare();
+			},
 		};
 		claim.current = () => {
 			player.held = false;
@@ -136,6 +161,8 @@ export function useAutoplay(
 		};
 		element.addEventListener("play", played);
 		element.addEventListener("pause", paused);
+		element.addEventListener("playing", prepareNext);
+		element.addEventListener("canplaythrough", prepareNext);
 		const reduced = window.matchMedia?.(
 			"(prefers-reduced-motion: reduce)",
 		).matches;
@@ -147,6 +174,8 @@ export function useAutoplay(
 			unregister?.();
 			element.removeEventListener("play", played);
 			element.removeEventListener("pause", paused);
+			element.removeEventListener("playing", prepareNext);
+			element.removeEventListener("canplaythrough", prepareNext);
 			claim.current = () => {};
 			if (current === player) current = null;
 		};

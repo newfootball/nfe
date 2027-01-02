@@ -114,11 +114,14 @@ export function MediaPlayer({
 		"idle",
 	);
 	const { near, ratio, learnRatio } = usePoster(video, postId, eager);
-	const renew = useRef<((play?: boolean) => void) | null>(null);
+	const renew = useRef<((play?: boolean, ahead?: boolean) => void) | null>(
+		null,
+	);
 	const { offscreen, yielded, claim } = useAutoplay(
 		video,
 		status === "idle" || status === "loading",
 		() => renew.current?.(true),
+		() => renew.current?.(false, true),
 		postId,
 	);
 	useEffect(() => {
@@ -186,7 +189,7 @@ export function MediaPlayer({
 			checkpoint.position = element.currentTime;
 			checkpoint.playing = !element.paused && !element.ended;
 		}
-		async function load(play = false, retryExpired = false) {
+		async function load(play = false, retryExpired = false, ahead = false) {
 			if (!element || !alive) return;
 			if (pending) {
 				checkpoint.playing ||= play;
@@ -253,17 +256,19 @@ export function MediaPlayer({
 				) {
 					expiredRetries++;
 					retry = true;
-				} else if (alive) setStatus("error");
+				} else if (alive)
+					// Nobody asked for a video loaded ahead: it loads again when reached.
+					setStatus(ahead && !checkpoint.playing ? "idle" : "error");
 			} finally {
 				pending = false;
 				switching = false;
-				if (retry && alive) void load(false, true);
+				if (retry && alive) void load(false, true, ahead);
 			}
 		}
 		const failed = () => {
 			if (alive && !pending) {
 				clearTimeout(timer);
-				setStatus("error");
+				setStatus(element?.paused && offscreen.current ? "idle" : "error");
 			}
 		};
 		const ensureFresh = () => {
@@ -277,8 +282,8 @@ export function MediaPlayer({
 		element?.addEventListener("pause", record);
 		element?.addEventListener("timeupdate", record);
 		element?.addEventListener("error", failed);
-		renew.current = (play) => {
-			void load(play);
+		renew.current = (play, ahead) => {
+			void load(play, false, ahead);
 		};
 		return () => {
 			alive = false;
