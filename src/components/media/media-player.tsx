@@ -10,7 +10,12 @@ import { usePoster } from "./use-poster";
 
 class ExpiredMediaCapability extends Error {}
 
-function frame(ratio: number | null, bleed: boolean) {
+function frame(ratio: number | null, bleed: boolean, stream: boolean) {
+	if (stream)
+		return {
+			className:
+				"object-contain block aspect-square max-h-[70svh] w-full bg-black",
+		};
 	if (ratio === null || ratio >= 1)
 		return {
 			className: bleed
@@ -24,11 +29,24 @@ function frame(ratio: number | null, bleed: boolean) {
 			: "mx-auto block w-auto max-w-full rounded-lg bg-muted",
 	};
 }
+// iPhone Safari only opens videos full screen through its own method.
+function enterFullscreen(
+	element: HTMLVideoElement & { webkitEnterFullscreen?: () => void },
+) {
+	if (element.requestFullscreen) {
+		void element.requestFullscreen().catch(() => {});
+		return;
+	}
+	try {
+		element.webkitEnterFullscreen?.();
+	} catch {}
+}
 export function MediaPlayer({
 	postId,
 	locale,
 	title,
 	bleed = false,
+	stream = false,
 	eager = false,
 	onPlaying,
 	children,
@@ -38,6 +56,8 @@ export function MediaPlayer({
 	title: string;
 	// Edge-to-edge broadcast frame with an overlaid play control.
 	bleed?: boolean;
+	// Home feed: one square frame for every video, opened full screen on tap.
+	stream?: boolean;
 	// Requests the poster with the document instead of when scrolled near.
 	eager?: boolean;
 	// Fired once per mount, after two seconds of actual playback.
@@ -80,9 +100,9 @@ export function MediaPlayer({
 	);
 	const { near, ratio, learnRatio } = usePoster(video, postId, eager);
 	const renew = useRef<((play?: boolean) => void) | null>(null);
-	const offscreen = useAutoplay(
+	const { offscreen, yielded, claim } = useAutoplay(
 		video,
-		status === "idle",
+		status === "idle" || status === "loading",
 		() => renew.current?.(true),
 		postId,
 	);
@@ -152,7 +172,11 @@ export function MediaPlayer({
 			checkpoint.playing = !element.paused && !element.ended;
 		}
 		async function load(play = false, retryExpired = false) {
-			if (!element || pending || !alive) return;
+			if (!element || !alive) return;
+			if (pending) {
+				checkpoint.playing ||= play;
+				return;
+			}
 			if (!retryExpired) expiredRetries = 0;
 			let retry = false;
 			pending = true;
@@ -190,7 +214,7 @@ export function MediaPlayer({
 					await waitFor("seeked", () => {
 						element.currentTime = position;
 					});
-				if (checkpoint.playing)
+				if (checkpoint.playing && !yielded.current)
 					await element.play().catch(() => {
 						checkpoint.playing = false;
 					});
@@ -258,7 +282,7 @@ export function MediaPlayer({
 				element.load();
 			}
 		};
-	}, [postId, offscreen]);
+	}, [postId, offscreen, yielded]);
 	const [playing, setPlaying] = useState(false),
 		[muted, setMuted] = useState(true),
 		[progress, setProgress] = useState(0);
@@ -280,8 +304,31 @@ export function MediaPlayer({
 			for (const name of events) element.removeEventListener(name, sync);
 		};
 	}, [postId]);
+	const [fullscreen, setFullscreen] = useState(false),
+		mutedInline = useRef(true);
+	useEffect(() => {
+		const element = video.current;
+		if (!element || !stream) return;
+		let open = false;
+		const left = () => {
+			element.muted = mutedInline.current;
+		};
+		const changed = () => {
+			const now = document.fullscreenElement === element;
+			if (open && !now) left();
+			open = now;
+			setFullscreen(now);
+		};
+		document.addEventListener("fullscreenchange", changed);
+		element.addEventListener("webkitendfullscreen", left);
+		return () => {
+			document.removeEventListener("fullscreenchange", changed);
+			element.removeEventListener("webkitendfullscreen", left);
+		};
+	}, [stream]);
 	const playWithSound = () => {
 		if (video.current) video.current.muted = false;
+		claim.current();
 		renew.current?.(true);
 	};
 	const toggle = () => {
@@ -293,13 +340,23 @@ export function MediaPlayer({
 	const toggleSound = () => {
 		if (video.current) video.current.muted = !video.current.muted;
 	};
+	const openFullscreen = () => {
+		const element = video.current;
+		if (!element) return;
+		claim.current();
+		mutedInline.current = element.muted;
+		element.muted = false;
+		if (status !== "ready") renew.current?.(true);
+		else if (element.paused) void element.play().catch(() => {});
+		enterFullscreen(element);
+	};
 	const controlled = bleed && status !== "idle";
 	return (
 		<figure className={bleed ? "flex flex-col" : "flex flex-col gap-3"}>
 			<div className="relative">
 				<video
 					ref={video}
-					controls={!bleed}
+					controls={!bleed || fullscreen}
 					loop
 					playsInline
 					preload={status === "idle" ? "none" : "auto"}
@@ -309,7 +366,7 @@ export function MediaPlayer({
 						const { videoWidth, videoHeight } = event.currentTarget;
 						if (videoWidth && videoHeight) learnRatio(videoWidth / videoHeight);
 					}}
-					{...frame(ratio, bleed)}
+					{...frame(ratio, bleed, stream)}
 				>
 					<track kind="captions" />
 				</video>
@@ -317,8 +374,8 @@ export function MediaPlayer({
 					<>
 						<button
 							type="button"
-							aria-label={playing ? t.pause : t.play}
-							onClick={toggle}
+							aria-label={stream ? t.fullscreen : playing ? t.pause : t.play}
+							onClick={stream ? openFullscreen : toggle}
 							className="absolute inset-0 grid place-items-center focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
 						>
 							{!playing && status === "ready" && (
@@ -327,6 +384,26 @@ export function MediaPlayer({
 								</span>
 							)}
 						</button>
+						{stream && (
+							<button
+								type="button"
+								aria-label={playing ? t.pause : t.play}
+								onClick={toggle}
+								className="absolute right-12.5 bottom-3 grid place-items-center size-8 rounded-full bg-black/60 text-white focus-visible:outline-2 focus-visible:outline-primary"
+							>
+								<svg
+									aria-hidden="true"
+									width="16"
+									height="16"
+									viewBox="0 0 24 24"
+									fill="currentColor"
+								>
+									<path
+										d={playing ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M8 5v14l11-7z"}
+									/>
+								</svg>
+							</button>
+						)}
 						<button
 							type="button"
 							aria-label={muted ? t.unmute : t.mute}

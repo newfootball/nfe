@@ -123,6 +123,7 @@ export function StreamPost({
 					locale={locale}
 					title={post.title}
 					bleed
+					stream
 					eager={eager}
 					onPlaying={() =>
 						void markViewed({ data: { id: post.id } }).catch(() => {})
