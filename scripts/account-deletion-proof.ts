@@ -330,6 +330,18 @@ async function main() {
 			...ref("profiles", a.id),
 			data: { image: `/media/${assetIds[0]}` },
 		});
+		for (const id of [a.id, b.id])
+			await db.createRow({
+				...ref("profile_locations", id),
+				permissions: [],
+				data: {
+					userType: "PLAYER",
+					isOpen: true,
+					cityLocation: [2.35, 48.85],
+					position: [],
+					createdAt: now,
+				},
+			});
 		const common = { createdAt: now, updatedAt: now };
 		for (const [id, fromUserId, toUserId] of [
 			["acct-sent", a.id, b.id],
