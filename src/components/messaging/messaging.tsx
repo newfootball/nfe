@@ -23,6 +23,7 @@ import type {
 } from "../../lib/messaging-contract";
 import { messagingMessages } from "../../lib/messaging-messages";
 import { getPublicProfile } from "../../lib/profile";
+import { peerSummary } from "../../lib/profile-role";
 import { Icon } from "../home/icon";
 import { Jersey } from "../home/jersey";
 import { ReportForm } from "../moderation/report-form";
@@ -33,9 +34,7 @@ import { errorText, Failure, field, PageHead, Status } from "./messaging-ui";
 async function peerProfile(id: string) {
 	try {
 		const r = await getPublicProfile({ data: { id } });
-		return r.ok && r.value
-			? { name: r.value.name, image: r.value.image }
-			: null;
+		return r.ok ? r.value : null;
 	} catch {
 		return null;
 	}
@@ -219,11 +218,11 @@ export function MessageThread({
 		profile = useQuery({
 			queryKey: ["messaging-peer", peerId],
 			queryFn: () => peerProfile(peerId),
-			enabled: !cached,
 			staleTime: 300_000,
 			retry: false,
 		}),
-		peer = cached ?? profile.data;
+		peer = cached ?? profile.data,
+		about = profile.data && peerSummary(profile.data, locale);
 	const [readTick, setReadTick] = useState(0);
 	const pendingRead = unread
 		.filter((id) => !attempted.current.has(id))
@@ -280,9 +279,14 @@ export function MessageThread({
 						image={peer.image}
 						size={40}
 					/>
-					<p className="truncate text-sm font-semibold">
-						{peer.name ?? peerId}
-					</p>
+					<div className="min-w-0">
+						<p className="truncate text-sm font-semibold">
+							{peer.name ?? peerId}
+						</p>
+						{about && (
+							<p className="truncate text-xs text-muted-foreground">{about}</p>
+						)}
+					</div>
 				</Link>
 			) : (
 				<div className="flex items-center gap-3">
