@@ -11,6 +11,11 @@ import { usePoster } from "./use-poster";
 class ExpiredMediaCapability extends Error {}
 
 function frame(ratio: number | null, bleed: boolean, stream: boolean) {
+	if (stream && ratio !== null && ratio < 1)
+		return {
+			style: { aspectRatio: ratio },
+			className: "object-contain block w-full bg-black sm:h-[70svh] sm:w-auto",
+		};
 	if (stream)
 		return {
 			className:
@@ -56,7 +61,8 @@ export function MediaPlayer({
 	title: string;
 	// Edge-to-edge broadcast frame with an overlaid play control.
 	bleed?: boolean;
-	// Home feed: one square frame for every video, opened full screen on tap.
+	// Home feed: portrait videos fill the width, others sit in a square frame.
+	// Tapping opens full screen.
 	stream?: boolean;
 	// Requests the poster with the document instead of when scrolled near.
 	eager?: boolean;
@@ -350,10 +356,11 @@ export function MediaPlayer({
 		else if (element.paused) void element.play().catch(() => {});
 		enterFullscreen(element);
 	};
+	const portrait = stream && ratio !== null && ratio < 1;
 	const controlled = bleed && status !== "idle";
 	return (
 		<figure className={bleed ? "flex flex-col" : "flex flex-col gap-3"}>
-			<div className="relative">
+			<div className={portrait ? "relative sm:w-fit sm:mx-auto" : "relative"}>
 				<video
 					ref={video}
 					controls={!bleed || fullscreen}
