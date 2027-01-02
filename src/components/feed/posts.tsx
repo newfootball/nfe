@@ -10,6 +10,7 @@ import { useReportError } from "../../lib/error-tracking";
 import { feedOptions } from "../../lib/feed";
 import type { PublicPost } from "../../lib/feed-contract";
 import { feedMessages } from "../../lib/feed-messages";
+import { cityMapUrl } from "../../lib/map-link";
 import { mediaMessages } from "../../lib/media-messages";
 import { type Locale, messages } from "../../lib/messages";
 import { Icon } from "../home/icon";
@@ -28,6 +29,7 @@ export function PostCard({
 	detail?: boolean;
 }) {
 	const [now] = useState(() => Date.now());
+	const city = post.author.localisation?.trim();
 	return (
 		<article data-post-id={post.id} className="border-t pt-3.5 pb-5">
 			<PostByline post={post} locale={locale} now={now} />
@@ -57,6 +59,18 @@ export function PostCard({
 						</p>
 					)}
 				</SocialInteractions>
+				{detail && city && (
+					<a
+						href={cityMapUrl(city)}
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label={feedMessages[locale].cityOnMap(city)}
+						className="inline-flex items-center gap-1.5 max-w-full mt-3 text-xs text-muted-foreground hover:underline hover:text-foreground"
+					>
+						<Icon name="location" className="shrink-0 size-3.5" />
+						<span className="truncate">{city}</span>
+					</a>
+				)}
 			</div>
 		</article>
 	);
