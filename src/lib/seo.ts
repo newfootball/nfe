@@ -39,15 +39,19 @@ export function publicHead(
 	options: {
 		index?: boolean;
 		jsonLd?: JsonLd[];
-		type?: "website" | "video.other" | "profile";
+		type?: "website" | "video.other" | "profile" | "article";
 		image?: ShareImage;
-		alternates?: LocaleAlternates;
+		/** `null`: the page has no version in the other language. */
+		alternates?: LocaleAlternates | null;
 	} = {},
 ) {
 	const url = new URL(path, origin).href;
 	const index = (options.index ?? true) && isIndexable(origin);
 	const image = options.image ?? DEFAULT_IMAGE;
-	const alternates = options.alternates ?? localeAlternates(path);
+	const alternates =
+		options.alternates === undefined
+			? localeAlternates(path)
+			: options.alternates;
 	return {
 		meta: [
 			{ title: pageTitle(title) },

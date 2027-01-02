@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { accountExportTables } from "./account-export-v1-contract.mts";
 import { accountSuspensionTables } from "./account-suspension-v1-contract.mts";
+import { blogTables } from "./blog-v1-contract.mts";
 import { homeV1Columns, homeV1Tables } from "./home-v1-contract.mts";
 import { mapping, publicProfile } from "./mapping.mts";
 import { messageClearsTables } from "./message-clears-v1-contract.mts";
@@ -273,6 +274,29 @@ for (const [name, table] of Object.entries(messageClearsTables)) {
 		`message-clears-v1 ${name} must not store content`,
 	);
 }
+for (const [name, table] of Object.entries(blogTables)) {
+	assert.ok(
+		!tables[name] &&
+			!homeV1Tables[name] &&
+			!oauthIdentityTables[name] &&
+			!scoutingV1Tables[name] &&
+			!scoutingV2Tables[name] &&
+			!accountExportTables[name] &&
+			!accountSuspensionTables[name] &&
+			!safetyTables[name] &&
+			!messageClearsTables[name],
+		`blog-v1 table ${name} collides`,
+	);
+	for (const index of table.indexes)
+		for (const column of index.columns) assert.ok(table.columns[column]);
+}
+assert.ok(
+	blogTables.blog_articles?.indexes.some(
+		(index) =>
+			index.type === "unique" && index.columns.join() === "locale,slug",
+	),
+	"blog-v1 needs one article per locale and slug",
+);
 assert.deepEqual([...contentReportTargets], ["USER", "COMMENT", "MESSAGE"]);
 process.stdout.write(
 	`contract: ${Object.keys(mapping).length} models, ${Object.keys(enums).length} enums, privacy allowlist and index references passed\n`,

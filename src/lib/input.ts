@@ -1,5 +1,9 @@
 import { z } from "zod/mini";
 
+export const FeedIdSchema = z
+	.string()
+	.check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/));
+
 export type Validated<T> = { valid: true; data: T } | { valid: false };
 // Never return Zod issues: they can echo submitted values such as credentials.
 export function validate<T>(

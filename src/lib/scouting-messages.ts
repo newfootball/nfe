@@ -1,5 +1,7 @@
 export const scoutingMessages = {
 	fr: {
+		aroundMe: "Autour de moi",
+		aroundMeHint: "Ajoute ta ville à ton profil pour chercher autour de toi.",
 		title: "Scouting",
 		forbidden: "Réservé aux recruteurs et aux clubs.",
 		position: "Poste",
@@ -32,6 +34,8 @@ export const scoutingMessages = {
 		actionError: "Action impossible, réessaie.",
 	},
 	en: {
+		aroundMe: "Around me",
+		aroundMeHint: "Add your city to your profile to search around you.",
 		title: "Scouting",
 		forbidden: "Reserved to recruiters and clubs.",
 		position: "Position",

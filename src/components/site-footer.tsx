@@ -123,6 +123,7 @@ export function SiteFooter({
 									{authMessages[locale].private}
 								</Link>
 							</li>
+							<Item href={to("/blog")}>{t.blog}</Item>
 							<li>
 								<Link
 									to="/$locale/about-us"

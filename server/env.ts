@@ -67,6 +67,8 @@ export const clientForbiddenEnvNames: readonly string[] = [
 	"START_GLITCHTIP_DSN",
 	"START_WEB_PUSH_PRIVATE_KEY",
 	"START_WEB_PUSH_SUBJECT",
+	"START_PUSHRANK_WEBHOOK_SECRET",
+	"START_APPWRITE_BLOG_WRITER_KEY",
 ];
 
 /** Optional Web Push (VAPID): all three or none. */

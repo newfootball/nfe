@@ -1,9 +1,12 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { ArticleLinks } from "../components/blog/article-links";
 import {
 	PublicPageLayout,
 	PublicPageSection,
 	publicPageLinkClass,
 } from "../components/public-pages/layout";
+import { getBlogForTerm } from "../lib/blog";
+import { blogMessages } from "../lib/blog-messages";
 import { glossary, glossaryTerm } from "../lib/legal";
 import { intlLocales } from "../lib/messages";
 import { localePath, routeLocale } from "../lib/public-locale";
@@ -27,7 +30,10 @@ export const Route = createFileRoute("/$locale_/glossary_/$term")({
 		const context = await loadLocalePage({ params });
 		const term = glossaryTerm(context.locale, params.term);
 		if (!term) throw notFound();
-		return { ...context, term };
+		const articles = await getBlogForTerm({
+			data: { locale: context.locale, term: term.entry.id },
+		});
+		return { ...context, term, articles };
 	},
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
@@ -73,7 +79,7 @@ export const Route = createFileRoute("/$locale_/glossary_/$term")({
 });
 
 function Page() {
-	const { locale, term } = Route.useLoaderData();
+	const { locale, term, articles } = Route.useLoaderData();
 	const t = glossaryMessages[locale];
 	return (
 		<main>
@@ -118,6 +124,11 @@ function Page() {
 								</li>
 							))}
 						</ul>
+					</PublicPageSection>
+				)}
+				{articles.length > 0 && (
+					<PublicPageSection title={blogMessages[locale].related}>
+						<ArticleLinks locale={locale} articles={articles} />
 					</PublicPageSection>
 				)}
 				<p>

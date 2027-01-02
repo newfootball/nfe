@@ -8,7 +8,7 @@ import {
 import { type Models, Query, type TablesDB } from "node-appwrite";
 import { z } from "zod";
 import { AuthFailure } from "./auth-context.server";
-import { FeedIdSchema } from "./feed-input";
+import { FeedIdSchema } from "./input";
 import { mediaPath } from "./media-contract";
 import { assetTable, databaseId } from "./media-db.server";
 import { objectRef, storage } from "./media-storage.server";

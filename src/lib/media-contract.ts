@@ -1,5 +1,5 @@
 import { z } from "zod/mini";
-import { FeedIdSchema } from "./feed-input";
+import { FeedIdSchema } from "./input";
 
 export const AssetIdSchema = FeedIdSchema;
 export const RequestIdSchema = z.uuid();

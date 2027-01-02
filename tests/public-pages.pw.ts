@@ -106,6 +106,33 @@ test("historical pages expose localized content and metadata without JavaScript"
 	}
 });
 
+test("an empty blog is a page, and its webhook is closed until configured", async ({
+	page,
+	request,
+}) => {
+	const moved = await request.get("/blog", {
+		maxRedirects: 0,
+		headers: { "Accept-Language": "en" },
+	});
+	expect(moved.headers().location).toBe("/en/blog");
+	for (const locale of ["fr", "en"]) {
+		expect((await page.goto(`/${locale}/blog`))?.status()).toBe(200);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+		await expect(
+			page.locator(`footer a[href="/${locale}/blog"]`),
+		).toBeVisible();
+		await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+			"content",
+			/noindex/,
+		);
+		expect((await page.goto(`/${locale}/blog/unknown`))?.status()).toBe(404);
+	}
+	expect((await request.post("/api/pushrank", { data: {} })).status()).toBe(
+		503,
+	);
+	expect((await request.get("/blog-image/nope.webp")).status()).toBe(404);
+});
+
 test("legacy splash redirects permanently; robots deny indexing", async ({
 	request,
 }) => {

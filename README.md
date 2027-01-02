@@ -85,6 +85,7 @@ tables and on account creation. Production steps: [docs/production.md](docs/prod
 
 - Image: `Dockerfile` at the repository root; `bun run image:build && bun run image:smoke`.
 - Runtime variables and deploy settings: [docs/production.md](docs/production.md).
+- Blog fed by PushRank, and its glossary links: [docs/blog-pushrank.md](docs/blog-pushrank.md).
 - Smoke checks against prod: `bun run prod:smoke`.
 
 ## Layout
