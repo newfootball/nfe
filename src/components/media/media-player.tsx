@@ -1,4 +1,10 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	type MouseEvent,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { readPostMedia } from "../../lib/media";
 import { posterPath } from "../../lib/media-contract";
 import { mediaMessages } from "../../lib/media-messages";
@@ -8,9 +14,16 @@ import { Button } from "../ui/button";
 import { useAutoplay } from "./use-autoplay";
 import { usePoster } from "./use-poster";
 
+const doubleTap = 300;
+
 class ExpiredMediaCapability extends Error {}
 
 function frame(ratio: number | null, bleed: boolean, stream: boolean) {
+	if (stream && ratio !== null && ratio < 1)
+		return {
+			style: { aspectRatio: ratio },
+			className: "object-contain block w-full bg-black sm:h-[70svh] sm:w-auto",
+		};
 	if (stream)
 		return {
 			className:
@@ -56,7 +69,8 @@ export function MediaPlayer({
 	title: string;
 	// Edge-to-edge broadcast frame with an overlaid play control.
 	bleed?: boolean;
-	// Home feed: one square frame for every video, opened full screen on tap.
+	// Home feed: portrait videos fill the width, others sit in a square frame.
+	// One tap pauses, two open full screen.
 	stream?: boolean;
 	// Requests the poster with the document instead of when scrolled near.
 	eager?: boolean;
@@ -350,10 +364,21 @@ export function MediaPlayer({
 		else if (element.paused) void element.play().catch(() => {});
 		enterFullscreen(element);
 	};
+	const lastTap = useRef(Number.NEGATIVE_INFINITY);
+	// Safari on iPhone does not reliably send dblclick.
+	const tap = (event: MouseEvent) => {
+		const second =
+			event.detail > 0 && event.timeStamp - lastTap.current < doubleTap;
+		lastTap.current =
+			second || event.detail === 0 ? Number.NEGATIVE_INFINITY : event.timeStamp;
+		if (second) openFullscreen();
+		else toggle();
+	};
+	const portrait = stream && ratio !== null && ratio < 1;
 	const controlled = bleed && status !== "idle";
 	return (
 		<figure className={bleed ? "flex flex-col" : "flex flex-col gap-3"}>
-			<div className="relative">
+			<div className={portrait ? "relative sm:w-fit sm:mx-auto" : "relative"}>
 				<video
 					ref={video}
 					controls={!bleed || fullscreen}
@@ -374,9 +399,9 @@ export function MediaPlayer({
 					<>
 						<button
 							type="button"
-							aria-label={stream ? t.fullscreen : playing ? t.pause : t.play}
-							onClick={stream ? openFullscreen : toggle}
-							className="absolute inset-0 grid place-items-center focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
+							aria-label={playing ? t.pause : t.play}
+							onClick={stream ? tap : toggle}
+							className="absolute inset-0 grid place-items-center touch-manipulation focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
 						>
 							{!playing && status === "ready" && (
 								<span className="grid place-items-center size-13 rounded-full bg-black/45">
@@ -384,52 +409,58 @@ export function MediaPlayer({
 								</span>
 							)}
 						</button>
-						{stream && (
-							<button
-								type="button"
-								aria-label={playing ? t.pause : t.play}
-								onClick={toggle}
-								className="absolute right-12.5 bottom-3 grid place-items-center size-8 rounded-full bg-black/60 text-white focus-visible:outline-2 focus-visible:outline-primary"
-							>
-								<svg
-									aria-hidden="true"
-									width="16"
-									height="16"
-									viewBox="0 0 24 24"
-									fill="currentColor"
-								>
-									<path
-										d={playing ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M8 5v14l11-7z"}
-									/>
-								</svg>
-							</button>
-						)}
-						<button
-							type="button"
-							aria-label={muted ? t.unmute : t.mute}
-							aria-pressed={!muted}
-							onClick={toggleSound}
-							className="absolute right-2.5 bottom-3 grid place-items-center size-8 rounded-full bg-black/60 text-white focus-visible:outline-2 focus-visible:outline-primary"
-						>
-							<svg
-								aria-hidden="true"
-								width="16"
-								height="16"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-							>
-								<path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" />
-								{muted ? (
-									<path d="m22 9-6 6M16 9l6 6" />
-								) : (
-									<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+						<div className="absolute inset-0 flex items-end justify-end px-2.5 py-3 pointer-events-none">
+							<div className="sticky bottom-[calc(80px+env(safe-area-inset-bottom))] flex gap-2 sm:bottom-3">
+								{stream && (
+									<button
+										type="button"
+										aria-label={t.fullscreen}
+										onClick={openFullscreen}
+										className="grid place-items-center size-8 rounded-full bg-black/60 text-white pointer-events-auto focus-visible:outline-2 focus-visible:outline-primary"
+									>
+										<svg
+											aria-hidden="true"
+											width="16"
+											height="16"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											strokeWidth="2"
+											strokeLinecap="round"
+											strokeLinejoin="round"
+										>
+											<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
+										</svg>
+									</button>
 								)}
-							</svg>
-						</button>
+								<button
+									type="button"
+									aria-label={muted ? t.unmute : t.mute}
+									aria-pressed={!muted}
+									onClick={toggleSound}
+									className="grid place-items-center size-8 rounded-full bg-black/60 text-white pointer-events-auto focus-visible:outline-2 focus-visible:outline-primary"
+								>
+									<svg
+										aria-hidden="true"
+										width="16"
+										height="16"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										strokeWidth="2"
+										strokeLinecap="round"
+										strokeLinejoin="round"
+									>
+										<path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor" />
+										{muted ? (
+											<path d="m22 9-6 6M16 9l6 6" />
+										) : (
+											<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+										)}
+									</svg>
+								</button>
+							</div>
+						</div>
 						<span
 							aria-hidden="true"
 							className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25 pointer-events-none"
