@@ -204,7 +204,11 @@ export async function resumeAccountDeletionOperation(
 						currentId: null,
 					},
 					async (tx) => {
-						for (const table of ["private_profiles", "profiles"])
+						for (const table of [
+							"profile_locations",
+							"private_profiles",
+							"profiles",
+						])
 							if (await optional(db, databaseId, table, ownerId))
 								await db.deleteRow(ref(databaseId, table, ownerId, tx));
 						await db.updateRow({
