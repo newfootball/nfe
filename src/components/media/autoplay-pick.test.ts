@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { pickVideo, visibleShare } from "./autoplay-pick";
+import { nextVideo, pickVideo, visibleShare } from "./autoplay-pick";
 
 const viewport = 664;
 
@@ -37,4 +37,9 @@ test("a video hidden by the site bars or mostly offscreen is never picked", () =
 });
 test("a video taller than the screen can still play", () => {
 	expect(pickVideo([{ top: -100, height: 1200 }], viewport, -1)).toBe(0);
+});
+test("the next video is the closest one below, whatever the order", () => {
+	expect(nextVideo([1400, 100, 700, -500], 100)).toBe(2);
+	expect(nextVideo([100, -500], 100)).toBe(-1);
+	expect(nextVideo([], 0)).toBe(-1);
 });
