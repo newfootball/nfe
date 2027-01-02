@@ -1,4 +1,3 @@
-import { readdir } from "node:fs/promises";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import {
 	type APIRequestContext,
@@ -27,33 +26,30 @@ const db = new TablesDB(
 		.setProject(config.project)
 		.setKey(config.proofKey),
 );
-async function endpointFor(name: string) {
-	for (const path of await readdir(
-		`${import.meta.dir}/../dist/server/assets`,
-	)) {
-		const text = await Bun.file(
-			`${import.meta.dir}/../dist/server/assets/${path}`,
-		).text();
-		const match = text.match(
-			new RegExp(
-				`var ${name} = createServerFn\\([\\s\\S]*?createSsrRpc\\("([a-f0-9]+)"`,
-			),
-		);
-		if (match) return `${origin}/_serverFn/${match[1]}`;
-	}
-	throw new Error(`Built RPC missing: ${name}`);
+const manifest = await Bun.file(
+	`${import.meta.dir}/../dist/server/server.js`,
+).text();
+function endpointFor(name: string) {
+	const match = manifest.match(
+		new RegExp(
+			`"([a-f0-9]+)": \\{\\s*functionName: "${name}_createServerFn_handler"`,
+		),
+	);
+	if (!match) throw new Error(`Built RPC missing: ${name}`);
+	return `${origin}/_serverFn/${match[1]}`;
 }
 async function call<T>(
-	request: APIRequestContext,
+	_request: APIRequestContext,
 	name: string,
 	data: unknown,
 	actor = 0,
 	get = false,
 ): Promise<MediaResult<T>> {
-	const url = new URL(await endpointFor(name));
+	const url = new URL(endpointFor(name));
 	const payload = JSON.stringify(toJSON({ data }));
 	if (get) url.searchParams.set("payload", payload);
-	const response = await request.fetch(url.toString(), {
+	// Playwright under Bun cannot parse a response that sets a cookie.
+	const response = await fetch(url, {
 		method: get ? "GET" : "POST",
 		headers: {
 			"x-tsr-serverfn": "true",
@@ -67,9 +63,9 @@ async function call<T>(
 					}
 				: {}),
 		},
-		...(get ? {} : { data: payload }),
+		...(get ? {} : { body: payload }),
 	});
-	expect(response.headers()["cache-control"]).toBe("private, no-store");
+	expect(response.headers.get("cache-control")).toBe("private, no-store");
 	const envelope = fromCrossJSON(JSON.parse(await response.text()), {}) as {
 		result: MediaResult<T>;
 		error?: unknown;
@@ -343,6 +339,15 @@ test("real private B2 multipart, owner guards, validation and atomic publication
 		rowId: post.id,
 	});
 	expect(data.status).toBe("PUBLISHED");
+	expect(data.authorType).toBe(
+		(
+			await db.getRow({
+				databaseId,
+				tableId: "profiles",
+				rowId: fixture.actors[0].id,
+			})
+		).userType,
+	);
 	const media = await db.listRows({
 		databaseId,
 		tableId: "media",
@@ -366,8 +371,8 @@ test("real private B2 multipart, owner guards, validation and atomic publication
 	});
 	expect(range.status()).toBe(206);
 	expect((await range.body()).length).toBe(1024);
-	const whole = await request.get(read.url);
-	expect(sha(new Uint8Array(await whole.body()))).toBe(sha(video));
+	const whole = await fetch(read.url);
+	expect(sha(new Uint8Array(await whole.arrayBuffer()))).toBe(sha(video));
 	const assetRow = await db.getRow({
 		databaseId,
 		tableId: "media_assets",
@@ -396,7 +401,7 @@ test("real private B2 multipart, owner guards, validation and atomic publication
 		),
 	);
 	expect(
-		sha(new Uint8Array(await (await request.get(pinned.url)).body())),
+		sha(new Uint8Array(await (await fetch(pinned.url)).arrayBuffer())),
 	).toBe(sha(video));
 	await page.waitForTimeout(5000);
 	expect((await request.get(pinned.url)).ok()).toBe(false);

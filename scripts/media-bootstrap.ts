@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { chmod } from "node:fs/promises";
 import { localStacks } from "./local-stacks";
 import { assertNotProduction } from "./seed-guard";
+import { assertRuntimeKeys, createRuntimeKeys } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.media;
 
@@ -16,15 +17,18 @@ export async function bootstrap() {
 	assert.equal(((await health.json()) as { version: string }).version, "2.6.2");
 	const saved = Bun.file(`${state}/credentials.json`);
 	if (await saved.exists())
-		return (await saved.json()) as {
-			project: string;
-			proofKey: string;
-			sessionKey: string;
-			writerKey: string;
-			mediaWriterKey: string;
-			mediaReaderKey: string;
-			readerKey: string;
-		};
+		return assertRuntimeKeys(
+			(await saved.json()) as {
+				project: string;
+				proofKey: string;
+				sessionKey: string;
+				writerKey: string;
+				mediaWriterKey: string;
+				mediaReaderKey: string;
+				readerKey: string;
+			},
+			"media",
+		);
 	let cookie = "";
 	async function consoleRequest(
 		path: string,
@@ -116,7 +120,11 @@ export async function bootstrap() {
 		name: "Authorized media reads only",
 		scopes: ["rows.read"],
 	});
+	const runtimeKeys = await createRuntimeKeys((spec) =>
+		consoleRequest("/projects/nfe-media-55/keys", spec),
+	);
 	const config = {
+		...runtimeKeys,
 		mediaWriterKey: mediaWriter.secret,
 		mediaReaderKey: mediaReader.secret,
 		project: "nfe-media-55",
