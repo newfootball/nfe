@@ -24,7 +24,6 @@ const filters = {
 	radius: z._default(ScoutingRadiusSchema, 50),
 	position: z.optional(z.enum(POSITIONS)),
 	level: z.optional(z.enum(LEVELS)),
-	open: z.optional(z.literal(true)),
 	foot: z.optional(z.enum(["LEFT", "RIGHT"])),
 	minAge: age,
 	maxAge: age,
@@ -34,7 +33,7 @@ const ageOrder = <T extends { minAge?: number; maxAge?: number }>() =>
 		(v) =>
 			v.minAge === undefined || v.maxAge === undefined || v.minAge <= v.maxAge,
 	);
-// Without a city the search lists the most recent players open to opportunities.
+// The search lists players open to opportunities, the most recent ones without a city.
 export const ScoutingRequestSchema = z
 	.strictObject({
 		...filters,
@@ -55,13 +54,22 @@ export type ScoutingRequest = z.infer<typeof ScoutingRequestSchema>;
 export const SHORTLIST_LIMIT = 100;
 export const SAVED_SEARCH_LIMIT = 20;
 const rowId = z.string().check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/));
-export const SavedSearchQuerySchema = z
+const SavedSearchQuerySchema = z
 	.strictObject({
 		...filters,
 		label: z.string().check(z.trim(), z.minLength(1), z.maxLength(255)),
 	})
 	.check(ageOrder());
 export type SavedSearchQuery = z.infer<typeof SavedSearchQuerySchema>;
+// Older rows may carry the removed "open only" filter, now always applied.
+export function storedSearch(query: string): SavedSearchQuery | null {
+	try {
+		const { open: _open, ...search } = JSON.parse(query);
+		return SavedSearchQuerySchema.safeParse(search).data ?? null;
+	} catch {
+		return null;
+	}
+}
 export const SavedSearchSchema = z.strictObject({
 	name: z.string().check(z.trim(), z.minLength(1), z.maxLength(64)),
 	search: SavedSearchQuerySchema,

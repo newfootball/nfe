@@ -65,6 +65,17 @@ describe("strict onboarding contract", () => {
 		])
 			expect(OnboardingSchema.safeParse(data).success).toBe(true);
 	});
+	test("only players answer whether they are open to opportunities", () => {
+		for (const isOpen of [true, false])
+			expect(OnboardingSchema.parse({ ...player, isOpen })).toMatchObject({
+				isOpen,
+			});
+		for (const data of [
+			{ ...player, isOpen: "yes" },
+			{ ...common, userType: "USER", isOpen: true },
+		])
+			expect(OnboardingSchema.safeParse(data).success).toBe(false);
+	});
 	test("eleven positions, legacy aliases, duplicate/unknown rejected", () => {
 		expect(POSITIONS.join(",")).toBe(enums.Position.join(","));
 		expect(

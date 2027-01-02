@@ -70,10 +70,11 @@ export async function scoutedPlayerIds(
 		input.city !== undefined &&
 		input.lon !== undefined &&
 		input.lat !== undefined;
-	// Without a city, public profile rows list the most recent open players.
+	// Only players open to opportunities are listed, with or without a city.
 	const queries = near
 		? [
 				Query.equal("userType", "PLAYER"),
+				Query.equal("isOpen", true),
 				Query.distanceLessThan(
 					"cityLocation",
 					[input.lon, input.lat],
@@ -91,7 +92,6 @@ export async function scoutedPlayerIds(
 	if (input.position)
 		queries.push(Query.contains("position", [input.position]));
 	if (input.level) queries.push(Query.equal("level", input.level));
-	if (input.open && near) queries.push(Query.equal("isOpen", true));
 	if (input.foot) queries.push(Query.contains("foot", [input.foot]));
 	// Players hiding their age carry no birth year and drop out of age searches.
 	const born = birthYearRange(input.minAge, input.maxAge);
@@ -105,7 +105,7 @@ export async function scoutedPlayerIds(
 		hasNext: located.length > SCOUTING_PAGE_SIZE,
 	};
 }
-// Public player rows in the given order, active accounts only, with their counts.
+// Public rows of open players in the given order, active accounts only, with their counts.
 export async function scoutedUsers(
 	c: ReturnType<typeof publicReadConnection>,
 	pageIds: string[],
@@ -115,6 +115,7 @@ export async function scoutedUsers(
 				Query.equal("$id", pageIds),
 				Query.equal("isOnboarded", true),
 				Query.equal("userType", "PLAYER"),
+				Query.equal("isOpen", true),
 				Query.limit(pageIds.length),
 				Query.select(authorFields),
 			])

@@ -122,6 +122,7 @@ export function OnboardingForm({
 							position: f.getAll("position"),
 							foot: str("foot"),
 							license: str("license"),
+							isOpen: str("isOpen") === "yes",
 						}
 					: type === "CLUB"
 						? {
@@ -306,6 +307,32 @@ export function OnboardingForm({
 								</div>
 							</fieldset>
 							<Field name="license" text={t.license} />
+							<fieldset
+								className="space-y-2"
+								aria-describedby="open-question-hint"
+							>
+								<legend className={`${label} mb-2`}>{t.openQuestion}</legend>
+								<div className="flex flex-wrap gap-2">
+									{(["yes", "no"] as const).map((v) => (
+										<label key={v} className={chip}>
+											<input
+												type="radio"
+												name="isOpen"
+												value={v}
+												required
+												className="absolute inset-0 opacity-0 cursor-pointer"
+											/>
+											{t.openAnswers[v]}
+										</label>
+									))}
+								</div>
+								<p
+									id="open-question-hint"
+									className="text-sm text-muted-foreground"
+								>
+									{t.openQuestionHint}
+								</p>
+							</fieldset>
 						</Group>
 					)}
 

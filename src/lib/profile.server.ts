@@ -179,6 +179,9 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 						? ["LEFT", "RIGHT"]
 						: [data.foot]
 					: [],
+			...(data.userType === "PLAYER" && data.isOpen !== undefined
+				? { isOpen: data.isOpen }
+				: {}),
 		};
 		const details: Record<string, unknown> = {};
 		if ("birthDate" in data)
