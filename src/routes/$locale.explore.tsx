@@ -30,6 +30,8 @@ import { homeMessages } from "../lib/home-messages";
 import { savedOptions } from "../lib/interactions";
 import { type SavedKind, savedKinds } from "../lib/interactions-input";
 import { type Locale, messages, toLocale } from "../lib/messages";
+import { USER_TYPES } from "../lib/profile-contract";
+import { profileMessages } from "../lib/profile-messages";
 import { getPublicPageContext } from "../lib/public-pages";
 import { publicHead, siteSeo } from "../lib/seo";
 export const ExploreSearchSchema = z.object({
@@ -40,6 +42,7 @@ export const ExploreSearchSchema = z.object({
 	),
 	sort: z._default(z.catch(z.enum(exploreSorts), "for-you"), "for-you"),
 	city: z.catch(z.optional(PlaceIdSchema), undefined),
+	type: z.catch(z.optional(z.enum(USER_TYPES)), undefined),
 	cityLabel: z.catch(
 		z.optional(z.string().check(z.trim(), z.maxLength(255))),
 		undefined,
@@ -59,13 +62,14 @@ function exploreRequest(search: ExploreSearch) {
 		q: search.q,
 		tab,
 		...(tab === "users" && search.city ? { city: search.city } : {}),
+		...(tab === "users" && search.type ? { type: search.type } : {}),
 	};
 }
 const viewerSignedIn = (badge: unknown) =>
 	badge === undefined ? null : badge !== null;
 
 const exploreFiltered = (search: ExploreSearch) =>
-	Boolean(search.q || (search.tab === "users" && search.city));
+	Boolean(search.q || (search.tab === "users" && (search.city || search.type)));
 export const Route = createFileRoute("/$locale/explore")({
 	validateSearch: ExploreSearchSchema,
 	search: { middlewares: [stripSearchParams(exploreSearchDefaults)] },
@@ -212,6 +216,27 @@ function Page() {
 							})
 						}
 					/>
+					<select
+						aria-label={t.accountType}
+						value={search.type ?? ""}
+						onChange={(e) =>
+							void navigate({
+								search: {
+									...search,
+									type: USER_TYPES.find((v) => v === e.target.value),
+								},
+								replace: true,
+							})
+						}
+						className="w-full h-10 rounded-md border border-hair outline-none mt-2 px-3 bg-transparent text-[14px] focus:border-primary"
+					>
+						<option value="">{t.anyType}</option>
+						{USER_TYPES.map((v) => (
+							<option key={v} value={v}>
+								{profileMessages[locale].types[v]}
+							</option>
+						))}
+					</select>
 					{scout && (
 						<Link
 							to="/$locale/scouting"

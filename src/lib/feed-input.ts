@@ -1,10 +1,8 @@
 import { z } from "zod/mini";
 import { PlaceIdSchema } from "./geo-contract";
-import { makeCursor } from "./input";
+import { FeedIdSchema, makeCursor } from "./input";
+import { USER_TYPES } from "./profile-contract";
 
-export const FeedIdSchema = z
-	.string()
-	.check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/));
 export const foldSearch = (value: string) =>
 	value.normalize("NFC").toLocaleLowerCase("fr");
 export const SearchTextSchema = z.pipe(
@@ -21,6 +19,7 @@ export const ExploreRequestSchema = z.strictObject({
 	q: z._default(SearchTextSchema, ""),
 	tab: z._default(z.enum(["top", "users", "posts"]), "top"),
 	city: z.optional(PlaceIdSchema),
+	type: z.optional(z.enum(USER_TYPES)),
 	cursor: z._default(z.nullable(z.string().check(z.maxLength(2500))), null),
 });
 export const DetailRequestSchema = z.strictObject({ id: FeedIdSchema });
@@ -64,7 +63,12 @@ const PeopleCursorSchema = z.strictObject({
 	id: FeedIdSchema,
 });
 const peopleFilter = (input: ExploreRequest) =>
-	JSON.stringify(["people", input.q, input.city ?? null]);
+	JSON.stringify([
+		"people",
+		input.q,
+		input.city ?? null,
+		...(input.type ? [input.type] : []),
+	]);
 const peopleCursor = makeCursor(
 	PeopleCursorSchema,
 	(cursor, input: ExploreRequest) => cursor.filter === peopleFilter(input),
