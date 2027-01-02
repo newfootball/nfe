@@ -44,6 +44,16 @@ describe("blocksFromHtml", () => {
 		expect(blocks).toEqual([{ type: "paragraph", children: [text("clic b")] }]);
 	});
 
+	test("drops PushRank's table of contents, not its neighbours", () => {
+		const blocks = blocksFromHtml(
+			'<div class="tldr">Avant</div><div class="box article-toc"><span class="article-toc-title">Sommaire</span><ol><li><a href="#a">Titre</a></li></ol></div><h2 id="a">Titre</h2>',
+		);
+		expect(blocks).toEqual([
+			{ type: "paragraph", children: [text("Avant")] },
+			{ type: "heading", level: 2, children: [text("Titre")] },
+		]);
+	});
+
 	test("reads tables, FAQ entries and images wherever they are", () => {
 		const blocks = blocksFromHtml(
 			'<table><thead><tr><th>Poste</th><th>N°</th></tr></thead><tbody><tr><td>Ailier</td><td>7</td></tr></tbody></table><details><summary>Question ?</summary><p>Réponse</p></details><figure><img src="https://a.fr/a.png" alt=" Un  but "><figcaption>Légende</figcaption></figure><a href="/x"><img src="https://a.fr/b.png"></a>',

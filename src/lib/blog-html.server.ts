@@ -21,6 +21,9 @@ const CONTAINERS = new Set(
 	),
 );
 const IMAGES = new Set(["img", "picture", "figure"]);
+/** PushRank's own table of contents: the article page builds a linked one. */
+const isToc = (node: HtmlNode) =>
+	(node.attribs?.class ?? "").split(/\s+/).includes("article-toc");
 /** Nesting beyond this is flattened away: no real article needs it. */
 const MAX_DEPTH = 60;
 
@@ -74,6 +77,7 @@ export function blocksFromHtml(html: string): BlogBlock[] {
 			}
 			const name = node.name;
 			if (node.type !== "tag" || !name || DROPPED.has(name)) continue;
+			if (isToc(node)) continue;
 			if (isBlock(name)) {
 				flush();
 				block(node, name, depth);
