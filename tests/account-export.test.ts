@@ -109,6 +109,14 @@ test("the document keeps an allowlist and gives absolute media links", () => {
 			following: [{ $id: "f1", followingId: "bob" }],
 			followers: [{ $id: "f2", followerId: "carol" }],
 			messages: [{ $id: "msg", fromUserId: "alice", toUserId: "bob" }],
+			messageImages: [
+				{
+					$id: "msg",
+					fromUserId: "alice",
+					toUserId: "bob",
+					assetId: "picture",
+				},
+			],
 			shortlist: [
 				{
 					$id: "s2",

@@ -62,6 +62,7 @@ export const runtimeSchemas = [
 	["scouting-v2", "provisionScoutingV2"],
 	["scouting-v3", "provisionScoutingV3"],
 	["message-clears-v1", "provisionMessageClearsV1"],
+	["message-images-v1", "provisionMessageImagesV1"],
 	["blog-v1", "provisionBlogV1"],
 ] as const;
 

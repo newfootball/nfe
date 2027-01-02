@@ -437,6 +437,8 @@ test("recovery: finish after Auth removal and retain foreign data", async ({
 		["message_limits", "senderId"],
 		["message_clears", "ownerId"],
 		["message_clears", "peerId"],
+		["message_images", "fromUserId"],
+		["message_images", "toUserId"],
 		["follows", "followerId"],
 		["follows", "followingId"],
 		["likes", "userId"],

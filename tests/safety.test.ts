@@ -454,6 +454,7 @@ describe("content reports", () => {
 			db: h.db,
 			databaseId: "db",
 			fence: async () => undefined,
+			purge: async () => undefined,
 		});
 		const decision = (v: string) =>
 			validateContentDecision({
@@ -477,6 +478,85 @@ describe("content reports", () => {
 		expect(h.rows("content_reports")[0]?.status).toBe("PENDING");
 		await decideContentReportWith(decision(version), services("admin"));
 		expect(h.rows("content_reports")[0]?.status).toBe("DISMISSED");
+	});
+
+	const reportedImage = (
+		messages: Record<string, Record<string, unknown>>,
+		reports = ["r1"],
+	) => {
+		const h = reportHarness({
+			messages,
+			message_images: {
+				m1: { assetId: "pic", fromUserId: "B", toUserId: "A" },
+			},
+			media_assets: {
+				pic: { kind: "message", state: "ATTACHED", versionId: "v1" },
+			},
+			content_reports: Object.fromEntries(
+				reports.map((id) => [
+					id,
+					{
+						userId: "A",
+						targetType: "MESSAGE",
+						targetId: "m1",
+						status: "PENDING",
+					},
+				]),
+			),
+		});
+		const purged: string[] = [];
+		const decide = (
+			reportId: string,
+			operation: "review" | "dismiss" | "removeImage",
+		) =>
+			decideContentReportWith(
+				validateContentDecision({
+					reportId,
+					operation,
+					version: String(
+						h.rows("content_reports").find((r) => r.$id === reportId)
+							?.$updatedAt,
+					),
+				}),
+				{
+					checkOrigin: () => undefined,
+					admin: async () => ({ id: "ADM" }),
+					db: h.db,
+					databaseId: "db",
+					fence: async () => undefined,
+					purge: async (id: string) => {
+						purged.push(id);
+					},
+				},
+			);
+		return { h, purged, decide };
+	};
+
+	test("a moderator can remove a reported image and keep the message", async () => {
+		const f = reportedImage({ m1: { fromUserId: "B", toUserId: "A" } });
+		await f.decide("r1", "removeImage");
+		expect(f.purged).toEqual(["pic"]);
+		expect(f.h.rows("message_images")).toHaveLength(0);
+		expect(f.h.rows("messages")).toHaveLength(1);
+		expect(f.h.rows("media_assets")[0]?.state).not.toBe("ATTACHED");
+		expect(f.h.rows("content_reports")[0]?.status).toBe("REVIEWED");
+	});
+
+	test("closing a report keeps the image of a message that still exists", async () => {
+		const f = reportedImage({ m1: { fromUserId: "B", toUserId: "A" } });
+		await f.decide("r1", "dismiss");
+		expect(f.purged).toEqual([]);
+		expect(f.h.rows("message_images")).toHaveLength(1);
+	});
+
+	test("the image of a deleted message goes with its last open report", async () => {
+		const f = reportedImage({}, ["r1", "r2"]);
+		await f.decide("r1", "review");
+		expect(f.purged).toEqual([]);
+		expect(f.h.rows("message_images")).toHaveLength(1);
+		await f.decide("r2", "dismiss");
+		expect(f.purged).toEqual(["pic"]);
+		expect(f.h.rows("message_images")).toHaveLength(0);
 	});
 });
 

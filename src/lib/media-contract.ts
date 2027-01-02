@@ -3,7 +3,7 @@ import { FeedIdSchema } from "./input";
 
 export const AssetIdSchema = FeedIdSchema;
 export const RequestIdSchema = z.uuid();
-const AssetKindSchema = z.enum(["video", "thumbnail", "avatar"]);
+const AssetKindSchema = z.enum(["video", "thumbnail", "avatar", "message"]);
 const AssetStateSchema = z.enum([
 	"ALLOCATED",
 	"UPLOADING",

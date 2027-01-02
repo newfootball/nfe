@@ -11,6 +11,7 @@ import type { AdminViewInput } from "../../lib/moderation-input";
 import { profileMessages } from "../../lib/profile-messages";
 import { safetyMessages } from "../../lib/safety-messages";
 import { cn } from "../../lib/utils";
+import { MessagePicture } from "../messaging/message-image";
 import { Button } from "../ui/button";
 import { Badge, day, eyebrow, mono, Row, type T } from "./admin-ui";
 
@@ -255,7 +256,7 @@ export function ContentReportRow({
 	locale: Locale;
 	t: T;
 	busy: boolean;
-	onDecide: (operation: "review" | "dismiss") => void;
+	onDecide: (operation: "review" | "dismiss" | "removeImage") => void;
 }) {
 	const s = safetyMessages[locale];
 	return (
@@ -294,7 +295,10 @@ export function ContentReportRow({
 			}
 			aside={
 				r.status === "PENDING"
-					? (["review", "dismiss"] as const).map((operation) => (
+					? (r.image
+							? (["review", "removeImage", "dismiss"] as const)
+							: (["review", "dismiss"] as const)
+						).map((operation) => (
 							<Button
 								key={operation}
 								size="sm"
@@ -308,6 +312,14 @@ export function ContentReportRow({
 					: null
 			}
 		>
+			{r.image && (
+				<MessagePicture
+					image={r.image}
+					alt={t.reportedImage}
+					locale={locale}
+					className="w-fit"
+				/>
+			)}
 			{r.excerpt && (
 				<blockquote
 					aria-label={s.excerpt}

@@ -604,6 +604,44 @@ NFE_MESSAGE_CLEARS_SCHEMA_KEY=<temporary key> bun run message-clears:schema
 Until it is applied, deleting a conversation fails with a generic error, and everything
 else, deleting a message included, works as usual. Delete the key afterwards.
 
+## Images in messages
+
+A message carries at most one image. It goes through the same pipeline as the other
+uploads (`media_assets`, kind `message`): the browser re-encodes it to WebP, the
+server checks it and refuses a file that still holds metadata. A `message_images` row
+links it to its message. It is served only through `/media/<id>` to the two participants,
+with a short-lived signed URL, and is never public, resized or cached.
+
+Both accounts must be adults according to the birth date of their profile, when the image
+is sent and each time it is read. An account without a birth date can neither send nor
+receive one. A block closes access to the images already sent, in both directions.
+
+Deleting the message removes the link and purges the stored object, unless an open report
+covers it: the object is then kept, readable by admins only, until the report is decided.
+Admins can remove a reported image from **Admin › Content reports**. Account deletion
+removes the images the account sent and received, and the personal data export lists both. If the
+reporter deletes their account while the report is open, the image no longer stays
+available to admins.
+
+Images count in the existing upload quotas of the sender (uploads per day, storage,
+unattached files). No new environment variable: `START_APPWRITE_MESSAGING_WRITER_KEY`
+links and releases the file, `START_APPWRITE_MEDIA_WRITER_KEY` purges the object. Both, and
+the moderation writer and account lifecycle writer keys, need `rows.read` and
+`rows.write`; the media reader key needs `rows.read` (it checks `messages`,
+`private_profiles` and `content_reports`). Verify these scopes before deploying.
+
+Operator step, **before** deploying an image that contains this change: apply the
+additive `message-images-v1` schema with a temporary key carrying the same scopes as
+`export:schema`; it requires the `account-lifecycle-v1` marker and is idempotent:
+
+```sh
+export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+NFE_MESSAGE_IMAGES_SCHEMA_KEY=<temporary key> bun run message-images:schema
+```
+
+Until it is applied, the image button stays hidden and text messages work as usual. Delete
+the key afterwards.
+
 ## Blog (PushRank)
 
 Articles reach the site through a signed webhook: [blog-pushrank.md](blog-pushrank.md).

@@ -1,4 +1,5 @@
 import { z } from "zod/mini";
+import type { MessageImage } from "./message-image-policy";
 import { MessagingIdSchema } from "./messaging-input";
 
 const date = z.pipe(
@@ -14,11 +15,15 @@ const MessageRowSchema = z.object({
 	updatedAt: date,
 	readAt: z.nullable(date),
 });
-export function messageDTO(row: unknown, viewerId: string) {
+export function messageDTO(
+	row: unknown,
+	viewerId: string,
+	image: MessageImage | null = null,
+) {
 	const { $id, ...message } = MessageRowSchema.parse(row);
 	if (message.fromUserId !== viewerId && message.toUserId !== viewerId)
 		throw new Error("Not a participant");
-	return { id: $id, ...message };
+	return { id: $id, ...message, image };
 }
 export type PrivateMessage = ReturnType<typeof messageDTO>;
 export type MessagePeer = {
@@ -35,6 +40,8 @@ export type Conversation = {
 export type MessagePage = {
 	ownerId: string;
 	messages: PrivateMessage[];
+	// Whether the viewer may attach an image in this conversation.
+	images: boolean;
 	nextCursor: string | null;
 };
 export type ConversationPage = {

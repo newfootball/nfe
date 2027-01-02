@@ -13,6 +13,7 @@ type ExportSources = {
 	following: Row[];
 	followers: Row[];
 	messages: Row[];
+	messageImages: Row[];
 	shortlist: Row[];
 	savedSearches: Row[];
 	blocks: Row[];
@@ -50,6 +51,9 @@ export function buildExportDocument(
 	generatedAt: string,
 ) {
 	const link = (path: string) => new URL(path, origin).toString();
+	const images = new Map(
+		sources.messageImages.map((row) => [row.$id, String(row.assetId)]),
+	);
 	const profile = pick(sources.profile, [
 		"name",
 		"biography",
@@ -134,11 +138,13 @@ export function buildExportDocument(
 				.sort(byCreated)
 				.map((f) => pick(f, ["followerId", "createdAt"])),
 		},
-		messages: [...sources.messages]
-			.sort(byCreated)
-			.map((m) =>
+		messages: [...sources.messages].sort(byCreated).map((m) => {
+			const assetId = images.get(m.$id);
+			return Object.assign(
 				pick(m, ["fromUserId", "toUserId", "content", "readAt", "createdAt"]),
-			),
+				assetId ? { image: link(mediaPath(assetId)) } : {},
+			);
+		}),
 		scouting: {
 			shortlist: [...sources.shortlist]
 				.sort(byCreated)

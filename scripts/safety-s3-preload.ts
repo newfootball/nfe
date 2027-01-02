@@ -46,3 +46,8 @@ class SyntheticS3 {
 }
 
 mock.module("@aws-sdk/client-s3", () => ({ ...real, S3Client: SyntheticS3 }));
+// Signed reads point nowhere: the spec checks the redirect, never follows it.
+mock.module("@aws-sdk/s3-request-presigner", () => ({
+	getSignedUrl: async (_: unknown, command: { input: { Key?: string } }) =>
+		`https://objects.example.test/${command.input.Key}`,
+}));

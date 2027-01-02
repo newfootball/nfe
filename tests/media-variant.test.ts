@@ -14,7 +14,12 @@ import {
 	resizeImage,
 } from "../src/lib/media-variant.server";
 
-const media = { version: "v1", mimetype: "image/webp", denied: false };
+const media = {
+	version: "v1",
+	mimetype: "image/webp",
+	denied: false,
+	kind: "thumbnail",
+};
 let source: Uint8Array<ArrayBuffer>;
 let downloads = 0;
 let origin: ReturnType<typeof Bun.serve>;
@@ -162,4 +167,14 @@ test("bare, unknown-width and video requests keep their contract", async () => {
 	);
 	media.mimetype = "image/webp";
 	expect([video.status, post.status]).toEqual([307, 307]);
+});
+
+test("a private message image is never resized nor cached", async () => {
+	media.kind = "message";
+	const before = downloads;
+	const response = await assetResponse("m1", get("/media/m1?w=360"));
+	media.kind = "thumbnail";
+	expect(response.status).toBe(307);
+	expect(response.headers.get("cache-control")).toBe("private, no-store");
+	expect(downloads).toBe(before);
 });

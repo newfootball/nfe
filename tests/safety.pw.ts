@@ -1,4 +1,4 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -9,7 +9,7 @@ import {
 	test,
 } from "@playwright/test";
 import { Client, Query, TablesDB } from "node-appwrite";
-import { fromCrossJSON, toJSON } from "seroval";
+import { fromCrossJSON, fromJSON, toJSON } from "seroval";
 import { suiteOrigin } from "../scripts/e2e-suites";
 import { localStacks } from "../scripts/local-stacks";
 import type { Credentials } from "../scripts/safety-bootstrap";
@@ -71,6 +71,9 @@ const rpcNames = [
 	"requestAccountExport",
 	"accountExportStatus",
 	"deleteOwnAccount",
+	"deleteMessage",
+	"clearConversation",
+	"allocateAsset",
 ] as const;
 const rpcIds = new Map<string, string>();
 const assets = `${dirname(fileURLToPath(import.meta.url))}/../dist/server/assets`;
@@ -173,6 +176,113 @@ async function rows(tableId: string, ...queries: string[]) {
 	).rows;
 }
 
+type Stored = { key: string; versionId: string; body: string }[];
+const stored = async (assetId: string) =>
+	(
+		JSON.parse(await readFile(store, "utf8").catch(() => "[]")) as Stored
+	).filter((v) => v.key.endsWith(`/${assetId}`));
+// A validated upload, as finalization leaves it. The upload itself and its
+// ffmpeg validation belong to the media suite.
+async function readyImage(
+	owner: { id: string },
+	{
+		id = crypto.randomUUID() as string,
+		sha256 = "a".repeat(64),
+		byteSize = 64,
+		kind = "message",
+	} = {},
+) {
+	const at = new Date().toISOString(),
+		versionId = crypto.randomUUID(),
+		objectKey = `safety-proof/${owner.id}/${id}`;
+	await db.createRow({
+		databaseId,
+		tableId: "media_assets",
+		rowId: id,
+		data: {
+			ownerId: owner.id,
+			kind,
+			state: "READY",
+			provider: "B2",
+			bucket: "synthetic",
+			objectKey,
+			versionId,
+			byteSize,
+			sha256,
+			mimetype: "image/webp",
+			metadataJson: JSON.stringify({ width: 320, height: 240, codec: "webp" }),
+			createdAt: at,
+			updatedAt: at,
+		},
+	});
+	const objects = JSON.parse(
+		await readFile(store as string, "utf8").catch(() => "[]"),
+	) as Stored;
+	objects.push({ key: objectKey, versionId, body: "synthetic" });
+	await writeFile(store as string, JSON.stringify(objects), { mode: 0o600 });
+	return id;
+}
+const born = (who: { id: string }, birthday: string | null) =>
+	db.updateRow({
+		databaseId,
+		tableId: "private_profiles",
+		rowId: who.id,
+		data: { birthday },
+	});
+// Writing first takes a follow between the two accounts.
+const follow = async (
+	request: APIRequestContext,
+	by: { secret: string },
+	target: { id: string },
+) =>
+	expect(
+		(
+			await call(
+				request,
+				"setFollowing",
+				{ id: target.id, following: true },
+				by.secret,
+			)
+		).ok,
+	).toBe(true);
+const sendImage = (
+	request: APIRequestContext,
+	from: { secret: string },
+	to: { id: string },
+	imageId: string,
+	content = "",
+) =>
+	call<{ message: { id: string; image: unknown } }>(
+		request,
+		"sendMessage",
+		{ toUserId: to.id, content, requestId: crypto.randomUUID(), imageId },
+		from.secret,
+	);
+async function imageStatus(
+	request: APIRequestContext,
+	assetId: string,
+	who?: { secret: string },
+) {
+	const response = await request.get(`${origin}/media/${assetId}`, {
+		maxRedirects: 0,
+		headers: who
+			? { cookie: `nfe-session-dev=${encodeURIComponent(who.secret)}` }
+			: {},
+	});
+	expect(response.headers()["cache-control"]).toBe("private, no-store");
+	return response.status();
+}
+
+// The signed address leads nowhere here: keep the access check, draw a picture.
+// Callers unroute before they end: a picture may still be loading.
+async function servePictures(page: Page) {
+	const body = await readFile("public/logo-mark.png");
+	await page.route("**/media/*", async (route) => {
+		const response = await route.fetch({ maxRedirects: 0 });
+		if (response.status() !== 307) return route.fulfill({ response });
+		await route.fulfill({ status: 200, contentType: "image/png", body });
+	});
+}
 const bobComment = "Bob comment on Carol's post";
 
 test.beforeAll(async ({ request }) => {
@@ -422,9 +532,206 @@ test("reports on a user, a comment and a message reach the admin queue once", as
 		await expect(page.getByText(line, { exact: true })).toBeVisible();
 });
 
+test("message images stay between two adults", async ({ request }) => {
+	await follow(request, carol, alice);
+	const first = await readyImage(alice);
+	// No birth date, then a minor recipient: refused, nothing is stored.
+	expect(await sendImage(request, alice, carol, first)).toMatchObject({
+		ok: false,
+		error: "forbidden",
+	});
+	await born(alice, "1990-05-01T00:00:00.000+00:00");
+	await born(carol, "2015-05-01T00:00:00.000+00:00");
+	expect((await sendImage(request, alice, carol, first)).ok).toBe(false);
+	await born(carol, "1991-05-01T00:00:00.000+00:00");
+
+	// Another member's upload and an upload of another kind are refused too.
+	for (const foreign of [
+		await readyImage(carol),
+		await readyImage(alice, { kind: "avatar" }),
+	])
+		expect((await sendImage(request, alice, carol, foreign)).ok).toBe(false);
+	await expect(rows("message_images")).resolves.toHaveLength(0);
+
+	const sent = await sendImage(request, alice, carol, first);
+	expect(sent.value?.message.image).toEqual({
+		id: first,
+		width: 320,
+		height: 240,
+	});
+	// One upload serves one message.
+	expect((await sendImage(request, alice, carol, first)).ok).toBe(false);
+	expect(await imageStatus(request, first, alice)).toBe(307);
+	expect(await imageStatus(request, first, carol)).toBe(307);
+	expect(await imageStatus(request, first, bob)).toBe(404);
+	expect(await imageStatus(request, first, admin)).toBe(404);
+	expect(await imageStatus(request, first)).toBe(404);
+
+	await block(request, carol, alice.id, true);
+	expect(await imageStatus(request, first, alice)).toBe(404);
+	expect(await imageStatus(request, first, carol)).toBe(404);
+	await block(request, carol, alice.id, false);
+	await born(carol, "2015-05-01T00:00:00.000+00:00");
+	expect(await imageStatus(request, first, carol)).toBe(404);
+	await born(carol, "1991-05-01T00:00:00.000+00:00");
+	expect(await imageStatus(request, first, carol)).toBe(307);
+
+	const messageId = String(sent.value?.message.id);
+	expect(
+		(await call(request, "deleteMessage", { id: messageId }, alice.secret)).ok,
+	).toBe(true);
+	expect(await imageStatus(request, first, carol)).toBe(404);
+	await expect(
+		rows("message_images", Query.equal("assetId", first)),
+	).resolves.toHaveLength(0);
+	await expect.poll(async () => (await stored(first)).length).toBe(0);
+});
+
+test("a reported image is reviewed, kept for the review, then removed", async ({
+	page,
+	context,
+	request,
+}) => {
+	await follow(request, carol, alice);
+	const [shown, deleted, kept] = [
+		await readyImage(alice),
+		await readyImage(alice),
+		await readyImage(alice),
+	];
+	const ids: string[] = [];
+	for (const assetId of [shown, deleted, kept]) {
+		const sent = await sendImage(request, alice, carol, assetId);
+		const id = String(sent.value?.message.id);
+		ids.push(id);
+		expect((await report(request, carol, "MESSAGE", id)).value).toMatchObject({
+			created: true,
+		});
+		expect(await imageStatus(request, assetId, admin)).toBe(307);
+		expect(await imageStatus(request, assetId, bob)).toBe(404);
+	}
+	// Deleting the message does not destroy what a moderator has to judge.
+	expect(
+		(await call(request, "deleteMessage", { id: ids[1] }, alice.secret)).ok,
+	).toBe(true);
+	expect(await imageStatus(request, deleted, carol)).toBe(404);
+	expect(await imageStatus(request, deleted, admin)).toBe(307);
+	expect(await stored(deleted)).toHaveLength(1);
+
+	await signIn(context, admin);
+	await servePictures(page);
+	await page.goto(`/en/admin?kind=content&q=${alice.id}`);
+	const pictures = page.getByAltText("Reported image");
+	await expect(pictures).toHaveCount(3);
+	const open = (id: string) =>
+		page.getByRole("article").filter({ hasText: `MESSAGE ${id}` });
+	await open(ids[0] as string)
+		.getByRole("button", { name: "Delete the image", exact: true })
+		.click();
+	await expect.poll(async () => (await stored(shown)).length).toBe(0);
+	expect(await imageStatus(request, shown, carol)).toBe(404);
+	await expect(
+		rows("messages", Query.equal("$id", ids[0] as string)),
+	).resolves.toHaveLength(1);
+	await open(ids[1] as string)
+		.getByRole("button", { name: "Dismiss report", exact: true })
+		.click();
+	await expect.poll(async () => (await stored(deleted)).length).toBe(0);
+	// A dismissed report leaves the picture to its two participants only.
+	await open(ids[2] as string)
+		.getByRole("button", { name: "Dismiss report", exact: true })
+		.click();
+	await expect.poll(() => imageStatus(request, kept, admin)).toBe(404);
+	expect(await imageStatus(request, kept, carol)).toBe(307);
+	await expect(rows("message_images")).resolves.toHaveLength(1);
+
+	await signIn(context, carol);
+	await page.goto(`/en/messages/${alice.id}`);
+	await expect(page.locator(`li[data-message-id="${ids[0]}"]`)).toContainText(
+		"Image unavailable",
+	);
+	await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("an image is attached and sent from the conversation", async ({
+	page,
+	context,
+	request,
+}) => {
+	await signIn(context, bob);
+	await page.goto(`/en/messages/${carol.id}`);
+	const send = page.getByRole("button", { name: "Send", exact: true });
+	await expect(send).toBeVisible();
+	await expect(page.getByRole("button", { name: "Add an image" })).toHaveCount(
+		0,
+	);
+	await born(bob, "1992-05-01T00:00:00.000+00:00");
+	await servePictures(page);
+	let uploaded = "";
+	await page.route(
+		`**/_serverFn/${rpcIds.get("allocateAsset")}*`,
+		async (r) => {
+			const { data } = fromJSON(JSON.parse(r.request().postData() ?? "")) as {
+				data: { requestId: string; sha256: string; byteSize: number };
+			};
+			uploaded = await readyImage(bob, { ...data, id: data.requestId });
+			await r.continue();
+		},
+	);
+	await page.goto(`/en/messages/${carol.id}`);
+	const pick = async () => {
+		const chooser = page.waitForEvent("filechooser");
+		await page.getByRole("button", { name: "Add an image" }).click();
+		await (await chooser).setFiles("public/logo-mark.png");
+	};
+	await expect(
+		page.getByRole("button", { name: "Add an image" }),
+	).toBeEnabled();
+	await pick();
+	await expect(page.getByAltText("Preview of the image to send")).toBeVisible();
+	await expect(send).toBeEnabled();
+	await page.getByRole("button", { name: "Remove the image" }).click();
+	await expect(page.getByAltText("Preview of the image to send")).toHaveCount(
+		0,
+	);
+	await expect(send).toBeDisabled();
+	await pick();
+	await expect(send).toBeEnabled();
+	await send.click();
+	await expect(page.getByAltText("Image you sent")).toBeVisible();
+	await expect(page.getByAltText("Preview of the image to send")).toHaveCount(
+		0,
+	);
+	await expect(
+		rows("message_images", Query.equal("assetId", uploaded)),
+	).resolves.toHaveLength(1);
+	await page.goto("/en/messages");
+	await expect(page.getByText("You : Image", { exact: true })).toBeVisible();
+
+	// Clearing the conversation hides the image from that side only.
+	expect(
+		(
+			await call(
+				request,
+				"clearConversation",
+				{ peerId: bob.id, through: new Date().toISOString() },
+				carol.secret,
+			)
+		).ok,
+	).toBe(true);
+	expect(await imageStatus(request, uploaded, carol)).toBe(404);
+	expect(await imageStatus(request, uploaded, bob)).toBe(307);
+	await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("account export and deletion cover the account's blocks and reports", async ({
 	request,
 }) => {
+	await born(dave, "1993-05-01T00:00:00.000+00:00");
+	await follow(request, dave, carol);
+	const daveImage = await readyImage(dave);
+	expect(
+		(await sendImage(request, dave, carol, daveImage, "With image")).ok,
+	).toBe(true);
 	await block(request, dave, carol.id, true);
 	await block(request, alice, dave.id, true);
 	expect((await report(request, dave, "USER", carol.id)).value).toMatchObject({
@@ -452,7 +759,6 @@ test("account export and deletion cover the account's blocks and reports", async
 		if (status.value?.state === "READY") exportId = status.value.id;
 	}
 	if (!exportId) throw new Error("Export never became ready");
-	type Stored = { key: string; versionId: string; body: string }[];
 	const key = `safety-proof/exports/${exportId}.json`;
 	const versions = (JSON.parse(await readFile(store, "utf8")) as Stored).filter(
 		(v) => v.key === key,
@@ -462,6 +768,7 @@ test("account export and deletion cover the account's blocks and reports", async
 		blocks: { blockedId: string }[];
 		reports: Record<string, unknown>[];
 	};
+	expect(versions[0]?.body).toContain(`/media/${daveImage}`);
 	expect(document.blocks.map((b) => b.blockedId)).toEqual([carol.id]);
 	expect(document.reports).toHaveLength(1);
 	expect(document.reports[0]).toMatchObject({
@@ -525,6 +832,10 @@ test("account export and deletion cover the account's blocks and reports", async
 	await expect(
 		rows("content_reports", Query.equal("userId", dave.id)),
 	).resolves.toHaveLength(0);
+	await expect(
+		rows("message_images", Query.equal("assetId", daveImage)),
+	).resolves.toHaveLength(0);
+	expect(await stored(daveImage)).toHaveLength(0);
 	// The deleted account's own report stays for moderation, anonymized.
 	const kept = await db.getRow({
 		databaseId,
