@@ -12,13 +12,14 @@ import {
 	type MutableNotificationType,
 } from "../lib/notification-contract";
 import { notificationMessages } from "../lib/notification-messages";
+import { needsHomeScreenInstall } from "../lib/push-device";
 import { Button } from "./ui/button";
 
 type Muted = {
 	muted: MutableNotificationType[];
 	pushMuted?: MutableNotificationType[];
 };
-type Device = "unknown" | "unsupported" | "denied" | "off" | "on";
+type Device = "unknown" | "unsupported" | "install" | "denied" | "off" | "on";
 
 const toggle = (
 	list: MutableNotificationType[],
@@ -180,6 +181,11 @@ export function NotificationPreferencesForm({
 							</span>
 						</div>
 					))}
+					{withPush && (
+						<p className="pt-2 text-xs text-muted-foreground">
+							{t.pushColumnHint}
+						</p>
+					)}
 				</fieldset>
 			)}
 			{save.isError && <p role="alert">{t.error}</p>}
@@ -212,7 +218,10 @@ function PushDevice({
 		[device, setDevice] = useState<Device>("unknown");
 	useEffect(() => {
 		if (!publicKey) return;
-		if (!pushSupported()) return setDevice("unsupported");
+		if (!pushSupported())
+			return setDevice(
+				needsHomeScreenInstall(navigator) ? "install" : "unsupported",
+			);
 		if (Notification.permission === "denied") return setDevice("denied");
 		let live = true;
 		(async () => {
@@ -246,6 +255,8 @@ function PushDevice({
 				<p className="text-sm text-muted-foreground">{t.pushUnavailable}</p>
 			) : device === "unsupported" ? (
 				<p className="text-sm text-muted-foreground">{t.pushUnsupported}</p>
+			) : device === "install" ? (
+				<p className="text-sm text-muted-foreground">{t.pushInstall}</p>
 			) : device === "denied" ? (
 				<p className="text-sm text-muted-foreground">{t.pushDenied}</p>
 			) : (
