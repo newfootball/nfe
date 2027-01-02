@@ -480,6 +480,53 @@ test("idempotent races/retries and persistent sender quota", async ({
 test.describe("delayed history network interception", () => {
 	test.use({ serviceWorkers: "block" });
 
+	test("marking as read does not abort older messages being loaded", async ({
+		page,
+		context,
+		request,
+	}) => {
+		value(await retrySend(request, 1, "actor-A", "Unread before load more"));
+		await context.addCookies([
+			{
+				name: "nfe-session-dev",
+				value: fixture.actors[0]!.secret,
+				url: origin,
+			},
+		]);
+		const held = async (name: string) => {
+			let release: () => void = () => {};
+			let started: () => void = () => {};
+			const hold = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			const ready = new Promise<void>((resolve) => {
+				started = resolve;
+			});
+			await page.route(`${await rpcURL(name)}*`, async (route) => {
+				const response = await route.fetch();
+				started();
+				await hold;
+				await route.fulfill({ response }).catch(() => {});
+			});
+			return { ready, release };
+		};
+		const read = await held("markRead");
+		await page.goto("/fr/messages/actor-B");
+		await read.ready;
+		const history = await held("getMessageHistory");
+		const before = await page.locator("[data-message-id]").count();
+		await page.getByRole("button", { name: "Charger la suite" }).click();
+		await history.ready;
+		const marked = page.waitForResponse(`${await rpcURL("markRead")}*`);
+		read.release();
+		await marked;
+		await page.waitForTimeout(500);
+		history.release();
+		await expect
+			.poll(() => page.locator("[data-message-id]").count())
+			.toBeGreaterThan(before);
+	});
+
 	test("FR/EN history reload, optimistic rollback and delayed SPA account switch", async ({
 		page,
 		context,
@@ -759,15 +806,12 @@ test.describe("live conversation updates", () => {
 			has: page.getByRole("link", { name: "actor-B", exact: true }),
 		});
 		await expect(row).toContainText(arriving);
-		const unread = async () =>
-			Number(
-				(await row.getByText(/^\d+ unread$/).textContent())?.split(" ")[0],
-			);
-		const before = await unread();
+		const unread = row.getByText(/^\d+ unread$/);
+		await expect(unread).toHaveCount(0);
 		const next = `Live unread ${crypto.randomUUID()}`;
 		value(await retrySend(request, 1, "actor-A", next));
 		await expect(row).toContainText(next, { timeout: 25_000 });
-		await expect.poll(unread).toBe(before + 1);
+		await expect(unread).toHaveText("1 unread");
 
 		const conversations = await rpcURL("getConversations");
 		let polls = 0;
