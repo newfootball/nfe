@@ -395,7 +395,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 			await page.getByLabel("Height (cm)").fill("171");
 			await page.getByLabel("Weight (kg)").fill("63");
 			await page
-				.getByLabel("Contract", { exact: true })
+				.getByRole("combobox", { name: "Contract", exact: true })
 				.selectOption("AMATEUR");
 		}
 		const edit = postCall(page);
