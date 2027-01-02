@@ -30,7 +30,7 @@ export const privacy: Localized<LegalDocument> = {
 					{
 						list: [
 							"Données de compte : adresse e-mail, mot de passe (stocké sous forme chiffrée par hachage), identifiant de connexion Google si vous l'utilisez, langue préférée.",
-							"Données de profil : nom ou pseudonyme, nom complet, type de profil (joueur, entraîneur, recruteur, club, supporter), ville, date de naissance, poste, pied fort, numéro de licence, numéro de maillot, club, taille et fonction au sein du club, biographie, photo.",
+							"Données de profil : nom ou pseudonyme, nom complet, type de profil (joueur, entraîneur, recruteur, club, supporter), ville, date de naissance, poste, pied fort, taille, poids, sexe et type de contrat du joueur, numéro de licence, numéro de maillot, club, effectif du club et fonction au sein du club, biographie, photo.",
 							"Contenus : vidéos, photos, titres, descriptions, commentaires, mentions « j'aime », favoris, abonnements et messages privés.",
 							"Données de sécurité et de modération : signalements, décisions de modération.",
 							"Données techniques : journaux de connexion expurgés (date, chemin, code de réponse, durée), adresse IP le temps nécessaire à la sécurité, type de navigateur.",
@@ -87,7 +87,7 @@ export const privacy: Localized<LegalDocument> = {
 				id: "public",
 				title: "4. Ce qui est public",
 				blocks: [
-					"Votre profil (nom, photo, type de profil, ville, poste, club, biographie) et vos publications sont visibles par tous, y compris par les moteurs de recherche. Votre adresse e-mail, votre date de naissance exacte, vos messages privés et vos paramètres ne sont jamais publics. Vous pouvez modifier ou supprimer vos contenus à tout moment.",
+					"Votre profil (nom, photo, type de profil, ville, poste, club, biographie) et vos publications sont visibles par tous, y compris par les moteurs de recherche. Votre adresse e-mail, votre date de naissance exacte, votre taille, votre poids, votre sexe, votre contrat, vos messages privés et vos paramètres ne sont jamais publics. Vous pouvez modifier ou supprimer vos contenus à tout moment.",
 				],
 			},
 			{
@@ -186,7 +186,7 @@ export const privacy: Localized<LegalDocument> = {
 					{
 						list: [
 							"Account data: email address, password (stored as a salted hash), Google sign-in identifier if you use it, preferred language.",
-							"Profile data: name or nickname, full name, profile type (player, coach, scout, club, fan), city, date of birth, position, strong foot, licence number, shirt number, club, club size and role, biography, photo.",
+							"Profile data: name or nickname, full name, profile type (player, coach, scout, club, fan), city, date of birth, position, strong foot, player height, weight, sex and contract type, licence number, shirt number, club, club size and role, biography, photo.",
 							"Content: videos, photos, titles, descriptions, comments, likes, favourites, follows and private messages.",
 							"Safety and moderation data: reports, moderation decisions.",
 							"Technical data: redacted access logs (date, path, status code, duration), IP address for as long as security requires, browser type.",
@@ -243,7 +243,7 @@ export const privacy: Localized<LegalDocument> = {
 				id: "public",
 				title: "4. What is public",
 				blocks: [
-					"Your profile (name, photo, profile type, city, position, club, biography) and your posts are visible to everyone, including search engines. Your email address, exact date of birth, private messages and settings are never public. You can edit or delete your content at any time.",
+					"Your profile (name, photo, profile type, city, position, club, biography) and your posts are visible to everyone, including search engines. Your email address, exact date of birth, height, weight, sex, contract, private messages and settings are never public. You can edit or delete your content at any time.",
 				],
 			},
 			{

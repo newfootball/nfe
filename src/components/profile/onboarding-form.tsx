@@ -4,7 +4,7 @@ import { setPreferredLocale } from "../../lib/locale";
 import type { Locale } from "../../lib/messages";
 import { initProfile, saveOnboarding } from "../../lib/profile";
 import type { OwnProfile } from "../../lib/profile.server";
-import { POSITIONS, USER_TYPES } from "../../lib/profile-contract";
+import { GENDERS, POSITIONS, USER_TYPES } from "../../lib/profile-contract";
 import type { Onboarding } from "../../lib/profile-input";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
 import { latestBirthDate, MIN_AGE } from "../../lib/profile-visibility";
@@ -131,6 +131,7 @@ export function OnboardingForm({
 							...common,
 							userType: type,
 							birthDate: str("birthDate"),
+							gender: str("gender"),
 							position: f.getAll("position"),
 							foot: str("foot"),
 							license: str("license"),
@@ -289,6 +290,23 @@ export function OnboardingForm({
 
 					{type === "PLAYER" && (
 						<Group title={t.pitch}>
+							<fieldset className="space-y-2">
+								<legend className={`${label} mb-2`}>{t.gender}</legend>
+								<div className="flex flex-wrap gap-2">
+									{GENDERS.map((v) => (
+										<label key={v} className={chip}>
+											<input
+												type="radio"
+												name="gender"
+												value={v}
+												required
+												className="absolute inset-0 opacity-0 cursor-pointer"
+											/>
+											{t.genders[v]}
+										</label>
+									))}
+								</div>
+							</fieldset>
 							<fieldset className="space-y-2">
 								<legend className={`${label} mb-2`}>{t.position}</legend>
 								<div className="flex flex-wrap gap-2">

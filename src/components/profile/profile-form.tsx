@@ -27,6 +27,8 @@ import {
 	inputClass,
 	labelClass,
 	Panel,
+	PhysicalFields,
+	readPhysical,
 	SettingsPanel,
 	type Tab,
 } from "./profile-form-fields";
@@ -226,6 +228,7 @@ export function ProfileForm({
 								? f.getAll("foot")
 								: (p?.foot ?? [])) as ProfileEdit["foot"],
 							license: isPlayer ? nullable("license") : (d?.license ?? null),
+							...(isPlayer ? readPhysical(f, d?.contract ?? null) : {}),
 							clubSize: isClub ? Number(str("clubSize")) || null : null,
 							clubPosition: isClub ? nullable("clubPosition") : null,
 							jerseyNumber: !isPlayer
@@ -339,6 +342,7 @@ export function ProfileForm({
 							checked={p?.foot}
 						/>
 						{field("license", t.license, d?.license ?? "", "text", false)}
+						<PhysicalFields locale={locale} details={d} />
 						{scout}
 					</Panel>
 				)}

@@ -4,7 +4,15 @@ import { validate } from "./input";
 export { type Validated, validate } from "./input";
 
 import { PlaceSchema } from "./geo-contract";
-import { LEVELS, POSITIONS, USER_TYPES } from "./profile-contract";
+import {
+	CONTRACTS,
+	GENDERS,
+	HEIGHT_CM,
+	LEVELS,
+	POSITIONS,
+	USER_TYPES,
+	WEIGHT_KG,
+} from "./profile-contract";
 import { latestBirthDate, PUBLIC_FIELDS } from "./profile-visibility";
 
 const text = (max: number, min?: number) =>
@@ -47,6 +55,8 @@ const feet = z
 	.array(z.enum(["LEFT", "RIGHT"]))
 	.check(z.maxLength(2), z.refine(uniqueItems));
 const clubSize = z.int().check(z.gte(1), z.lte(2147483647));
+const between = (range: { min: number; max: number }) =>
+	z.int().check(z.gte(range.min), z.lte(range.max));
 const common = {
 	name: text(128, 2),
 	city: text(255, 2),
@@ -59,6 +69,7 @@ export const OnboardingSchema = z.discriminatedUnion("userType", [
 		...common,
 		userType: z.literal("PLAYER"),
 		birthDate: signUpBirthday,
+		gender: z.enum(GENDERS),
 		position: positions(1),
 		foot: z.enum(["LEFT", "RIGHT", "BOTH"]),
 		license: text(255),
@@ -98,6 +109,11 @@ export const EditProfileSchema = z
 		jerseyNumber: z.optional(z.nullable(z.int().check(z.gte(0), z.lte(99)))),
 		club: z.optional(z.nullable(text(128))),
 		level: z.optional(z.nullable(z.enum(LEVELS))),
+		// undefined keeps the stored private value, null clears it.
+		size: z.optional(z.nullable(between(HEIGHT_CM))),
+		weight: z.optional(z.nullable(between(WEIGHT_KG))),
+		gender: z.optional(z.nullable(z.enum(GENDERS))),
+		contract: z.optional(z.nullable(z.enum(CONTRACTS))),
 		isOpen: z.optional(z.boolean()),
 		publicFields: z.optional(
 			z

@@ -13,7 +13,7 @@ import {
 	withTransaction,
 } from "./auth-context.server";
 import { hiddenFromViewer } from "./listing-visibility.server";
-import { hasLevel, publicProfile } from "./profile-contract";
+import { type Gender, hasLevel, publicProfile } from "./profile-contract";
 import {
 	acl,
 	boundary,
@@ -84,6 +84,10 @@ export function readOwnProfile() {
 						fullName: privateRow.fullName as string | null,
 						birthday: privateRow.birthday as string | null,
 						license: privateRow.license as string | null,
+						size: privateRow.size as number | null,
+						weight: privateRow.weight as number | null,
+						gender: privateRow.gender as Gender | null,
+						contract: privateRow.contract as string | null,
 						clubSize: privateRow.clubSize as number | null,
 						clubPosition: privateRow.clubPosition as string | null,
 					}
@@ -187,6 +191,7 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 		if (data.userType === "COACH" || data.userType === "RECRUITER")
 			details.clubName = data.clubName;
 		if (data.userType === "CLUB") details.fullName = data.clubName;
+		if ("gender" in data) details.gender = data.gender;
 		if ("license" in data) details.license = data.license || null;
 		if (data.userType === "CLUB") {
 			details.clubSize = data.clubSize;
@@ -324,6 +329,16 @@ export function editProfile(input: Validated<ProfileEdit>) {
 			(!hasLevel(p.userType) && (!!v.level || v.isOpen === true))
 		)
 			throw new AuthFailure("invalid");
+		const physical = Object.fromEntries(
+			(["size", "weight", "gender", "contract"] as const)
+				.filter((key) => v[key] !== undefined)
+				.map((key) => [key, v[key]]),
+		);
+		if (
+			p.userType !== "PLAYER" &&
+			Object.values(physical).some((value) => value !== null)
+		)
+			throw new AuthFailure("invalid");
 		const identity = await identityPatch(v, p, d);
 		const point =
 			v.place !== undefined
@@ -351,6 +366,7 @@ export function editProfile(input: Validated<ProfileEdit>) {
 				fullName: v.fullName,
 				birthday: v.birthday ? `${v.birthday}T00:00:00.000Z` : null,
 				license: v.license,
+				...physical,
 				clubSize: v.clubSize,
 				clubPosition: v.clubPosition,
 				...identity.details,

@@ -35,6 +35,12 @@ export const PROFILE_TABS = [
 ] as const;
 export type ProfileTab = (typeof PROFILE_TABS)[number];
 export type Level = (typeof LEVELS)[number];
+export const GENDERS = ["male", "female"] as const;
+export type Gender = (typeof GENDERS)[number];
+export const CONTRACTS = ["AMATEUR", "PRO"] as const;
+export type Contract = (typeof CONTRACTS)[number];
+export const HEIGHT_CM = { min: 100, max: 230 } as const;
+export const WEIGHT_KG = { min: 25, max: 150 } as const;
 const LEVEL_TYPES = ["PLAYER", "COACH", "CLUB"] as const;
 export function hasLevel(userType: unknown) {
 	return (LEVEL_TYPES as readonly unknown[]).includes(userType);

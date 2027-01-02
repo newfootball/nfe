@@ -17,6 +17,12 @@ export const profileMessages = {
 		position: "Postes",
 		foot: "Pied préféré",
 		license: "Licence",
+		size: "Taille (cm)",
+		weight: "Poids (kg)",
+		gender: "Sexe",
+		genders: { male: "Homme", female: "Femme" },
+		contract: "Contrat",
+		contracts: { AMATEUR: "Amateur", PRO: "Professionnel" },
 		clubName: "Nom du club",
 		jerseyNumber: "Numéro",
 		club: "Club actuel",
@@ -45,7 +51,7 @@ export const profileMessages = {
 		emailReadonly:
 			"Ton adresse e-mail est en lecture seule. Le changement sécurisé sera disponible avec le parcours de vérification du compte.",
 		privateNotice:
-			"Ces informations restent privées : date de naissance, nom complet, licence, effectif et fonction dans le club.",
+			"Ces informations restent privées : date de naissance, nom complet, licence, taille, poids, sexe, contrat, effectif et fonction dans le club.",
 		publicFields: "Visible sur mon profil public",
 		publicFieldLabels: {
 			AGE: "Année de naissance",
@@ -115,6 +121,12 @@ export const profileMessages = {
 		position: "Positions",
 		foot: "Preferred foot",
 		license: "License",
+		size: "Height (cm)",
+		weight: "Weight (kg)",
+		gender: "Sex",
+		genders: { male: "Male", female: "Female" },
+		contract: "Contract",
+		contracts: { AMATEUR: "Amateur", PRO: "Professional" },
 		clubName: "Club name",
 		jerseyNumber: "Number",
 		club: "Current club",
@@ -143,7 +155,7 @@ export const profileMessages = {
 		emailReadonly:
 			"Your email address is read-only. Secure email changes will be available with the account verification flow.",
 		privateNotice:
-			"These details remain private: birthday, full name, license, club size and club position.",
+			"These details remain private: birthday, full name, license, height, weight, sex, contract, club size and club position.",
 		publicFields: "Shown on my public profile",
 		publicFieldLabels: {
 			AGE: "Birth year",
