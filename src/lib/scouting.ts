@@ -21,6 +21,13 @@ export const scoutingOptions = (locale: string, input: ScoutingRequest) =>
 			input.foot ?? null,
 			input.minAge ?? null,
 			input.maxAge ?? null,
+			input.minSize ?? null,
+			input.maxSize ?? null,
+			input.minWeight ?? null,
+			input.maxWeight ?? null,
+			input.gender ?? null,
+			input.contract ?? null,
+			input.licensed ?? null,
 			input.page,
 		],
 		queryFn: async () => {

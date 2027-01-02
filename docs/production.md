@@ -469,7 +469,11 @@ Additive, optional columns only:
 - `posts.authorType`: account type of the author, for the post filter. An account type change
   updates it on every post of that account.
 - `private_profiles.scoutVisibleAt` and `profile_locations.size`, `weight`, `gender`, `contract`,
-  `licensed`: reserved for the opt-in physical filters. They stay empty until that change ships.
+  `licensed`: opt-in physical filters. A player accepts them in their profile (off by default);
+  only then are the values copied to `profile_locations`, where verified recruiters filter on them.
+  `licensed` is yes or no, never the licence number, and is null for everyone who did not accept.
+  Opting out or changing account type clears the copies. A player who accepted keeps a row without
+  a city, and `copy` never removes it.
 
 **Before** deploying an image that contains this change, with the same keys as scouting-v1
 (the migration key also reads and writes `posts`):

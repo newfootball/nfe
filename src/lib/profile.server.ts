@@ -91,6 +91,7 @@ export function readOwnProfile() {
 						contract: privateRow.contract as string | null,
 						clubSize: privateRow.clubSize as number | null,
 						clubPosition: privateRow.clubPosition as string | null,
+						scoutVisible: !!privateRow.scoutVisibleAt,
 					}
 				: null,
 		};
@@ -204,6 +205,7 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 			id: viewer.id,
 			read: db,
 			current: p,
+			currentDetails: d,
 			profile,
 			details,
 			point: placePoint(data.place),
@@ -252,12 +254,17 @@ export function changeUserType(input: Validated<UserTypeChange>) {
 					...(scout ? {} : { verifiedAt: null }),
 				},
 			});
-			if (!scout || request)
-				await db.updateRow({
-					...ref,
-					tableId: "private_profiles",
-					data: { scoutVerification: scout ? "PENDING" : null },
-				});
+			// A new account type never inherits the player's search consent.
+			await db.updateRow({
+				...ref,
+				tableId: "private_profiles",
+				data: {
+					scoutVisibleAt: null,
+					...(!scout || request
+						? { scoutVerification: scout ? "PENDING" : null }
+						: {}),
+				},
+			});
 			await syncAuthorType(db, transactionId, id, userType);
 			if (request)
 				await recordVerification(db, transactionId, id, viewer.id, "REQUESTED");
@@ -267,6 +274,7 @@ export function changeUserType(input: Validated<UserTypeChange>) {
 				transactionId,
 				id,
 				{ ...p, userType },
+				{ ...d, scoutVisibleAt: null },
 				undefined,
 			);
 		});
@@ -292,6 +300,7 @@ async function writePair({
 	id,
 	read,
 	current,
+	currentDetails,
 	profile,
 	details,
 	point,
@@ -300,6 +309,7 @@ async function writePair({
 	id: string;
 	read: TablesDB;
 	current: Record<string, unknown>;
+	currentDetails: Record<string, unknown>;
 	profile: Record<string, unknown>;
 	details: Record<string, unknown>;
 	point: Point | null | undefined;
@@ -328,6 +338,7 @@ async function writePair({
 			transactionId,
 			id,
 			{ ...current, ...profile },
+			{ ...currentDetails, ...details },
 			point,
 		);
 		await after?.(db, transactionId);
@@ -360,7 +371,8 @@ export function editProfile(input: Validated<ProfileEdit>) {
 		);
 		if (
 			p.userType !== "PLAYER" &&
-			Object.values(physical).some((value) => value !== null)
+			(v.scoutVisible === true ||
+				Object.values(physical).some((value) => value !== null))
 		)
 			throw new AuthFailure("invalid");
 		const identity = await identityPatch(v, p, d);
@@ -374,6 +386,7 @@ export function editProfile(input: Validated<ProfileEdit>) {
 			id: viewer.id,
 			read: db,
 			current: p,
+			currentDetails: d,
 			point,
 			profile: {
 				name: v.name,
@@ -391,6 +404,13 @@ export function editProfile(input: Validated<ProfileEdit>) {
 				birthday: v.birthday ? `${v.birthday}T00:00:00.000Z` : null,
 				license: v.license,
 				...physical,
+				...(v.scoutVisible === undefined
+					? {}
+					: {
+							scoutVisibleAt: v.scoutVisible
+								? (d.scoutVisibleAt ?? new Date().toISOString())
+								: null,
+						}),
 				clubSize: v.clubSize,
 				clubPosition: v.clubPosition,
 				...identity.details,
@@ -414,6 +434,7 @@ export function editAvailability(input: Validated<Availability>) {
 			id: viewer.id,
 			read: db,
 			current: p,
+			currentDetails: d,
 			point: undefined,
 			profile: {
 				isOpen: input.data.isOpen,

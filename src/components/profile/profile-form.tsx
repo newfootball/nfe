@@ -229,6 +229,7 @@ export function ProfileForm({
 								: (p?.foot ?? [])) as ProfileEdit["foot"],
 							license: isPlayer ? nullable("license") : (d?.license ?? null),
 							...(isPlayer ? readPhysical(f, d?.contract ?? null) : {}),
+							scoutVisible: isPlayer ? f.has("scoutVisible") : undefined,
 							clubSize: isClub ? Number(str("clubSize")) || null : null,
 							clubPosition: isClub ? nullable("clubPosition") : null,
 							jerseyNumber: !isPlayer

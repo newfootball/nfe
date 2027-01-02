@@ -186,7 +186,8 @@ export async function copy(db: TablesDB, databaseId: string, apply: boolean) {
 			counts.updated++;
 			if (apply) await db.updateRow({ ...ref, data });
 		} else if (data) counts.unchanged++;
-		else if (existing && !profile.cityId) {
+		// Players who opted in to physical filters keep a row without a city.
+		else if (existing && !profile.cityId && existing.licensed == null) {
 			counts.removed++;
 			if (apply) await db.deleteRow(ref);
 		}

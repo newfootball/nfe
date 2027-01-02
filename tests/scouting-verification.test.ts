@@ -3,11 +3,13 @@ import { describe, expect, mock, test } from "bun:test";
 mock.module("@tanstack/react-start/server-only", () => ({}));
 const { AuthFailure } = await import("../src/lib/auth-context.server");
 const { scoutedPlayerIds } = await import("../src/lib/scouting.server");
-const { geoPatch, locationPermissions } = await import(
+const { geoPatch, locationPermissions, scoutingDetails } = await import(
 	"../src/lib/profile-db.server"
 );
 const { publicProfile } = await import("../src/lib/profile-contract");
-const { scoutAccess } = await import("../src/lib/scouting-input");
+const { scoutAccess, SavedSearchSchema, ScoutingRequestSchema } = await import(
+	"../src/lib/scouting-input"
+);
 const migration = await import("../scripts/scouting-migration");
 
 const input = {
@@ -127,6 +129,83 @@ describe("scouting access", () => {
 		expect(sent.at(-1)?.q).toContain("distanceLessThan");
 		expect(sent.at(-1)?.q).not.toContain('"attribute":"isOpen"');
 	});
+	test("physical filters only query the opted-in copies, with and without a city", async () => {
+		const physical = {
+			minSize: 170,
+			maxSize: 190,
+			minWeight: 60,
+			maxWeight: 80,
+			gender: "female" as const,
+			contract: "PRO" as const,
+			licensed: false,
+		};
+		for (const place of [input, { radius: 50 as const, page: 1 }]) {
+			const sent: { tableId: string; q: string }[] = [];
+			const read = async (tableId: string, q: string[]) => {
+				sent.push({ tableId, q: q.join("\n") });
+				return [{ $id: "me", userType: "CLUB" }];
+			};
+			await scoutedPlayerIds(
+				{ ...member, role: "admin" },
+				{ ...place, ...physical },
+				read as never,
+			);
+			const last = sent.at(-1);
+			expect(last?.tableId).toBe("profile_locations");
+			for (const part of [
+				'"method":"greaterThanEqual","attribute":"size","values":[170]',
+				'"method":"lessThanEqual","attribute":"size","values":[190]',
+				'"method":"greaterThanEqual","attribute":"weight","values":[60]',
+				'"method":"lessThanEqual","attribute":"weight","values":[80]',
+				'"attribute":"gender","values":["female"]',
+				'"attribute":"contract","values":["PRO"]',
+				'"attribute":"licensed","values":[false]',
+				'"attribute":"userType","values":["PLAYER"]',
+			])
+				expect(last?.q).toContain(part);
+			expect(last?.q).not.toContain("isOnboarded");
+			expect(last?.q.includes("distanceLessThan")).toBe("city" in place);
+			expect(last?.q.includes('"attribute":"isOpen"')).toBe(!("city" in place));
+		}
+	});
+	test("inverted physical ranges are refused and the longest search fits its column", () => {
+		const parse = (v: object) =>
+			ScoutingRequestSchema.safeParse({ radius: 50, page: 1, ...v }).success;
+		expect(parse({ minSize: 170, maxSize: 170 })).toBe(true);
+		for (const bad of [
+			{ minSize: 180, maxSize: 170 },
+			{ minWeight: 80, maxWeight: 70 },
+			{ minSize: 99 },
+			{ maxWeight: 151 },
+			{ contract: "FEDERAL" },
+			{ licensed: "true" },
+		])
+			expect(parse(bad)).toBe(false);
+		const search = {
+			city: `N${"9".repeat(19)}`,
+			lon: -179.1234567890123,
+			lat: -89.12345678901234,
+			radius: 100,
+			position: "DEFENSIVE_MIDFIELDER",
+			level: "REGIONAL",
+			open: true,
+			foot: "RIGHT",
+			minAge: 15,
+			maxAge: 60,
+			minSize: 100,
+			maxSize: 230,
+			minWeight: 100,
+			maxWeight: 150,
+			gender: "female",
+			contract: "AMATEUR",
+			licensed: false,
+			label: '"'.repeat(255),
+		};
+		const saved = SavedSearchSchema.safeParse({ name: "n", search });
+		expect(saved.error?.issues ?? []).toEqual([]);
+		expect(saved.data?.search).toEqual(search as never);
+		expect(JSON.stringify(saved.data?.search).length).toBeLessThan(1000);
+	});
 	test("admins scout without a verification row", async () => {
 		const r = reader("PLAYER", null);
 		await scoutedPlayerIds({ ...member, role: "admin" }, input, r.read);
@@ -182,7 +261,73 @@ describe("coordinates are not world-readable", () => {
 	});
 });
 
+describe("searchable player details", () => {
+	const details = {
+		size: 171,
+		weight: 63,
+		gender: "female",
+		contract: "AMATEUR",
+		license: "LIC-123",
+		scoutVisibleAt: "2027-01-02T00:00:00.000Z",
+	};
+	const none = {
+		size: null,
+		weight: null,
+		gender: null,
+		contract: null,
+		licensed: null,
+	};
+	test("only opted-in players are copied, without the licence number", () => {
+		const copied = scoutingDetails("PLAYER", details);
+		expect(copied).toEqual({
+			size: 171,
+			weight: 63,
+			gender: "female",
+			contract: "AMATEUR",
+			licensed: true,
+		});
+		expect(JSON.stringify(copied)).not.toContain("LIC-123");
+		expect(
+			scoutingDetails("PLAYER", { ...details, scoutVisibleAt: null }),
+		).toEqual(none);
+		for (const type of ["CLUB", "COACH", "RECRUITER", "USER"])
+			expect(scoutingDetails(type, details)).toEqual(none);
+	});
+	test("imported values outside the contract stay out of the search", () => {
+		expect(
+			scoutingDetails("PLAYER", {
+				scoutVisibleAt: details.scoutVisibleAt,
+				contract: "FEDERAL",
+				gender: "",
+				license: "",
+			}),
+		).toEqual({ ...none, licensed: false });
+	});
+});
 describe("scouting migration", () => {
+	test("copy removes stale rows but spares opted-in players without a city", async () => {
+		const tables: Record<string, object[]> = {
+			profiles: ["stale", "optedIn"].map(($id) => ({
+				$id,
+				userType: "PLAYER",
+				clubFolded: null,
+			})),
+			profile_locations: [
+				{ $id: "stale", licensed: null },
+				{ $id: "optedIn", licensed: false },
+			],
+		};
+		const deleted: string[] = [];
+		const db = {
+			listRows: async ({ tableId }: { tableId: string }) => ({
+				rows: tables[tableId] ?? [],
+			}),
+			deleteRow: async ({ rowId }: { rowId: string }) => deleted.push(rowId),
+		};
+		const counts = await migration.copy(db as never, "db", true);
+		expect(deleted).toEqual(["stale"]);
+		expect(counts.removed).toBe(1);
+	});
 	test("searchable club names come from the public row only", () => {
 		const clubs = new Map([["c1", { $id: "c1", name: "Étoile FC" }]]);
 		const fold = (row: object) =>

@@ -11,6 +11,7 @@ import {
 	Client,
 	type Models,
 	Permission,
+	Query,
 	Role,
 	TablesDB,
 	Users,
@@ -22,7 +23,7 @@ import { expectOnboarding } from "./signed-in";
 
 const { endpoint, state } = localStacks.profile;
 
-const databaseId = process.env.START_APPWRITE_DATABASE;
+const databaseId = process.env.START_APPWRITE_DATABASE ?? "";
 if (!databaseId) throw new Error("Isolated profile database required");
 
 const origin = suiteOrigin("profile");
@@ -83,6 +84,60 @@ const postCall = (page: Page) =>
 	page.waitForRequest(
 		(r) => r.url().includes("/_serverFn/") && r.method() === "POST",
 	);
+// The opted-in copies are searchable without a city, private, and gone after opt-out.
+async function proveScoutVisibility(page: Page, userId: string) {
+	const ref = { databaseId, tableId: "profile_locations", rowId: userId };
+	const details = () =>
+		db.getRow({ databaseId, tableId: "private_profiles", rowId: userId });
+	const found = async (...queries: string[]) =>
+		(
+			await db.listRows({
+				databaseId,
+				tableId: "profile_locations",
+				queries: [Query.equal("$id", userId), ...queries],
+			})
+		).rows.length;
+	expect(await db.getRow(ref)).toMatchObject({
+		size: 171,
+		weight: 63,
+		gender: "female",
+		contract: "AMATEUR",
+		licensed: true,
+	});
+	expect(
+		await found(
+			Query.greaterThanEqual("size", 171),
+			Query.lessThanEqual("weight", 63),
+			Query.equal("gender", "female"),
+			Query.equal("contract", "AMATEUR"),
+			Query.equal("licensed", [true]),
+		),
+	).toBe(1);
+	expect(await found(Query.equal("licensed", [false]))).toBe(0);
+	expect(await found(Query.greaterThanEqual("size", 172))).toBe(0);
+	// A row without a point neither matches nor breaks a distance search.
+	await db.updateRow({ ...ref, data: { cityLocation: null } });
+	expect(
+		await found(
+			Query.distanceLessThan("cityLocation", [2.35, 48.85], 50_000, true),
+		),
+	).toBe(0);
+	await expect(new TablesDB(base()).getRow(ref)).rejects.toMatchObject({
+		code: 404,
+	});
+	await page.goto("/en/profile/edit-user");
+	await page.getByRole("tab", { name: "On the pitch" }).click();
+	const visible = page.getByRole("checkbox", {
+		name: "Visible to verified recruiters",
+	});
+	await expect(visible).toBeChecked();
+	await visible.uncheck({ force: true });
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	await expect.poll(async () => (await details()).scoutVisibleAt).toBeNull();
+	expect((await details()).size).toBe(171);
+	expect(await found(Query.isNotNull("licensed"))).toBe(0);
+	expect(await found(Query.isNotNull("size"))).toBe(0);
+}
 async function rpcUrl(name: string) {
 	const dir = `${import.meta.dirname}/../dist/server/assets`;
 	for (const path of await readdir(dir)) {
@@ -398,6 +453,11 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 			await page
 				.getByRole("combobox", { name: "Contract", exact: true })
 				.selectOption("AMATEUR");
+			const visible = page.getByRole("checkbox", {
+				name: "Visible to verified recruiters",
+			});
+			await expect(visible).not.toBeChecked();
+			await visible.check({ force: true });
 		}
 		const edit = postCall(page);
 		await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -416,6 +476,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 				gender: "female",
 				contract: "AMATEUR",
 			});
+		if (type === "PLAYER") await proveScoutVisibility(page, user.$id);
 		await page.reload();
 		await expect(page.getByTestId("profile-name")).toHaveText(editName);
 		await page

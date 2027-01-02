@@ -926,6 +926,116 @@ test("posts filter by author type, through type changes and the migration", asyn
 	).toBe(true);
 });
 
+test("physical filters list only opted-in players, for verified recruiters", async ({
+	page,
+	context,
+	request,
+}) => {
+	const player = fixture.actors[1]!,
+		recruiter = fixture.actors[3]!;
+	expect(recruiter.type).toBe("RECRUITER");
+	const edit = (scoutVisible: boolean) =>
+		mutate(
+			request,
+			"saveProfile",
+			{
+				name: "Filtered Player",
+				biography: null,
+				localisation: null,
+				fullName: null,
+				birthday: null,
+				position: ["STRIKER"],
+				foot: ["RIGHT"],
+				license: "PRIVATE-LICENCE-NUMBER",
+				clubSize: null,
+				clubPosition: null,
+				isOpen: true,
+				size: 180,
+				weight: 75,
+				gender: "male",
+				contract: "AMATEUR",
+				scoutVisible,
+			},
+			1,
+		);
+	const search = async (filters: object, actor = 3) => {
+		const r = await call<{ users: { id: string }[] }>(
+			request,
+			"getScouting",
+			{ radius: 50, page: 1, ...filters },
+			actor,
+		);
+		return r.result.ok ? r.result.value.users.map((u) => u.id) : r.result.error;
+	};
+	const verify = (scoutVerification: string) =>
+		admin.updateRow({
+			databaseId,
+			tableId: "private_profiles",
+			rowId: recruiter.id,
+			data: { scoutVerification },
+		});
+	await verify("PENDING");
+	await edit(false);
+	expect(await search({ minSize: 180 })).toBe("forbidden");
+	await verify("VERIFIED");
+	for (const filters of [{ minSize: 100 }, { licensed: true }])
+		expect(await search(filters)).toEqual([]);
+	expect(await search({ licensed: false })).toEqual([]);
+	await edit(true);
+	for (const filters of [
+		{ minSize: 180, maxSize: 180 },
+		{ minWeight: 75, maxWeight: 75 },
+		{ gender: "male", contract: "AMATEUR", licensed: true },
+	])
+		expect(await search(filters)).toEqual([player.id]);
+	for (const filters of [
+		{ minSize: 181 },
+		{ maxWeight: 74 },
+		{ gender: "female" },
+		{ contract: "PRO" },
+		{ licensed: false },
+	])
+		expect(await search(filters)).toEqual([]);
+	const paris = { city: "N1", lon: 2.35, lat: 48.85 };
+	expect(await search({ ...paris, minSize: 180 })).toEqual([]);
+	const row = { databaseId, tableId: "profile_locations", rowId: player.id };
+	await admin.updateRow({ ...row, data: { cityLocation: [2.35, 48.85] } });
+	expect(await search({ ...paris, minSize: 180 })).toEqual([player.id]);
+	expect(await search({ ...paris, minSize: 181 })).toEqual([]);
+	await denied(() => anon.getRow(row));
+
+	await context.addCookies([
+		{ name: "nfe-session-dev", value: recruiter.secret, url: origin },
+	]);
+	await page.setViewportSize({ width: 390, height: 900 });
+	await page.goto("/fr/scouting");
+	await page.waitForLoadState("networkidle");
+	await page.getByText("Critères physiques et licence").click();
+	const result = page.getByText("Filtered Player");
+	await page.getByLabel("Taille min.").selectOption("180");
+	// No wait in between: a quick second change keeps the first filter.
+	await page.getByLabel("Licencié").selectOption("true");
+	await expect(page).toHaveURL(/minSize=180.*licensed=true/);
+	await expect(result).toBeVisible();
+	await page.reload();
+	await expect(page.getByLabel("Taille min.")).toHaveValue("180");
+	await expect(page.getByLabel("Licencié")).toHaveValue("true");
+	await expect(result).toBeVisible();
+	expect(await page.content()).not.toContain("PRIVATE-LICENCE-NUMBER");
+	await page.screenshot({
+		path: test.info().outputPath("physical-filters.png"),
+		fullPage: true,
+	});
+	await page.getByLabel("Licencié").selectOption("false");
+	await expect(page).toHaveURL(/licensed=false/);
+	await expect(result).toHaveCount(0);
+	await edit(false);
+	expect(await search({ minSize: 180 })).toEqual([]);
+	expect(await search({ ...paris, minSize: 180 })).toEqual([]);
+	// Opting out of the filters leaves the ordinary city search untouched.
+	expect(await search(paris)).toEqual([player.id]);
+});
+
 test("declared synthetic performance: 100 successful requests per scenario, raw timings and call structure", async ({
 	request,
 }) => {

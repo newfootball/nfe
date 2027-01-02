@@ -1,6 +1,14 @@
 import { z } from "zod/mini";
 import { PlaceIdSchema, SCOUTING_RADII } from "./geo-contract";
-import { LEVELS, POSITIONS, type USER_TYPES } from "./profile-contract";
+import {
+	CONTRACTS,
+	GENDERS,
+	HEIGHT_CM,
+	LEVELS,
+	POSITIONS,
+	type USER_TYPES,
+	WEIGHT_KG,
+} from "./profile-contract";
 import { MIN_AGE } from "./profile-visibility";
 
 export const SCOUTING_PAGE_SIZE = 20;
@@ -18,7 +26,26 @@ export const SCOUTING_MAX_AGE = 60;
 const age = z.optional(
 	z.int().check(z.gte(SCOUTING_MIN_AGE), z.lte(SCOUTING_MAX_AGE)),
 );
+const between = (range: { min: number; max: number }) =>
+	z.optional(z.int().check(z.gte(range.min), z.lte(range.max)));
+// Matched against the details of players who accepted to be searched on them.
+export const physicalFilters = {
+	minSize: between(HEIGHT_CM),
+	maxSize: between(HEIGHT_CM),
+	minWeight: between(WEIGHT_KG),
+	maxWeight: between(WEIGHT_KG),
+	gender: z.optional(z.enum(GENDERS)),
+	contract: z.optional(z.enum(CONTRACTS)),
+	licensed: z.optional(z.boolean()),
+};
+const PHYSICAL_KEYS = Object.keys(
+	physicalFilters,
+) as (keyof typeof physicalFilters)[];
+export type PhysicalFilters = z.infer<z.ZodMiniObject<typeof physicalFilters>>;
+export const hasPhysicalFilter = (v: PhysicalFilters) =>
+	PHYSICAL_KEYS.some((key) => v[key] !== undefined);
 const filters = {
+	...physicalFilters,
 	city: PlaceIdSchema,
 	lon: z.number().check(z.gte(-180), z.lte(180)),
 	lat: z.number().check(z.gte(-90), z.lte(90)),
@@ -30,10 +57,16 @@ const filters = {
 	minAge: age,
 	maxAge: age,
 };
-const ageOrder = <T extends { minAge?: number; maxAge?: number }>() =>
+const ordered = (min?: number, max?: number) =>
+	min === undefined || max === undefined || min <= max;
+const rangeOrder = <
+	T extends PhysicalFilters & { minAge?: number; maxAge?: number },
+>() =>
 	z.refine<T>(
 		(v) =>
-			v.minAge === undefined || v.maxAge === undefined || v.minAge <= v.maxAge,
+			ordered(v.minAge, v.maxAge) &&
+			ordered(v.minSize, v.maxSize) &&
+			ordered(v.minWeight, v.maxWeight),
 	);
 // Without a city the search lists the most recent players open to opportunities.
 export const ScoutingRequestSchema = z
@@ -45,7 +78,7 @@ export const ScoutingRequestSchema = z
 		page: z._default(z.int().check(z.gte(1), z.lte(50)), 1),
 	})
 	.check(
-		ageOrder(),
+		rangeOrder(),
 		z.refine(
 			(v) =>
 				(v.city === undefined) === (v.lon === undefined) &&
@@ -61,7 +94,7 @@ const SavedSearchQuerySchema = z
 		...filters,
 		label: z.string().check(z.trim(), z.minLength(1), z.maxLength(255)),
 	})
-	.check(ageOrder());
+	.check(rangeOrder());
 export type SavedSearchQuery = z.infer<typeof SavedSearchQuerySchema>;
 // Searches saved when the minimum age was lower are raised to the current one.
 export function parseSavedSearch(json: string): SavedSearchQuery | null {

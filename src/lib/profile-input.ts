@@ -114,6 +114,8 @@ export const EditProfileSchema = z
 		weight: z.optional(z.nullable(between(WEIGHT_KG))),
 		gender: z.optional(z.nullable(z.enum(GENDERS))),
 		contract: z.optional(z.nullable(z.enum(CONTRACTS))),
+		// Opt-in: verified recruiters may filter on the private player details.
+		scoutVisible: z.optional(z.boolean()),
 		isOpen: z.optional(z.boolean()),
 		publicFields: z.optional(
 			z

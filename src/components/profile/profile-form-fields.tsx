@@ -174,19 +174,36 @@ export function PhysicalFields({
 	);
 	const contract = details?.contract ?? null;
 	return (
-		<div className="grid gap-4 sm:grid-cols-2">
-			{number("size", HEIGHT_CM)}
-			{number("weight", WEIGHT_KG)}
-			{select(
-				"gender",
-				details?.gender,
-				GENDERS.map((v) => [v, t.genders[v]]),
-			)}
-			{select(
-				"contract",
-				isContract(contract) ? contract : null,
-				CONTRACTS.map((v) => [v, t.contracts[v]]),
-			)}
-		</div>
+		<>
+			<div className="grid gap-4 sm:grid-cols-2">
+				{number("size", HEIGHT_CM)}
+				{number("weight", WEIGHT_KG)}
+				{select(
+					"gender",
+					details?.gender,
+					GENDERS.map((v) => [v, t.genders[v]]),
+				)}
+				{select(
+					"contract",
+					isContract(contract) ? contract : null,
+					CONTRACTS.map((v) => [v, t.contracts[v]]),
+				)}
+			</div>
+			<div className="space-y-2">
+				<label className={`${chip} inline-block`}>
+					<input
+						type="checkbox"
+						name="scoutVisible"
+						defaultChecked={details?.scoutVisible}
+						aria-describedby="scout-visible-hint"
+						className="absolute inset-0 opacity-0 cursor-pointer"
+					/>
+					{t.scoutVisible}
+				</label>
+				<p id="scout-visible-hint" className="text-sm text-muted-foreground">
+					{t.scoutVisibleHint}
+				</p>
+			</div>
+		</>
 	);
 }

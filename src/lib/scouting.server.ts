@@ -17,6 +17,7 @@ import { authorDTO, type ExploreUser } from "./feed-contract";
 import { excludeHidden } from "./listing-visibility.server";
 import { birthYearRange } from "./profile-visibility";
 import {
+	hasPhysicalFilter,
 	SCOUTING_PAGE_SIZE,
 	type ScoutingRequest,
 	scoutAccess,
@@ -70,6 +71,8 @@ export async function scoutedPlayerIds(
 		input.city !== undefined &&
 		input.lon !== undefined &&
 		input.lat !== undefined;
+	// Private details are only copied there by players who opted in.
+	const physical = hasPhysicalFilter(input);
 	// Without a city, public profile rows list the most recent open players.
 	const queries = near
 		? [
@@ -84,7 +87,7 @@ export async function scoutedPlayerIds(
 			]
 		: [
 				Query.equal("userType", "PLAYER"),
-				Query.equal("isOnboarded", true),
+				...(physical ? [] : [Query.equal("isOnboarded", true)]),
 				Query.equal("isOpen", true),
 				...page,
 			];
@@ -99,7 +102,21 @@ export async function scoutedPlayerIds(
 		queries.push(Query.greaterThanEqual("birthYear", born.from));
 	if (born.to !== undefined)
 		queries.push(Query.lessThanEqual("birthYear", born.to));
-	const located = await read(near ? "profile_locations" : "profiles", queries);
+	for (const [column, min, max] of [
+		["size", input.minSize, input.maxSize],
+		["weight", input.minWeight, input.maxWeight],
+	] as const) {
+		if (min !== undefined) queries.push(Query.greaterThanEqual(column, min));
+		if (max !== undefined) queries.push(Query.lessThanEqual(column, max));
+	}
+	if (input.gender) queries.push(Query.equal("gender", input.gender));
+	if (input.contract) queries.push(Query.equal("contract", input.contract));
+	if (input.licensed !== undefined)
+		queries.push(Query.equal("licensed", input.licensed));
+	const located = await read(
+		near || physical ? "profile_locations" : "profiles",
+		queries,
+	);
 	return {
 		ids: located.slice(0, SCOUTING_PAGE_SIZE).map((r) => r.$id),
 		hasNext: located.length > SCOUTING_PAGE_SIZE,

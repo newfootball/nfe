@@ -51,7 +51,10 @@ export const profileMessages = {
 		emailReadonly:
 			"Ton adresse e-mail est en lecture seule. Le changement sécurisé sera disponible avec le parcours de vérification du compte.",
 		privateNotice:
-			"Ces informations restent privées : date de naissance, nom complet, licence, taille, poids, sexe, contrat, effectif et fonction dans le club.",
+			"Ces informations n'apparaissent jamais sur ton profil public : date de naissance, nom complet, licence, taille, poids, sexe, contrat, effectif et fonction dans le club.",
+		scoutVisible: "Visible par les recruteurs vérifiés",
+		scoutVisibleHint:
+			"Désactivé par défaut. Si tu l'actives, les recruteurs et clubs vérifiés peuvent te trouver en filtrant par taille, poids, sexe, contrat et licence (oui ou non). Ils ne voient ni ces valeurs sur ton profil, ni ton numéro de licence. Tu peux le désactiver à tout moment.",
 		publicFields: "Visible sur mon profil public",
 		publicFieldLabels: {
 			AGE: "Année de naissance",
@@ -155,7 +158,10 @@ export const profileMessages = {
 		emailReadonly:
 			"Your email address is read-only. Secure email changes will be available with the account verification flow.",
 		privateNotice:
-			"These details remain private: birthday, full name, license, height, weight, sex, contract, club size and club position.",
+			"These details never appear on your public profile: birthday, full name, license, height, weight, sex, contract, club size and club position.",
+		scoutVisible: "Visible to verified recruiters",
+		scoutVisibleHint:
+			"Off by default. When on, verified recruiters and clubs can find you by filtering on height, weight, sex, contract and license (yes or no). Your profile never shows them these values or your license number. You can turn it off at any time.",
 		publicFields: "Shown on my public profile",
 		publicFieldLabels: {
 			AGE: "Birth year",

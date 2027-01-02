@@ -7,6 +7,10 @@ import { FeedPending } from "../components/feed/posts";
 import { CityField } from "../components/geo/city-field";
 import { Icon } from "../components/home/icon";
 import {
+	filterControl as control,
+	PhysicalFilterFields,
+} from "../components/scouting/physical-filters";
+import {
 	ScoutLists,
 	ShortlistToggle,
 } from "../components/scouting/scout-lists";
@@ -22,6 +26,7 @@ import { LEVELS, POSITIONS } from "../lib/profile-contract";
 import { positionMessages, profileMessages } from "../lib/profile-messages";
 import { scoutingOptions } from "../lib/scouting";
 import {
+	physicalFilters,
 	type SavedSearchQuery,
 	SCOUTING_MAX_AGE,
 	SCOUTING_MIN_AGE,
@@ -52,6 +57,13 @@ const ScoutingSearchSchema = z.object({
 	foot: optional(z.enum(["LEFT", "RIGHT"])),
 	minAge: optional(z.pipe(z.coerce.number(), ageSchema)),
 	maxAge: optional(z.pipe(z.coerce.number(), ageSchema)),
+	minSize: z.catch(physicalFilters.minSize, undefined),
+	maxSize: z.catch(physicalFilters.maxSize, undefined),
+	minWeight: z.catch(physicalFilters.minWeight, undefined),
+	maxWeight: z.catch(physicalFilters.maxWeight, undefined),
+	gender: z.catch(physicalFilters.gender, undefined),
+	contract: z.catch(physicalFilters.contract, undefined),
+	licensed: z.catch(physicalFilters.licensed, undefined),
 	page: optional(z.pipe(z.coerce.number(), z.int().check(z.gte(1), z.lte(50)))),
 });
 type ScoutingSearch = z.infer<typeof ScoutingSearchSchema>;
@@ -74,17 +86,22 @@ function request(search: ScoutingSearch, place: Place | null): ScoutingRequest {
 		position: search.position,
 		level: search.level,
 		open: search.open ? true : undefined,
-		...ages(search),
+		minAge: search.minAge,
+		maxAge: upper(search.minAge, search.maxAge),
+		minSize: search.minSize,
+		maxSize: upper(search.minSize, search.maxSize),
+		minWeight: search.minWeight,
+		maxWeight: upper(search.minWeight, search.maxWeight),
+		gender: search.gender,
+		contract: search.contract,
+		licensed: search.licensed,
 		foot: search.foot,
 		page: search.page ?? 1,
 	};
 }
-// An inverted range from a hand-edited URL keeps only the lower bound.
-function ages(search: ScoutingSearch) {
-	const { minAge, maxAge } = search;
-	return minAge !== undefined && maxAge !== undefined && minAge > maxAge
-		? { minAge, maxAge: undefined }
-		: { minAge, maxAge };
+// An inverted range keeps only the lower bound.
+function upper(min: number | undefined, max: number | undefined) {
+	return min !== undefined && max !== undefined && min > max ? undefined : max;
 }
 const unlocated = {
 	city: undefined,
@@ -186,8 +203,6 @@ export const Route = createFileRoute("/$locale/scouting")({
 	head: ({ match, params }) => titleHead(match, params.locale, "scouting"),
 	component: Page,
 });
-const control =
-	"w-full h-10 rounded-md border border-hair bg-transparent px-3 text-[14px] outline-none focus:border-primary";
 function Page() {
 	const { access, own } = Route.useLoaderData();
 	const { locale } = Route.useRouteContext();
@@ -215,7 +230,10 @@ function Page() {
 			</div>
 		);
 	const go = (patch: Partial<ScoutingSearch>) =>
-		void navigate({ search: { ...search, page: undefined, ...patch } });
+		// The pending location, so two quick changes keep both filters.
+		void navigate({
+			search: (latest) => ({ ...latest, page: undefined, ...patch }),
+		});
 	const pick = (next: Place) =>
 		go({ city: next.id, label: next.label, lon: next.lon, lat: next.lat });
 	return (
@@ -376,6 +394,7 @@ function Page() {
 				{(search.minAge !== undefined || search.maxAge !== undefined) && (
 					<p className="text-[12px] text-muted-foreground">{t.ageHint}</p>
 				)}
+				<PhysicalFilterFields locale={locale} value={search} onChange={go} />
 			</header>
 			{!located && (
 				<p className="px-4 pt-4 text-[13px] text-muted-foreground sm:px-0">
