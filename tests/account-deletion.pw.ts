@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type APIRequestContext, expect, test } from "@playwright/test";
@@ -18,26 +18,15 @@ const fixture = JSON.parse(await readFile(`${state}/fixture.json`, "utf8")) as {
 };
 const [a, b, admin] = fixture.actors;
 if (!a || !b || !admin) throw new Error("A/B/admin fixtures missing");
+const manifest = await readFile(
+	`${testDirectory}/../dist/server/server.js`,
+	"utf8",
+);
 const ids = new Map<string, string>();
-for (const file of await readdir(`${testDirectory}/../dist/server/assets`)) {
-	if (!file.endsWith(".js")) continue;
-	const code = await readFile(
-		`${testDirectory}/../dist/server/assets/${file}`,
-		"utf8",
-	);
-	for (const name of [
-		"deleteOwnAccount",
-		"recoverAccountDeletion",
-		"readAsset",
-		"getPublicProfile",
-		"signIn",
-	]) {
-		const start = code.indexOf(`var ${name} = createServerFn(`);
-		if (start < 0) continue;
-		const match = code.slice(start).match(/createSsrRpc\("([a-f0-9]+)"/);
-		if (match?.[1]) ids.set(name, match[1]);
-	}
-}
+for (const [, id, name] of manifest.matchAll(
+	/"([a-f0-9]+)": \{\s*functionName: "(\w+)_createServerFn_handler"/g,
+))
+	if (id && name) ids.set(name, id);
 async function call(
 	request: APIRequestContext,
 	name: string,
@@ -473,13 +462,14 @@ test("recovery: finish after Auth removal and retain foreign data", async ({
 		await expect(
 			db.getRow(ref("notification_recovery_v1", id)),
 		).rejects.toMatchObject({ code: 404 });
-	for (const table of ["profiles", "private_profiles"])
+	for (const table of ["profile_locations", "profiles", "private_profiles"])
 		await expect(db.getRow(ref(table, a.id))).rejects.toMatchObject({
 			code: 404,
 		});
 	await expect(
 		new Users(client(credentials.proofKey)).get({ userId: a.id }),
 	).rejects.toMatchObject({ code: 404 });
+	expect((await db.getRow(ref("profile_locations", b.id))).$id).toBe(b.id);
 	expect((await db.getRow(ref("messages", "acct-foreign"))).fromUserId).toBe(
 		b.id,
 	);
@@ -542,7 +532,7 @@ test("recovery: finish after Auth removal and retain foreign data", async ({
 	}
 });
 
-test("normal: mounted own deletion blocks on ambiguous allocation", async ({
+test("normal: mounted own deletion waits for a recent unfinished upload", async ({
 	page,
 	context,
 	request,
@@ -588,8 +578,7 @@ test("normal: mounted own deletion blocks on ambiguous allocation", async ({
 		tableId: "account_lifecycle_anchors",
 		rowId: blocked.id,
 	});
-	let blockedPhase = false;
-	for (let i = 0; i < 150 && !blockedPhase; i++) {
+	const recover = async () => {
 		const result = (await call(
 			request,
 			"recoverAccountDeletion",
@@ -598,9 +587,11 @@ test("normal: mounted own deletion blocks on ambiguous allocation", async ({
 		)) as { ok: boolean; value?: { phase: string; done: boolean } };
 		expect(result.ok).toBe(true);
 		expect(result.value?.done).toBe(false);
-		blockedPhase = result.value?.phase === "BLOCKED";
-	}
-	expect(blockedPhase).toBe(true);
+		return result.value?.phase;
+	};
+	let phase: string | undefined;
+	for (let i = 0; i < 150 && phase !== "ASSETS"; i++) phase = await recover();
+	for (let i = 0; i < 3; i++) expect(await recover()).toBe("ASSETS");
 });
 
 test("normal: foreign shared reference blocks purge and retains exact versions", async ({
