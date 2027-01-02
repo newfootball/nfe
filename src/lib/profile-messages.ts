@@ -12,6 +12,8 @@ export const profileMessages = {
 		city: "Ville",
 		biography: "Biographie",
 		birthDate: "Date de naissance",
+		minimumAge: (age: number) =>
+			`Tu dois avoir au moins ${age} ans pour utiliser NFE.`,
 		position: "Postes",
 		foot: "Pied préféré",
 		license: "Licence",
@@ -108,6 +110,8 @@ export const profileMessages = {
 		city: "City",
 		biography: "Biography",
 		birthDate: "Date of birth",
+		minimumAge: (age: number) =>
+			`You must be at least ${age} years old to use NFE.`,
 		position: "Positions",
 		foot: "Preferred foot",
 		license: "License",

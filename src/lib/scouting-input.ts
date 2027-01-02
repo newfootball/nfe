@@ -1,6 +1,7 @@
 import { z } from "zod/mini";
 import { PlaceIdSchema, SCOUTING_RADII } from "./geo-contract";
 import { LEVELS, POSITIONS, type USER_TYPES } from "./profile-contract";
+import { MIN_AGE } from "./profile-visibility";
 
 export const SCOUTING_PAGE_SIZE = 20;
 export const ScoutingRadiusSchema = z.union(
@@ -12,7 +13,7 @@ export const ScoutingRadiusSchema = z.union(
 		z.ZodMiniLiteral<200>,
 	],
 );
-export const SCOUTING_MIN_AGE = 14;
+export const SCOUTING_MIN_AGE = MIN_AGE;
 export const SCOUTING_MAX_AGE = 60;
 const age = z.optional(
 	z.int().check(z.gte(SCOUTING_MIN_AGE), z.lte(SCOUTING_MAX_AGE)),
@@ -55,13 +56,25 @@ export type ScoutingRequest = z.infer<typeof ScoutingRequestSchema>;
 export const SHORTLIST_LIMIT = 100;
 export const SAVED_SEARCH_LIMIT = 20;
 const rowId = z.string().check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/));
-export const SavedSearchQuerySchema = z
+const SavedSearchQuerySchema = z
 	.strictObject({
 		...filters,
 		label: z.string().check(z.trim(), z.minLength(1), z.maxLength(255)),
 	})
 	.check(ageOrder());
 export type SavedSearchQuery = z.infer<typeof SavedSearchQuerySchema>;
+// Searches saved when the minimum age was lower are raised to the current one.
+export function parseSavedSearch(json: string): SavedSearchQuery | null {
+	try {
+		const raw = JSON.parse(json);
+		for (const key of ["minAge", "maxAge"])
+			if (typeof raw?.[key] === "number")
+				raw[key] = Math.max(raw[key], SCOUTING_MIN_AGE);
+		return SavedSearchQuerySchema.safeParse(raw).data ?? null;
+	} catch {
+		return null;
+	}
+}
 export const SavedSearchSchema = z.strictObject({
 	name: z.string().check(z.trim(), z.minLength(1), z.maxLength(64)),
 	search: SavedSearchQuerySchema,

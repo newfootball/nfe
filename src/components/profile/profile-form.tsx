@@ -12,7 +12,12 @@ import {
 } from "../../lib/profile-contract";
 import type { ProfileEdit } from "../../lib/profile-input";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
-import { PUBLIC_FIELDS, type PublicField } from "../../lib/profile-visibility";
+import {
+	birthdayAllowed,
+	latestBirthDate,
+	PUBLIC_FIELDS,
+	type PublicField,
+} from "../../lib/profile-visibility";
 import { CityField, readCityText, readPlace } from "../geo/city-field";
 import { AvatarEditor } from "../media/avatar-editor";
 import { Button } from "../ui/button";
@@ -43,6 +48,11 @@ export function ProfileForm({
 	const p = own.profile;
 	const d = own.details;
 	const type = p?.userType;
+	const storedBirthday = d?.birthday?.slice(0, 10) ?? null;
+	const latestBirthday =
+		storedBirthday && !birthdayAllowed(storedBirthday, null)
+			? storedBirthday
+			: latestBirthDate();
 	const isPlayer = type === "PLAYER";
 	const isClub = type === "CLUB";
 	const hasBirth = isPlayer || type === "COACH" || type === "RECRUITER";
@@ -112,7 +122,7 @@ export function ProfileForm({
 				min={kind === "number" ? 1 : undefined}
 				max={
 					kind === "date"
-						? new Date().toISOString().slice(0, 10)
+						? latestBirthday
 						: kind === "number"
 							? 2147483647
 							: undefined
@@ -208,9 +218,7 @@ export function ProfileForm({
 							localisation: place?.label ?? (readCityText(f) || null),
 							place,
 							fullName: isClub ? (d?.fullName ?? null) : nullable("fullName"),
-							birthday: hasBirth
-								? nullable("birthDate")
-								: (d?.birthday?.slice(0, 10) ?? null),
+							birthday: hasBirth ? nullable("birthDate") : storedBirthday,
 							position: (isPlayer
 								? f.getAll("position")
 								: (p?.position ?? [])) as ProfileEdit["position"],
@@ -296,7 +304,7 @@ export function ProfileForm({
 								field(
 									"birthDate",
 									t.birthDate,
-									d?.birthday?.slice(0, 10) ?? "",
+									storedBirthday ?? "",
 									"date",
 									false,
 								)}

@@ -5,7 +5,7 @@ export { type Validated, validate } from "./input";
 
 import { PlaceSchema } from "./geo-contract";
 import { LEVELS, POSITIONS, USER_TYPES } from "./profile-contract";
-import { PUBLIC_FIELDS } from "./profile-visibility";
+import { latestBirthDate, PUBLIC_FIELDS } from "./profile-visibility";
 
 const text = (max: number, min?: number) =>
 	z
@@ -23,6 +23,7 @@ const birthday = z.iso
 			(v) => v >= "1900-01-01" && v <= new Date().toISOString().slice(0, 10),
 		),
 	);
+const signUpBirthday = birthday.check(z.refine((v) => v <= latestBirthDate()));
 const position = z.pipe(
 	z.enum([...POSITIONS, "DEFENDER", "MIDFIELDER", "FORWARD"]),
 	z.transform(
@@ -57,7 +58,7 @@ export const OnboardingSchema = z.discriminatedUnion("userType", [
 	z.strictObject({
 		...common,
 		userType: z.literal("PLAYER"),
-		birthDate: birthday,
+		birthDate: signUpBirthday,
 		position: positions(1),
 		foot: z.enum(["LEFT", "RIGHT", "BOTH"]),
 		license: text(255),
@@ -65,13 +66,13 @@ export const OnboardingSchema = z.discriminatedUnion("userType", [
 	z.strictObject({
 		...common,
 		userType: z.literal("COACH"),
-		birthDate: birthday,
+		birthDate: signUpBirthday,
 		clubName: text(255, 2),
 	}),
 	z.strictObject({
 		...common,
 		userType: z.literal("RECRUITER"),
-		birthDate: birthday,
+		birthDate: signUpBirthday,
 		clubName: text(255, 2),
 	}),
 	z.strictObject({

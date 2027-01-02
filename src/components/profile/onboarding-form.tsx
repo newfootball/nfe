@@ -7,6 +7,7 @@ import type { OwnProfile } from "../../lib/profile.server";
 import { POSITIONS, USER_TYPES } from "../../lib/profile-contract";
 import type { Onboarding } from "../../lib/profile-input";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
+import { latestBirthDate, MIN_AGE } from "../../lib/profile-visibility";
 import { CityField, readPlace } from "../geo/city-field";
 import { Icon } from "../home/icon";
 import { Button } from "../ui/button";
@@ -26,6 +27,7 @@ function Field({
 	required = false,
 	maxLength = 255,
 	defaultValue,
+	hint,
 }: {
 	name: string;
 	text: string;
@@ -33,6 +35,7 @@ function Field({
 	required?: boolean;
 	maxLength?: number;
 	defaultValue?: string;
+	hint?: string;
 }) {
 	return (
 		<label className="block space-y-1.5">
@@ -47,12 +50,21 @@ function Field({
 				min={kind === "number" ? 1 : undefined}
 				max={
 					kind === "date"
-						? new Date().toISOString().slice(0, 10)
+						? latestBirthDate()
 						: kind === "number"
 							? 2147483647
 							: undefined
 				}
+				aria-describedby={hint ? `${name}-hint` : undefined}
 			/>
+			{hint && (
+				<span
+					id={`${name}-hint`}
+					className="block text-sm text-muted-foreground"
+				>
+					{hint}
+				</span>
+			)}
 		</label>
 	);
 }
@@ -265,7 +277,13 @@ export function OnboardingForm({
 							/>
 						</label>
 						{type !== "USER" && type !== "CLUB" && (
-							<Field name="birthDate" text={t.birthDate} kind="date" required />
+							<Field
+								name="birthDate"
+								text={t.birthDate}
+								kind="date"
+								required
+								hint={t.minimumAge(MIN_AGE)}
+							/>
 						)}
 					</Group>
 

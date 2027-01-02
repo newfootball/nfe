@@ -9,7 +9,11 @@ import {
 	rankPlaces,
 } from "../src/lib/geo-contract";
 import { EditProfileSchema, OnboardingSchema } from "../src/lib/profile-input";
-import { canScout, ScoutingRequestSchema } from "../src/lib/scouting-input";
+import {
+	canScout,
+	parseSavedSearch,
+	ScoutingRequestSchema,
+} from "../src/lib/scouting-input";
 
 const lyon = {
 	id: "R120965",
@@ -189,7 +193,7 @@ describe("scouting and explore filters", () => {
 			{ ...base, lon: -200 },
 			{ ...base, extra: 1 },
 			{ ...base, foot: "BOTH" },
-			{ ...base, minAge: 13 },
+			{ ...base, minAge: 14 },
 			{ ...base, maxAge: 61 },
 			{ ...base, minAge: 25, maxAge: 18 },
 		])
@@ -202,6 +206,19 @@ describe("scouting and explore filters", () => {
 				maxAge: 18,
 			}),
 		).toMatchObject({ foot: "LEFT", minAge: 18, maxAge: 18 });
+	});
+	test("searches saved below the minimum age survive at the new floor", () => {
+		const query = { city: "R1", lon: 2, lat: 48, radius: 50, label: "Paris" };
+		const parse = (extra: object) =>
+			parseSavedSearch(JSON.stringify({ ...query, ...extra }));
+		expect(parse({ minAge: 14, maxAge: 14 })).toMatchObject({
+			minAge: 15,
+			maxAge: 15,
+		});
+		expect(parse({ minAge: 20 })).toMatchObject({ minAge: 20 });
+		expect(parse({ radius: 3 })).toBe(null);
+		for (const bad of ["null", "{", "3"])
+			expect(parseSavedSearch(bad)).toBe(null);
 	});
 	test("scouting request accepts no city but not a partial location", () => {
 		expect(ScoutingRequestSchema.parse({})).toMatchObject({
