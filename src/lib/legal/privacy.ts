@@ -39,7 +39,7 @@ export const privacy: Localized<LegalDocument> = {
 							"Données de paiement, si vous souscrivez une offre payante : elles sont traitées directement par notre prestataire de paiement ; nous ne conservons que la référence de transaction et l'historique de facturation.",
 						],
 					},
-					"Les champs obligatoires sont signalés lors de l'inscription. NFE n'est pas destiné aux enfants de moins de 15 ans sans l'accord d'un titulaire de l'autorité parentale (article 45 de la loi Informatique et Libertés).",
+					"Les champs obligatoires sont signalés lors de l'inscription. NFE n'est pas destiné aux enfants de moins de 15 ans : l'inscription leur est fermée.",
 				],
 			},
 			{
@@ -195,7 +195,7 @@ export const privacy: Localized<LegalDocument> = {
 							"Payment data, if you subscribe to a paid offer: processed directly by our payment provider; we only keep the transaction reference and billing history.",
 						],
 					},
-					"Mandatory fields are marked at sign-up. NFE is not intended for children under 15 without the consent of a holder of parental authority.",
+					"Mandatory fields are marked at sign-up. NFE is not intended for children under 15, who may not sign up.",
 				],
 			},
 			{

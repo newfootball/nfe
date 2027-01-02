@@ -7,6 +7,7 @@ import type { OwnProfile } from "../../lib/profile.server";
 import { POSITIONS, USER_TYPES } from "../../lib/profile-contract";
 import type { Onboarding } from "../../lib/profile-input";
 import { positionMessages, profileMessages } from "../../lib/profile-messages";
+import { latestBirthDate, MIN_AGE } from "../../lib/profile-visibility";
 import { CityField, readPlace } from "../geo/city-field";
 import { Icon } from "../home/icon";
 import { Button } from "../ui/button";
@@ -26,6 +27,7 @@ function Field({
 	required = false,
 	maxLength = 255,
 	defaultValue,
+	hint,
 }: {
 	name: string;
 	text: string;
@@ -33,27 +35,36 @@ function Field({
 	required?: boolean;
 	maxLength?: number;
 	defaultValue?: string;
+	hint?: string;
 }) {
 	return (
-		<label className="block space-y-1.5">
-			<span className={label}>{text}</span>
-			<input
-				className={input}
-				name={name}
-				type={kind}
-				required={required}
-				maxLength={maxLength}
-				defaultValue={defaultValue}
-				min={kind === "number" ? 1 : undefined}
-				max={
-					kind === "date"
-						? new Date().toISOString().slice(0, 10)
-						: kind === "number"
-							? 2147483647
-							: undefined
-				}
-			/>
-		</label>
+		<div className="space-y-1.5">
+			<label className="block space-y-1.5">
+				<span className={label}>{text}</span>
+				<input
+					className={input}
+					name={name}
+					type={kind}
+					required={required}
+					maxLength={maxLength}
+					defaultValue={defaultValue}
+					min={kind === "number" ? 1 : undefined}
+					max={
+						kind === "date"
+							? latestBirthDate()
+							: kind === "number"
+								? 2147483647
+								: undefined
+					}
+					aria-describedby={hint ? `${name}-hint` : undefined}
+				/>
+			</label>
+			{hint && (
+				<p id={`${name}-hint`} className="text-sm text-muted-foreground">
+					{hint}
+				</p>
+			)}
+		</div>
 	);
 }
 
@@ -265,7 +276,13 @@ export function OnboardingForm({
 							/>
 						</label>
 						{type !== "USER" && type !== "CLUB" && (
-							<Field name="birthDate" text={t.birthDate} kind="date" required />
+							<Field
+								name="birthDate"
+								text={t.birthDate}
+								kind="date"
+								required
+								hint={t.minimumAge(MIN_AGE)}
+							/>
 						)}
 					</Group>
 

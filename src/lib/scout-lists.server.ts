@@ -20,10 +20,10 @@ import { feedList, publicReadConnection } from "./feed.server";
 import type { Validated } from "./input";
 import { requireScout, scoutedUsers } from "./scouting.server";
 import {
+	parseSavedSearch,
 	SAVED_SEARCH_LIMIT,
 	type SavedSearchInput,
 	type SavedSearchQuery,
-	SavedSearchQuerySchema,
 	SHORTLIST_LIMIT,
 	type ShortlistChange,
 } from "./scouting-input";
@@ -157,16 +157,8 @@ export function readSavedSearches() {
 		const s = await scout();
 		const rows = await ownRows(s, "scout_searches", SAVED_SEARCH_LIMIT);
 		return rows.flatMap((r): SavedSearch[] => {
-			try {
-				const search = SavedSearchQuerySchema.safeParse(
-					JSON.parse(String(r.query)),
-				);
-				return search.success
-					? [{ id: r.$id, name: String(r.name), search: search.data }]
-					: [];
-			} catch {
-				return [];
-			}
+			const search = parseSavedSearch(String(r.query));
+			return search ? [{ id: r.$id, name: String(r.name), search }] : [];
 		});
 	});
 }

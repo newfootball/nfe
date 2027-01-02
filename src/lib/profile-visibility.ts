@@ -15,6 +15,24 @@ export function birthYearOf(birthday: unknown): number | null {
 	return /^\d{4}-/.test(birthday) && year >= 1900 ? year : null;
 }
 
+// Sign-up floor for every account type that gives a birth date.
+export const MIN_AGE = 15;
+export function latestBirthDate(now = new Date()) {
+	return `${now.getUTCFullYear() - MIN_AGE}${now.toISOString().slice(4, 10)}`;
+}
+// An account created before the floor can still save its unchanged birth date.
+export function birthdayAllowed(
+	next: string | null,
+	stored: unknown,
+	now = new Date(),
+) {
+	return (
+		next === null ||
+		next <= latestBirthDate(now) ||
+		(typeof stored === "string" && stored.slice(0, 10) === next)
+	);
+}
+
 export function ageOf(birthYear: number, now = new Date()) {
 	return now.getUTCFullYear() - birthYear;
 }

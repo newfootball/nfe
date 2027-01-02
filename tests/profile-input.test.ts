@@ -96,6 +96,7 @@ describe("strict onboarding contract", () => {
 			{},
 			{ ...player, birthDate: "2025-02-30" },
 			{ ...player, birthDate: "2999-01-01" },
+			{ ...player, birthDate: new Date().toISOString().slice(0, 10) },
 			{ ...player, name: "x".repeat(129) },
 			...[
 				"id",

@@ -37,6 +37,7 @@ import type {
 	Validated,
 } from "./profile-input";
 import {
+	birthdayAllowed,
 	birthYearOf,
 	DEFAULT_PUBLIC_FIELDS,
 	type PublicField,
@@ -314,6 +315,8 @@ export function editProfile(input: Validated<ProfileEdit>) {
 		]);
 		if (!p?.isOnboarded || !d) throw new AuthFailure("forbidden");
 		const v = input.data;
+		if (!birthdayAllowed(v.birthday, d.birthday))
+			throw new AuthFailure("invalid");
 		if (
 			(p.userType !== "CLUB"
 				? v.clubSize !== null || v.clubPosition !== null

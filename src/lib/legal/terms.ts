@@ -32,7 +32,7 @@ export const terms: Localized<LegalDocument> = {
 				blocks: [
 					{
 						list: [
-							"L'inscription est gratuite. Elle est ouverte à toute personne âgée d'au moins 15 ans ; en dessous, l'accord d'un titulaire de l'autorité parentale est requis.",
+							"L'inscription est gratuite. Elle est réservée aux personnes âgées d'au moins 15 ans.",
 							"Vous vous engagez à fournir des informations exactes et à les tenir à jour. L'usurpation de l'identité d'un joueur, d'un club ou de toute autre personne est interdite.",
 							"Vos identifiants sont personnels et confidentiels. Toute action effectuée depuis votre compte est réputée faite par vous ; signalez sans délai toute utilisation non autorisée.",
 							"Un club ou une structure ne peut être représenté que par une personne dûment habilitée.",
@@ -158,7 +158,7 @@ export const terms: Localized<LegalDocument> = {
 				blocks: [
 					{
 						list: [
-							"Sign-up is free and open to anyone aged 15 or over; younger users need the consent of a holder of parental authority.",
+							"Sign-up is free and reserved for people aged 15 or over.",
 							"You must provide accurate information and keep it up to date. Impersonating a player, a club or anyone else is prohibited.",
 							"Your credentials are personal and confidential. Any action taken from your account is deemed to be yours; report any unauthorised use immediately.",
 							"A club or organisation may only be represented by a duly authorised person.",
