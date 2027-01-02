@@ -32,6 +32,7 @@ export const REQUIRED_SCHEMAS = [
 	"scout-v1",
 	"scouting-v1",
 	"scouting-v2",
+	"scouting-v3",
 	"messaging-v1",
 ] as const;
 

@@ -31,6 +31,16 @@ test("explore keeps non-default search params", () => {
 	expect(location.href).toBe("/en/explore?q=messi&tab=users");
 });
 
+test("explore keeps the author type on the posts tab", () => {
+	const router = routerAt("/fr/explore");
+	const location = router.buildLocation({
+		to: "/$locale/explore",
+		params: { locale: "fr" },
+		search: { q: "", tab: "posts", type: "CLUB" },
+	});
+	expect(location.href).toBe("/fr/explore?tab=posts&type=CLUB");
+});
+
 test("explore keeps a non-default sort", () => {
 	const router = routerAt("/fr/explore");
 	const location = router.buildLocation({

@@ -62,6 +62,7 @@ const configs = {
 		appwritePort: 19565,
 		subnet: "10.245.65.0/24",
 		frontendPort: 3555,
+		authStatePort: 19665,
 	},
 	"post-lifecycle": {
 		project: "nfe-lifecycle-56",

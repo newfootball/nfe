@@ -12,6 +12,7 @@ import {
 	mutation,
 	withTransaction,
 } from "./auth-context.server";
+import { foldPlain } from "./feed-input";
 import { hiddenFromViewer } from "./listing-visibility.server";
 import { type Gender, hasLevel, publicProfile } from "./profile-contract";
 import {
@@ -206,10 +207,17 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 			profile,
 			details,
 			point: placePoint(data.place),
-			after: requested
-				? (write, tx) =>
-						recordVerification(write, tx, viewer.id, viewer.id, "REQUESTED")
-				: undefined,
+			after: async (write, tx) => {
+				await syncAuthorType(write, tx, viewer.id, data.userType);
+				if (requested)
+					await recordVerification(
+						write,
+						tx,
+						viewer.id,
+						viewer.id,
+						"REQUESTED",
+					);
+			},
 		});
 		return { updated: true as const };
 	});
@@ -250,6 +258,7 @@ export function changeUserType(input: Validated<UserTypeChange>) {
 					tableId: "private_profiles",
 					data: { scoutVerification: scout ? "PENDING" : null },
 				});
+			await syncAuthorType(db, transactionId, id, userType);
 			if (request)
 				await recordVerification(db, transactionId, id, viewer.id, "REQUESTED");
 			await syncLocation(
@@ -262,6 +271,21 @@ export function changeUserType(input: Validated<UserTypeChange>) {
 			);
 		});
 		return { userType };
+	});
+}
+// Posts carry their author's type so the public post search can filter on it.
+async function syncAuthorType(
+	db: TablesDB,
+	transactionId: string,
+	userId: string,
+	authorType: string,
+) {
+	await db.updateRows({
+		databaseId: database(),
+		tableId: "posts",
+		data: { authorType },
+		queries: [Query.equal("userId", userId)],
+		transactionId,
 	});
 }
 async function writePair({
@@ -424,10 +448,10 @@ async function identityPatch(
 		profile: {
 			jerseyNumber: show("NUMBER") ? number : null,
 			...(keepClub
-				? {}
+				? { clubFolded: clubFold(await clubLabel(p)) }
 				: show("CLUB")
 					? await clubLink(club)
-					: { clubId: null, clubName: null }),
+					: NO_CLUB),
 			birthYear: show("AGE") ? birthYearOf(v.birthday) : null,
 			...(v.level === undefined ? {} : { level: v.level }),
 			...(v.isOpen === undefined ? {} : { isOpen: v.isOpen }),
@@ -435,9 +459,11 @@ async function identityPatch(
 		details: { publicFields: fields, jerseyNumber: number, clubName: club },
 	};
 }
+const clubFold = (name: string | null) => (name ? foldPlain(name) : null);
+const NO_CLUB = { clubId: null, clubName: null, clubFolded: null };
 // A typed club name links to the matching onboarded CLUB profile when exactly one exists.
 async function clubLink(name: string | null) {
-	if (!name) return { clubId: null, clubName: null };
+	if (!name) return NO_CLUB;
 	const db = new TablesDB(client(configuration()));
 	const match = await db.listRows({
 		databaseId: database(),
@@ -453,7 +479,11 @@ async function clubLink(name: string | null) {
 	});
 	const [only, other] = match.rows;
 	// The typed name stays as a display snapshot so readers need no join.
-	return { clubId: only && !other ? only.$id : null, clubName: name };
+	return {
+		clubId: only && !other ? only.$id : null,
+		clubName: name,
+		clubFolded: clubFold(name),
+	};
 }
 export function readPublicProfile(input: Validated<{ id: string }>) {
 	return boundary(async () => {

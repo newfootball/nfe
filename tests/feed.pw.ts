@@ -8,6 +8,7 @@ import { fromCrossJSON, toJSON } from "seroval";
 import { suiteOrigin } from "../scripts/e2e-suites";
 import { databaseId } from "../scripts/feed-capabilities";
 import { localStacks } from "../scripts/local-stacks";
+import { copy } from "../scripts/scouting-migration";
 import type {
 	ExploreResult,
 	FeedPage,
@@ -799,6 +800,130 @@ test("onboarding and edit writes preserve NFC/case search semantics", async ({
 			(await explore(request, { q, tab: "users" })).users.map((u) => u.id),
 		).toEqual([actor.id]);
 	}
+});
+
+test("club names match without accents, only while the owner shows their club", async ({
+	request,
+}) => {
+	const actor = fixture.actors[1]!;
+	const edit = (club: string, publicFields: string[]) =>
+		mutate(
+			request,
+			"saveProfile",
+			{
+				name: "E\u0301dition Unique",
+				biography: null,
+				localisation: null,
+				fullName: null,
+				birthday: null,
+				position: [],
+				foot: [],
+				license: null,
+				clubSize: null,
+				clubPosition: null,
+				club,
+				publicFields,
+			},
+			1,
+		);
+	const found = async (q: string) =>
+		(await explore(request, { q, tab: "users" })).users.map((u) => u.id);
+	const publicRow = () =>
+		admin.getRow({ databaseId, tableId: "profiles", rowId: actor.id });
+	await edit("Étoile Synthétique", ["CLUB"]);
+	expect((await publicRow()).clubFolded).toBe("etoile synthetique");
+	for (const q of ["étoile synth", "ETOILE", "E\u0301toile"])
+		expect(await found(q)).toEqual([actor.id]);
+	await edit("Étoile Synthétique", []);
+	expect((await publicRow()).clubFolded).toBeNull();
+	expect(await found("etoile")).toEqual([]);
+	await edit("Étoile Synthétique", ["CLUB"]);
+	expect(await found("etoile")).toEqual([actor.id]);
+});
+
+test("posts filter by author type, through type changes and the migration", async ({
+	page,
+	request,
+}) => {
+	const actor = fixture.actors[0]!;
+	const owned = async () =>
+		(
+			await admin.listRows({
+				databaseId,
+				tableId: "posts",
+				queries: [Query.equal("userId", actor.id), Query.limit(100)],
+			})
+		).rows;
+	const authors = async (type: string) => {
+		const seen: string[] = [];
+		let cursor: string | null = null;
+		do {
+			const r: ExploreResult = await explore(request, {
+				tab: "posts",
+				type,
+				cursor,
+			});
+			seen.push(...r.posts.map((p) => p.userId));
+			cursor = r.nextCursor;
+		} while (cursor);
+		return [...new Set(seen)];
+	};
+	await admin.updateRows({
+		databaseId,
+		tableId: "posts",
+		data: { authorType: null },
+	});
+	expect(await authors("USER")).toEqual([]);
+	const dry = await copy(admin, databaseId, false);
+	expect(dry.posts).toBe(45);
+	expect(await authors("USER")).toEqual([]);
+	expect((await copy(admin, databaseId, true)).posts).toBe(45);
+	expect(await copy(admin, databaseId, true)).toMatchObject({
+		posts: 0,
+		clubs: 0,
+	});
+	expect(await authors("USER")).toEqual([actor.id]);
+	expect(await authors("COACH")).toEqual([fixture.actors[2]!.id]);
+
+	const before = await owned();
+	expect(before.some((p) => p.status !== "PUBLISHED")).toBe(true);
+	await mutate(
+		request,
+		"updateUserType",
+		{ id: actor.id, userType: "COACH" },
+		4,
+	);
+	const after = await owned();
+	expect(after.every((p) => p.authorType === "COACH")).toBe(true);
+	expect(after.map((p) => p.$permissions)).toEqual(
+		before.map((p) => p.$permissions),
+	);
+	expect((await authors("COACH")).sort()).toEqual([
+		actor.id,
+		fixture.actors[2]!.id,
+	]);
+	expect(await authors("USER")).toEqual([]);
+	await mutate(
+		request,
+		"updateUserType",
+		{ id: actor.id, userType: "USER" },
+		4,
+	);
+	expect(await authors("USER")).toEqual([actor.id]);
+
+	await page.goto("/fr/explore?tab=posts");
+	await page.waitForLoadState("networkidle");
+	await page.getByLabel("Type d’auteur", { exact: true }).selectOption("COACH");
+	await expect(page).toHaveURL(/tab=posts&type=COACH$/);
+	const cards = page.locator("[data-post-id]");
+	await expect(cards).toHaveCount(8);
+	expect(
+		await cards.evaluateAll((nodes) =>
+			nodes.every(
+				(n) => Number(n.getAttribute("data-post-id")?.slice(-3)) % 5 === 2,
+			),
+		),
+	).toBe(true);
 });
 
 test("declared synthetic performance: 100 successful requests per scenario, raw timings and call structure", async ({
