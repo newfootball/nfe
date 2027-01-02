@@ -26,6 +26,7 @@ failure, `503` not configured.
 - Languages: French and English. A delivery without a language is French.
 - HTML is turned into typed blocks (headings, paragraphs, lists, quotes, tables, images):
   no PushRank markup, script or embed reaches a visitor.
+- PushRank's own table of contents (`article-toc`) is dropped: the page builds a linked one.
 - Images are copied to B2 as WebP and served from `/blog-image/`. An image that cannot be
   copied is left out; the article is still published. 20 images per article at most.
 - Two translations link to each other (`hreflang`, language switch) while both are
