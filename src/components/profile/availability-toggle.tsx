@@ -1,11 +1,9 @@
-import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
 import { useId } from "react";
 import type { Locale } from "../../lib/messages";
-import { saveAvailability } from "../../lib/profile";
 import { hasLevel, type PublicProfile } from "../../lib/profile-contract";
 import { profileMessages } from "../../lib/profile-messages";
 import { cn } from "../../lib/utils";
+import { useAvailability } from "./use-availability";
 
 export function AvailabilityToggle({
 	profile,
@@ -16,14 +14,7 @@ export function AvailabilityToggle({
 }) {
 	const t = profileMessages[locale],
 		id = useId(),
-		router = useRouter();
-	const change = useMutation({
-		mutationFn: async (isOpen: boolean) => {
-			const r = await saveAvailability({ data: { isOpen } });
-			if (!r.ok) throw new Error(t.errors[r.error]);
-		},
-		onSuccess: () => router.invalidate(),
-	});
+		change = useAvailability(locale);
 	if (!hasLevel(profile.userType)) return null;
 	const on = change.isPending ? change.variables : profile.isOpen;
 	return (

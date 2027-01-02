@@ -100,6 +100,7 @@ export type HomeData = {
 	locker: PublicPost[];
 	lockerSuggested: boolean;
 	canPin: boolean;
+	askOpen: boolean;
 };
 export type Badge = {
 	id: string;

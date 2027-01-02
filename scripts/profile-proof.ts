@@ -19,6 +19,7 @@ const env = {
 	START_APPWRITE_PROJECT: credentials.project,
 	START_APPWRITE_SESSION_KEY: credentials.sessionKey,
 	START_APPWRITE_PROFILE_WRITER_KEY: credentials.writerKey,
+	START_APPWRITE_FEED_READER_KEY: credentials.readerKey,
 	...runtimeEnv(localStacks.profile, credentials),
 	START_APPWRITE_DATABASE: profileDatabase,
 	START_AUTH_ALLOW_HTTP_LOOPBACK: "true",

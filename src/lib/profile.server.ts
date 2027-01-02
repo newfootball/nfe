@@ -61,6 +61,8 @@ export function readOwnProfile() {
 			isAdmin: viewer.role === "admin",
 			initialized: !!profile && !!privateRow,
 			profile: profile ? publicProfile(profile) : null,
+			// The public shape reads "never answered" as closed; only the owner needs the difference.
+			openAnswer: typeof profile?.isOpen === "boolean" ? profile.isOpen : null,
 			place: profile ? storedPlace(profile, location) : null,
 			verification: (privateRow?.scoutVerification ?? null) as
 				| "PENDING"

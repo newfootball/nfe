@@ -23,6 +23,7 @@ export async function bootstrap() {
 				proofKey: string;
 				sessionKey: string;
 				writerKey: string;
+				readerKey: string;
 			},
 			"profile",
 		);
@@ -97,6 +98,11 @@ export async function bootstrap() {
 		name: "SSR session creation only",
 		scopes: ["sessions.write"],
 	});
+	const readerKey = await consoleRequest("/projects/nfe-profile/keys", {
+		keyId: "profile-reader",
+		name: "Home page profile reads",
+		scopes: ["rows.read"],
+	});
 	const writerKey = await consoleRequest("/projects/nfe-profile/keys", {
 		keyId: "profile-writer",
 		name: "Profile row mutations only",
@@ -110,6 +116,7 @@ export async function bootstrap() {
 		proofKey: proofKey.secret,
 		sessionKey: sessionKey.secret,
 		writerKey: writerKey.secret,
+		readerKey: readerKey.secret,
 		...runtimeKeys,
 	};
 	await Bun.write(`${state}/credentials.json`, JSON.stringify(config));
