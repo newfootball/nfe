@@ -29,6 +29,9 @@ const { scoutingV1Columns, scoutingV1Tables } = await import(
 const { scoutingV2Columns, scoutingV2Tables } = await import(
 	"../tools/appwrite-schema/scouting-v2-contract.mts"
 );
+const { scoutingV3Columns } = await import(
+	"../tools/appwrite-schema/scouting-v3-contract.mts"
+);
 const { profileV2Definition } = await import(
 	"../tools/appwrite-schema/profile-v2-contract.mts"
 );
@@ -50,6 +53,7 @@ const SCHEMAS = [
 	"scout-v1",
 	"scouting-v1",
 	"scouting-v2",
+	"scouting-v3",
 	"messaging-v1",
 ];
 
@@ -76,6 +80,7 @@ function provisionedColumns() {
 		scoutingV1Tables,
 		scoutingV2Columns,
 		scoutingV2Tables,
+		scoutingV3Columns,
 		lifecycleTables,
 		messagingDefinition,
 	])

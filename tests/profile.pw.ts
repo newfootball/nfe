@@ -277,6 +277,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		}
 		if (type === "COACH" || type === "RECRUITER") {
 			expect(publicRow.clubName).toBe(`Private club ${type}`);
+			expect(publicRow.clubFolded).toBe(`private club ${type.toLowerCase()}`);
 			expect(privateRow.fullName).toBeNull();
 		}
 		if (type === "CLUB") {

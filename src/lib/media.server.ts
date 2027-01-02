@@ -128,6 +128,7 @@ export function publishMedia(v: PublishPost) {
 				permissions: publicACL,
 				data: {
 					userId: ownerId,
+					authorType: p.userType,
 					slug,
 					title: v.title,
 					titleFolded: v.title.normalize("NFC").toLocaleLowerCase("fr"),

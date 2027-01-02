@@ -25,6 +25,7 @@ export function feedOptions(locale: string, input: Partial<FeedRequest> = {}) {
 			"feed",
 			locale,
 			request.authorId ?? null,
+			request.authorType ?? null,
 			request.q,
 			request.limit,
 			"public",

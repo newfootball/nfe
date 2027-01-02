@@ -153,12 +153,13 @@ export async function provisionScoutingV1(db: TablesDB, databaseId: string) {
 		}
 		assert.deepEqual(actual.$permissions, [], `Unsafe table ACL: ${tableId}`);
 		assert.equal(actual.rowSecurity, true, `Row security drift: ${tableId}`);
+		// Later versions add columns to these tables, so a rerun must accept them.
 		const columns = await db.listColumns({
 			...ref,
 			queries: [Query.limit(100)],
 		});
 		for (const c of columns.columns)
-			assert(table.columns[c.key], "Unexpected scouting-v1 column");
+			assert(applied || table.columns[c.key], "Unexpected scouting-v1 column");
 		await ensureColumns(db, ref, table.columns, !!applied);
 		await ensureIndexes(db, ref, table.indexes, !!applied);
 	}

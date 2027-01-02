@@ -62,14 +62,18 @@ function exploreRequest(search: ExploreSearch) {
 		q: search.q,
 		tab,
 		...(tab === "users" && search.city ? { city: search.city } : {}),
-		...(tab === "users" && search.type ? { type: search.type } : {}),
+		...(tab !== "top" && search.type ? { type: search.type } : {}),
 	};
 }
 const viewerSignedIn = (badge: unknown) =>
 	badge === undefined ? null : badge !== null;
 
 const exploreFiltered = (search: ExploreSearch) =>
-	Boolean(search.q || (search.tab === "users" && (search.city || search.type)));
+	Boolean(
+		search.q ||
+			(search.tab === "users" && search.city) ||
+			(search.tab !== "top" && search.type),
+	);
 export const Route = createFileRoute("/$locale/explore")({
 	validateSearch: ExploreSearchSchema,
 	search: { middlewares: [stripSearchParams(exploreSearchDefaults)] },
@@ -146,6 +150,29 @@ function Page() {
 			search.tab === "top" && data
 				? mixExplore(data.users, data.posts, search.sort, now)
 				: null;
+	const typeSelect = (
+		<select
+			aria-label={search.tab === "posts" ? t.authorType : t.accountType}
+			value={search.type ?? ""}
+			onChange={(e) =>
+				void navigate({
+					search: {
+						...search,
+						type: USER_TYPES.find((v) => v === e.target.value),
+					},
+					replace: true,
+				})
+			}
+			className="w-full h-10 rounded-md border border-hair outline-none px-3 bg-transparent text-[14px] focus:border-primary"
+		>
+			<option value="">{t.anyType}</option>
+			{USER_TYPES.map((v) => (
+				<option key={v} value={v}>
+					{profileMessages[locale].types[v]}
+				</option>
+			))}
+		</select>
+	);
 	return (
 		<div className="rise -mx-4 sm:mx-0">
 			<header className="px-4 sm:px-0">
@@ -216,27 +243,7 @@ function Page() {
 							})
 						}
 					/>
-					<select
-						aria-label={t.accountType}
-						value={search.type ?? ""}
-						onChange={(e) =>
-							void navigate({
-								search: {
-									...search,
-									type: USER_TYPES.find((v) => v === e.target.value),
-								},
-								replace: true,
-							})
-						}
-						className="w-full h-10 rounded-md border border-hair outline-none mt-2 px-3 bg-transparent text-[14px] focus:border-primary"
-					>
-						<option value="">{t.anyType}</option>
-						{USER_TYPES.map((v) => (
-							<option key={v} value={v}>
-								{profileMessages[locale].types[v]}
-							</option>
-						))}
-					</select>
+					<div className="mt-2">{typeSelect}</div>
 					{scout && (
 						<Link
 							to="/$locale/scouting"
@@ -248,6 +255,9 @@ function Page() {
 						</Link>
 					)}
 				</div>
+			)}
+			{search.tab === "posts" && (
+				<div className="px-4 pt-3 sm:px-0">{typeSelect}</div>
 			)}
 			{search.tab === "top" && (
 				<nav
