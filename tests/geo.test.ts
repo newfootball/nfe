@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { backfillPlan, geoColumns } from "../scripts/geo-backfill";
-import { ExploreRequestSchema } from "../src/lib/feed-input";
+import {
+	decodePeopleCursor,
+	type ExploreRequest,
+	ExploreRequestSchema,
+	encodePeopleCursor,
+} from "../src/lib/feed-input";
 import {
 	CitySearchSchema,
 	PlaceSchema,
@@ -237,8 +242,29 @@ describe("scouting and explore filters", () => {
 			ExploreRequestSchema.safeParse({ tab: "users", city: lyon.id }).success,
 		).toBe(true);
 		expect(
+			ExploreRequestSchema.safeParse({ tab: "users", type: "CLUB" }).success,
+		).toBe(true);
+		expect(
+			ExploreRequestSchema.safeParse({ tab: "users", type: "ADMIN" }).success,
+		).toBe(false);
+		expect(
 			ExploreRequestSchema.safeParse({ tab: "users", city: "Lyon" }).success,
 		).toBe(false);
+	});
+});
+
+describe("explore account type", () => {
+	test("keeps people cursors bound to the type they came from", () => {
+		const club: ExploreRequest = {
+			q: "",
+			tab: "users",
+			type: "CLUB",
+			cursor: null,
+		};
+		const cursor = encodePeopleCursor(club, "2027-01-02T10:00:00.000Z", "a");
+		expect(decodePeopleCursor({ ...club, cursor })?.id).toBe("a");
+		for (const type of ["PLAYER", undefined] as const)
+			expect(() => decodePeopleCursor({ ...club, type, cursor })).toThrow();
 	});
 });
 

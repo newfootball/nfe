@@ -42,6 +42,7 @@ import {
 	encodeCursor,
 	encodePeopleCursor,
 	type FeedRequest,
+	foldPlain,
 } from "./feed-input";
 import { excludeHidden, hiddenFromViewer } from "./listing-visibility.server";
 
@@ -62,6 +63,8 @@ async function feed(c: Connection, input: FeedRequest): Promise<FeedPage> {
 	// An author's own page still lists their posts; every other listing hides them.
 	if (input.authorId) queries.push(Query.equal("userId", input.authorId));
 	else queries.push(...excludeHidden("userId"));
+	if (input.authorType)
+		queries.push(Query.equal("authorType", input.authorType));
 	if (input.q)
 		queries.push(
 			Query.or([
@@ -139,9 +142,9 @@ async function users(
 	input: ExploreRequest,
 	paged: boolean,
 ): Promise<{ users: ExploreUser[]; nextCursor: string | null }> {
-	const { q, city } = input;
+	const { q, city, type } = input;
 	const start = paged ? decodePeopleCursor(input) : null;
-	const viewer = q || city ? null : await optionalViewer();
+	const viewer = q || city || type ? null : await optionalViewer();
 	// Bounded candidate batches avoid downloading all follow edges. A capacity
 	// failure is unavailable, not a false empty result. No browser join/filter.
 	const results = await collectSuggestions<Models.DefaultRow>({
@@ -156,8 +159,15 @@ async function users(
 				Query.limit(20),
 				Query.select(authorFields),
 			];
-			if (q) query.push(Query.contains("nameFolded", [q]));
+			if (q)
+				query.push(
+					Query.or([
+						Query.contains("nameFolded", [q]),
+						Query.contains("clubFolded", [foldPlain(q)]),
+					]),
+				);
 			if (city) query.push(Query.equal("cityId", city));
+			if (type) query.push(Query.equal("userType", type));
 			const after = pivot
 				? {
 						time: new Date(String(pivot.createdAt)).toISOString(),
@@ -232,13 +242,16 @@ export function readExplore(
 				? { users: [], nextCursor: null }
 				: users(
 						c,
-						{ ...input, city: input.tab === "users" ? input.city : undefined },
+						input.tab === "users"
+							? input
+							: { ...input, city: undefined, type: undefined },
 						input.tab === "users",
 					),
 			input.tab === "users"
 				? { posts: [], nextCursor: null }
 				: feed(c, {
 						q: input.q,
+						authorType: input.tab === "posts" ? input.type : undefined,
 						limit: input.q ? 10 : 20,
 						cursor: input.tab === "posts" ? input.cursor : null,
 					}),

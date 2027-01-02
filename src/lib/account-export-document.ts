@@ -92,6 +92,7 @@ export function buildExportDocument(
 			"publicFields",
 			"jerseyNumber",
 			"clubName",
+			"scoutVisibleAt",
 		]),
 		posts: [...sources.posts]
 			.sort(byCreated)

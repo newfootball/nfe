@@ -8,6 +8,7 @@ import { fromCrossJSON, toJSON } from "seroval";
 import { suiteOrigin } from "../scripts/e2e-suites";
 import { databaseId } from "../scripts/feed-capabilities";
 import { localStacks } from "../scripts/local-stacks";
+import { copy } from "../scripts/scouting-migration";
 import type {
 	ExploreResult,
 	FeedPage,
@@ -798,6 +799,288 @@ test("onboarding and edit writes preserve NFC/case search semantics", async ({
 		expect(
 			(await explore(request, { q, tab: "users" })).users.map((u) => u.id),
 		).toEqual([actor.id]);
+	}
+});
+
+test("club names match without accents, only while the owner shows their club", async ({
+	request,
+}) => {
+	const actor = fixture.actors[1]!;
+	const edit = (club: string, publicFields: string[]) =>
+		mutate(
+			request,
+			"saveProfile",
+			{
+				name: "E\u0301dition Unique",
+				biography: null,
+				localisation: null,
+				fullName: null,
+				birthday: null,
+				position: [],
+				foot: [],
+				license: null,
+				clubSize: null,
+				clubPosition: null,
+				club,
+				publicFields,
+			},
+			1,
+		);
+	const found = async (q: string) =>
+		(await explore(request, { q, tab: "users" })).users.map((u) => u.id);
+	const publicRow = () =>
+		admin.getRow({ databaseId, tableId: "profiles", rowId: actor.id });
+	await edit("Étoile Synthétique", ["CLUB"]);
+	expect((await publicRow()).clubFolded).toBe("etoile synthetique");
+	for (const q of ["étoile synth", "ETOILE", "E\u0301toile"])
+		expect(await found(q)).toEqual([actor.id]);
+	await edit("Étoile Synthétique", []);
+	expect((await publicRow()).clubFolded).toBeNull();
+	expect(await found("etoile")).toEqual([]);
+	await edit("Étoile Synthétique", ["CLUB"]);
+	expect(await found("etoile")).toEqual([actor.id]);
+});
+
+test("posts filter by author type, through type changes and the migration", async ({
+	page,
+	request,
+}) => {
+	const actor = fixture.actors[0]!;
+	const owned = async () =>
+		(
+			await admin.listRows({
+				databaseId,
+				tableId: "posts",
+				queries: [Query.equal("userId", actor.id), Query.limit(100)],
+			})
+		).rows;
+	const authors = async (type: string) => {
+		const seen: string[] = [];
+		let cursor: string | null = null;
+		do {
+			const r: ExploreResult = await explore(request, {
+				tab: "posts",
+				type,
+				cursor,
+			});
+			seen.push(...r.posts.map((p) => p.userId));
+			cursor = r.nextCursor;
+		} while (cursor);
+		return [...new Set(seen)];
+	};
+	await admin.updateRows({
+		databaseId,
+		tableId: "posts",
+		data: { authorType: null },
+	});
+	expect(await authors("USER")).toEqual([]);
+	const dry = await copy(admin, databaseId, false);
+	expect(dry.posts).toBe(45);
+	expect(await authors("USER")).toEqual([]);
+	expect((await copy(admin, databaseId, true)).posts).toBe(45);
+	expect(await copy(admin, databaseId, true)).toMatchObject({
+		posts: 0,
+		clubs: 0,
+	});
+	expect(await authors("USER")).toEqual([actor.id]);
+	expect(await authors("COACH")).toEqual([fixture.actors[2]!.id]);
+
+	const before = await owned();
+	expect(before.some((p) => p.status !== "PUBLISHED")).toBe(true);
+	await mutate(
+		request,
+		"updateUserType",
+		{ id: actor.id, userType: "COACH" },
+		4,
+	);
+	const after = await owned();
+	expect(after.every((p) => p.authorType === "COACH")).toBe(true);
+	expect(after.map((p) => p.$permissions)).toEqual(
+		before.map((p) => p.$permissions),
+	);
+	expect((await authors("COACH")).sort()).toEqual([
+		actor.id,
+		fixture.actors[2]!.id,
+	]);
+	expect(await authors("USER")).toEqual([]);
+	await mutate(
+		request,
+		"updateUserType",
+		{ id: actor.id, userType: "USER" },
+		4,
+	);
+	expect(await authors("USER")).toEqual([actor.id]);
+
+	await page.goto("/fr/explore?tab=posts");
+	await page.waitForLoadState("networkidle");
+	await page.getByLabel("Type d’auteur", { exact: true }).selectOption("COACH");
+	await expect(page).toHaveURL(/tab=posts&type=COACH$/);
+	const cards = page.locator("[data-post-id]");
+	await expect(cards).toHaveCount(8);
+	expect(
+		await cards.evaluateAll((nodes) =>
+			nodes.every(
+				(n) => Number(n.getAttribute("data-post-id")?.slice(-3)) % 5 === 2,
+			),
+		),
+	).toBe(true);
+});
+
+test("physical filters list only opted-in players, for verified recruiters", async ({
+	page,
+	context,
+	request,
+}) => {
+	const player = fixture.actors[1]!,
+		recruiter = fixture.actors[3]!;
+	expect(recruiter.type).toBe("RECRUITER");
+	const edit = (scoutVisible: boolean) =>
+		mutate(
+			request,
+			"saveProfile",
+			{
+				name: "Filtered Player",
+				biography: null,
+				localisation: null,
+				fullName: null,
+				birthday: null,
+				position: ["STRIKER"],
+				foot: ["RIGHT"],
+				license: "PRIVATE-LICENCE-NUMBER",
+				clubSize: null,
+				clubPosition: null,
+				isOpen: true,
+				size: 180,
+				weight: 75,
+				gender: "male",
+				contract: "AMATEUR",
+				scoutVisible,
+			},
+			1,
+		);
+	const search = async (filters: object, actor = 3) => {
+		const r = await call<{ users: { id: string }[] }>(
+			request,
+			"getScouting",
+			{ radius: 50, page: 1, ...filters },
+			actor,
+		);
+		return r.result.ok ? r.result.value.users.map((u) => u.id) : r.result.error;
+	};
+	const verify = (scoutVerification: string) =>
+		admin.updateRow({
+			databaseId,
+			tableId: "private_profiles",
+			rowId: recruiter.id,
+			data: { scoutVerification },
+		});
+	await verify("PENDING");
+	await edit(false);
+	expect(await search({ minSize: 180 })).toBe("forbidden");
+	await verify("VERIFIED");
+	for (const filters of [{ minSize: 100 }, { licensed: true }])
+		expect(await search(filters)).toEqual([]);
+	expect(await search({ licensed: false })).toEqual([]);
+	await edit(true);
+	for (const filters of [
+		{ minSize: 180, maxSize: 180 },
+		{ minWeight: 75, maxWeight: 75 },
+		{ gender: "male", contract: "AMATEUR", licensed: true },
+	])
+		expect(await search(filters)).toEqual([player.id]);
+	for (const filters of [
+		{ minSize: 181 },
+		{ maxWeight: 74 },
+		{ gender: "female" },
+		{ contract: "PRO" },
+		{ licensed: false },
+	])
+		expect(await search(filters)).toEqual([]);
+	const paris = { city: "N1", lon: 2.35, lat: 48.85 };
+	expect(await search({ ...paris, minSize: 180 })).toEqual([]);
+	const row = { databaseId, tableId: "profile_locations", rowId: player.id };
+	await admin.updateRow({ ...row, data: { cityLocation: [2.35, 48.85] } });
+	expect(await search({ ...paris, minSize: 180 })).toEqual([player.id]);
+	expect(await search({ ...paris, minSize: 181 })).toEqual([]);
+	await denied(() => anon.getRow(row));
+
+	await context.addCookies([
+		{ name: "nfe-session-dev", value: recruiter.secret, url: origin },
+	]);
+	await page.setViewportSize({ width: 390, height: 900 });
+	await page.goto("/fr/scouting");
+	await page.waitForLoadState("networkidle");
+	await page.getByText("Critères physiques et licence").click();
+	const result = page.getByText("Filtered Player");
+	await page.getByLabel("Taille min.").selectOption("180");
+	// No wait in between: a quick second change keeps the first filter.
+	await page.getByLabel("Licencié").selectOption("true");
+	await expect(page).toHaveURL(/minSize=180.*licensed=true/);
+	await expect(result).toBeVisible();
+	await page.reload();
+	await expect(page.getByLabel("Taille min.")).toHaveValue("180");
+	await expect(page.getByLabel("Licencié")).toHaveValue("true");
+	await expect(result).toBeVisible();
+	expect(await page.content()).not.toContain("PRIVATE-LICENCE-NUMBER");
+	await page.screenshot({
+		path: test.info().outputPath("physical-filters.png"),
+		fullPage: true,
+	});
+	await page.getByLabel("Licencié").selectOption("false");
+	await expect(page).toHaveURL(/licensed=false/);
+	await expect(result).toHaveCount(0);
+	await edit(false);
+	expect(await search({ minSize: 180 })).toEqual([]);
+	expect(await search({ ...paris, minSize: 180 })).toEqual([]);
+	// Opting out of the filters leaves the ordinary city search untouched.
+	expect(await search(paris)).toEqual([player.id]);
+
+	const filters = {
+		minSize: 180,
+		maxWeight: 80,
+		gender: "male",
+		contract: "AMATEUR",
+		licensed: false,
+	};
+	await mutate(
+		request,
+		"saveSearch",
+		{ name: "Physical", search: { ...paris, label: "Paris", ...filters } },
+		3,
+	);
+	const saved = await call<{ search: object }[]>(
+		request,
+		"getSavedSearches",
+		undefined,
+		3,
+	);
+	if (!saved.result.ok) throw new Error(saved.result.error);
+	expect(saved.result.value.map((s) => s.search)).toEqual([
+		{ ...paris, label: "Paris", radius: 50, ...filters },
+	]);
+
+	// A new account type drops the consent and does not get it back.
+	await edit(true);
+	expect(await search({ minSize: 180 })).toEqual([player.id]);
+	for (const userType of ["COACH", "PLAYER"]) {
+		await mutate(request, "updateUserType", { id: player.id, userType }, 4);
+		expect(
+			(
+				await admin.getRow({
+					databaseId,
+					tableId: "private_profiles",
+					rowId: player.id,
+				})
+			).scoutVisibleAt,
+		).toBeNull();
+		expect(await admin.getRow(row)).toMatchObject({
+			size: null,
+			weight: null,
+			gender: null,
+			contract: null,
+			licensed: null,
+		});
+		expect(await search({ minSize: 180 })).toEqual([]);
 	}
 });
 

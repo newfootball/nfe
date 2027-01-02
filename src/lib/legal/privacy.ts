@@ -71,6 +71,10 @@ export const privacy: Localized<LegalDocument> = {
 									"Intérêt légitime",
 								],
 								[
+									"Permettre aux recruteurs et clubs vérifiés de trouver un joueur selon sa taille, son poids, son sexe, son contrat et le fait qu'il soit licencié",
+									"Consentement (retirable à tout moment)",
+								],
+								[
 									"Enregistrer les sessions de navigation pour corriger les bugs et améliorer l'ergonomie",
 									"Consentement (retirable à tout moment)",
 								],
@@ -88,13 +92,14 @@ export const privacy: Localized<LegalDocument> = {
 				title: "4. Ce qui est public",
 				blocks: [
 					"Votre profil (nom, photo, type de profil, ville, poste, club, biographie) et vos publications sont visibles par tous, y compris par les moteurs de recherche. Votre adresse e-mail, votre date de naissance exacte, votre taille, votre poids, votre sexe, votre contrat, vos messages privés et vos paramètres ne sont jamais publics. Vous pouvez modifier ou supprimer vos contenus à tout moment.",
+					"Si vous êtes joueur, vous pouvez accepter, dans votre profil, que les recruteurs et clubs vérifiés filtrent leurs recherches selon votre taille, votre poids, votre sexe, votre contrat et le fait que vous soyez licencié. Cette option est désactivée par défaut. Les valeurs et votre numéro de licence ne leur sont pas affichés, mais votre présence dans les résultats leur indique que vous correspondez aux critères choisis. Si vous désactivez l'option, ces informations sont retirées de la recherche.",
 				],
 			},
 			{
 				id: "destinataires",
 				title: "5. Destinataires et sous-traitants",
 				blocks: [
-					"Vos données sont accessibles aux seules équipes habilitées de NFE et à nos sous-traitants, tenus contractuellement à la confidentialité :",
+					"En dehors de ce que décrit la section 4, vos données sont accessibles aux seules équipes habilitées de NFE et à nos sous-traitants, tenus contractuellement à la confidentialité :",
 					{
 						list: [
 							`Hébergement de l'application et de la base de données : ${e.host.name}.`,
@@ -227,6 +232,10 @@ export const privacy: Localized<LegalDocument> = {
 									"Legitimate interest",
 								],
 								[
+									"Let verified scouts and clubs find a player by height, weight, sex, contract and whether they hold a licence",
+									"Consent (can be withdrawn at any time)",
+								],
+								[
 									"Record browsing sessions to fix bugs and improve usability",
 									"Consent (can be withdrawn at any time)",
 								],
@@ -244,13 +253,14 @@ export const privacy: Localized<LegalDocument> = {
 				title: "4. What is public",
 				blocks: [
 					"Your profile (name, photo, profile type, city, position, club, biography) and your posts are visible to everyone, including search engines. Your email address, exact date of birth, height, weight, sex, contract, private messages and settings are never public. You can edit or delete your content at any time.",
+					"If you are a player, you can agree, in your profile, to let verified scouts and clubs filter their searches by your height, weight, sex, contract and whether you hold a licence. This option is off by default. The values and your licence number are not shown to them, but appearing in the results tells them that you match the criteria they chose. If you turn the option off, this information is removed from the search.",
 				],
 			},
 			{
 				id: "recipients",
 				title: "5. Recipients and processors",
 				blocks: [
-					"Your data is only accessible to authorised NFE staff and to our processors, who are contractually bound to confidentiality:",
+					"Apart from what section 4 describes, your data is only accessible to authorised NFE staff and to our processors, who are contractually bound to confidentiality:",
 					{
 						list: [
 							`Application and database hosting: ${n.host.name}.`,

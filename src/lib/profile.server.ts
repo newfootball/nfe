@@ -12,6 +12,7 @@ import {
 	mutation,
 	withTransaction,
 } from "./auth-context.server";
+import { foldPlain } from "./feed-input";
 import { hiddenFromViewer } from "./listing-visibility.server";
 import { type Gender, hasLevel, publicProfile } from "./profile-contract";
 import {
@@ -90,6 +91,7 @@ export function readOwnProfile() {
 						contract: privateRow.contract as string | null,
 						clubSize: privateRow.clubSize as number | null,
 						clubPosition: privateRow.clubPosition as string | null,
+						scoutVisible: !!privateRow.scoutVisibleAt,
 					}
 				: null,
 		};
@@ -203,13 +205,21 @@ export function completeOnboarding(input: Validated<Onboarding>) {
 			id: viewer.id,
 			read: db,
 			current: p,
+			currentDetails: d,
 			profile,
 			details,
 			point: placePoint(data.place),
-			after: requested
-				? (write, tx) =>
-						recordVerification(write, tx, viewer.id, viewer.id, "REQUESTED")
-				: undefined,
+			after: async (write, tx) => {
+				await syncAuthorType(write, tx, viewer.id, data.userType);
+				if (requested)
+					await recordVerification(
+						write,
+						tx,
+						viewer.id,
+						viewer.id,
+						"REQUESTED",
+					);
+			},
 		});
 		return { updated: true as const };
 	});
@@ -244,12 +254,18 @@ export function changeUserType(input: Validated<UserTypeChange>) {
 					...(scout ? {} : { verifiedAt: null }),
 				},
 			});
-			if (!scout || request)
-				await db.updateRow({
-					...ref,
-					tableId: "private_profiles",
-					data: { scoutVerification: scout ? "PENDING" : null },
-				});
+			// A new account type never inherits the player's search consent.
+			await db.updateRow({
+				...ref,
+				tableId: "private_profiles",
+				data: {
+					scoutVisibleAt: null,
+					...(!scout || request
+						? { scoutVerification: scout ? "PENDING" : null }
+						: {}),
+				},
+			});
+			await syncAuthorType(db, transactionId, id, userType);
 			if (request)
 				await recordVerification(db, transactionId, id, viewer.id, "REQUESTED");
 			await syncLocation(
@@ -258,16 +274,33 @@ export function changeUserType(input: Validated<UserTypeChange>) {
 				transactionId,
 				id,
 				{ ...p, userType },
+				{ ...d, scoutVisibleAt: null },
 				undefined,
 			);
 		});
 		return { userType };
 	});
 }
+// Posts carry their author's type so the public post search can filter on it.
+async function syncAuthorType(
+	db: TablesDB,
+	transactionId: string,
+	userId: string,
+	authorType: string,
+) {
+	await db.updateRows({
+		databaseId: database(),
+		tableId: "posts",
+		data: { authorType },
+		queries: [Query.equal("userId", userId)],
+		transactionId,
+	});
+}
 async function writePair({
 	id,
 	read,
 	current,
+	currentDetails,
 	profile,
 	details,
 	point,
@@ -276,6 +309,7 @@ async function writePair({
 	id: string;
 	read: TablesDB;
 	current: Record<string, unknown>;
+	currentDetails: Record<string, unknown>;
 	profile: Record<string, unknown>;
 	details: Record<string, unknown>;
 	point: Point | null | undefined;
@@ -304,6 +338,7 @@ async function writePair({
 			transactionId,
 			id,
 			{ ...current, ...profile },
+			{ ...currentDetails, ...details },
 			point,
 		);
 		await after?.(db, transactionId);
@@ -336,7 +371,8 @@ export function editProfile(input: Validated<ProfileEdit>) {
 		);
 		if (
 			p.userType !== "PLAYER" &&
-			Object.values(physical).some((value) => value !== null)
+			(v.scoutVisible === true ||
+				Object.values(physical).some((value) => value !== null))
 		)
 			throw new AuthFailure("invalid");
 		const identity = await identityPatch(v, p, d);
@@ -350,6 +386,7 @@ export function editProfile(input: Validated<ProfileEdit>) {
 			id: viewer.id,
 			read: db,
 			current: p,
+			currentDetails: d,
 			point,
 			profile: {
 				name: v.name,
@@ -367,6 +404,13 @@ export function editProfile(input: Validated<ProfileEdit>) {
 				birthday: v.birthday ? `${v.birthday}T00:00:00.000Z` : null,
 				license: v.license,
 				...physical,
+				...(v.scoutVisible === undefined
+					? {}
+					: {
+							scoutVisibleAt: v.scoutVisible
+								? (d.scoutVisibleAt ?? new Date().toISOString())
+								: null,
+						}),
 				clubSize: v.clubSize,
 				clubPosition: v.clubPosition,
 				...identity.details,
@@ -390,6 +434,7 @@ export function editAvailability(input: Validated<Availability>) {
 			id: viewer.id,
 			read: db,
 			current: p,
+			currentDetails: d,
 			point: undefined,
 			profile: {
 				isOpen: input.data.isOpen,
@@ -424,10 +469,10 @@ async function identityPatch(
 		profile: {
 			jerseyNumber: show("NUMBER") ? number : null,
 			...(keepClub
-				? {}
+				? { clubFolded: clubFold(await clubLabel(p)) }
 				: show("CLUB")
 					? await clubLink(club)
-					: { clubId: null, clubName: null }),
+					: NO_CLUB),
 			birthYear: show("AGE") ? birthYearOf(v.birthday) : null,
 			...(v.level === undefined ? {} : { level: v.level }),
 			...(v.isOpen === undefined ? {} : { isOpen: v.isOpen }),
@@ -435,9 +480,11 @@ async function identityPatch(
 		details: { publicFields: fields, jerseyNumber: number, clubName: club },
 	};
 }
+const clubFold = (name: string | null) => (name ? foldPlain(name) : null);
+const NO_CLUB = { clubId: null, clubName: null, clubFolded: null };
 // A typed club name links to the matching onboarded CLUB profile when exactly one exists.
 async function clubLink(name: string | null) {
-	if (!name) return { clubId: null, clubName: null };
+	if (!name) return NO_CLUB;
 	const db = new TablesDB(client(configuration()));
 	const match = await db.listRows({
 		databaseId: database(),
@@ -453,7 +500,11 @@ async function clubLink(name: string | null) {
 	});
 	const [only, other] = match.rows;
 	// The typed name stays as a display snapshot so readers need no join.
-	return { clubId: only && !other ? only.$id : null, clubName: name };
+	return {
+		clubId: only && !other ? only.$id : null,
+		clubName: name,
+		clubFolded: clubFold(name),
+	};
 }
 export function readPublicProfile(input: Validated<{ id: string }>) {
 	return boundary(async () => {

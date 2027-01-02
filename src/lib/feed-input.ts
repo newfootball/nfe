@@ -1,18 +1,20 @@
 import { z } from "zod/mini";
 import { PlaceIdSchema } from "./geo-contract";
-import { makeCursor } from "./input";
+import { FeedIdSchema, makeCursor } from "./input";
+import { USER_TYPES } from "./profile-contract";
 
-export const FeedIdSchema = z
-	.string()
-	.check(z.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/));
 export const foldSearch = (value: string) =>
 	value.normalize("NFC").toLocaleLowerCase("fr");
+/** Accent-insensitive form used for club names. */
+export const foldPlain = (value: string) =>
+	foldSearch(value.normalize("NFD").replace(/\p{M}/gu, "")).slice(0, 128);
 export const SearchTextSchema = z.pipe(
 	z.string().check(z.maxLength(128)),
 	z.transform((v: string) => foldSearch(v.trim())),
 );
 export const FeedRequestSchema = z.strictObject({
 	authorId: z.optional(FeedIdSchema),
+	authorType: z.optional(z.enum(USER_TYPES)),
 	q: z._default(SearchTextSchema, ""),
 	limit: z._default(z.int().check(z.gte(1), z.lte(20)), 10),
 	cursor: z._default(z.nullable(z.string().check(z.maxLength(2500))), null),
@@ -21,6 +23,7 @@ export const ExploreRequestSchema = z.strictObject({
 	q: z._default(SearchTextSchema, ""),
 	tab: z._default(z.enum(["top", "users", "posts"]), "top"),
 	city: z.optional(PlaceIdSchema),
+	type: z.optional(z.enum(USER_TYPES)),
 	cursor: z._default(z.nullable(z.string().check(z.maxLength(2500))), null),
 });
 export const DetailRequestSchema = z.strictObject({ id: FeedIdSchema });
@@ -39,6 +42,7 @@ function filterIdentity(input: FeedRequest) {
 		input.q,
 		input.q ? "publishedAt" : "createdAt",
 		input.limit,
+		...(input.authorType ? [input.authorType] : []),
 	]);
 }
 const feedCursor = makeCursor(
@@ -64,7 +68,12 @@ const PeopleCursorSchema = z.strictObject({
 	id: FeedIdSchema,
 });
 const peopleFilter = (input: ExploreRequest) =>
-	JSON.stringify(["people", input.q, input.city ?? null]);
+	JSON.stringify([
+		"people",
+		input.q,
+		input.city ?? null,
+		...(input.type ? [input.type] : []),
+	]);
 const peopleCursor = makeCursor(
 	PeopleCursorSchema,
 	(cursor, input: ExploreRequest) => cursor.filter === peopleFilter(input),

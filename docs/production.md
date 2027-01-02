@@ -77,6 +77,8 @@ Example values are placeholders.
 | `START_APPWRITE_ACCOUNT_LIFECYCLE_WRITER_KEY` | server | yes | `<api key>` | `account-deletion.server.ts`, `account-lifecycle-anchor.server.ts`, `recovery.server.ts` (session revocation after a reset) |
 | `START_APPWRITE_MEDIA_READER_KEY` | server | yes | `<api key>` | `media-db.server.ts` |
 | `START_APPWRITE_MEDIA_WRITER_KEY` | server | yes | `<api key>` | `media-db.server.ts` |
+| `START_APPWRITE_BLOG_WRITER_KEY` | server | no (blog webhook off) | `<api key: rows.read, rows.write>` | `blog-webhook.server.ts` |
+| `START_PUSHRANK_WEBHOOK_SECRET` | server | no (blog webhook off) | `<secret set in PushRank>` | `blog-webhook.server.ts` (signature of PushRank deliveries) |
 | `B2_APPLICATION_KEY_ID` | server | yes | `0031234567890000000000001` | `media-storage.server.ts` (S3 client, presigned URLs) |
 | `B2_APPLICATION_KEY` | server | yes | `<application key>` | `media-storage.server.ts` |
 | `B2_BUCKET_NAME` | server | yes | `nfe-media` | `media-storage.server.ts` |
@@ -458,6 +460,35 @@ NFE_GEO_BACKFILL_KEY=<temporary key> bun run geo:backfill run                   
 
 Profiles still `unresolved` keep the banner until their owner picks a city. Delete the keys.
 
+## Club search, author types and physical filters (scouting-v3)
+
+Additive, optional columns only:
+
+- `profiles.clubFolded`: accent-free club name for member search, set only while the owner
+  shows their club.
+- `posts.authorType`: account type of the author, for the post filter. An account type change
+  updates it on every post of that account.
+- `private_profiles.scoutVisibleAt` and `profile_locations.size`, `weight`, `gender`, `contract`,
+  `licensed`: opt-in physical filters. A player accepts them in their profile (off by default);
+  only then are the values copied to `profile_locations`, where verified recruiters filter on them.
+  `licensed` is yes or no, never the licence number, and is null for everyone who did not accept.
+  Opting out or changing account type clears the copies. A player who accepted keeps a row without
+  a city, and `copy` never removes it.
+
+**Before** deploying an image that contains this change, with the same keys as scouting-v1
+(the migration key also reads and writes `posts`):
+
+```sh
+NFE_SCOUTING_SCHEMA_KEY=<temporary key> bun run scouting:migrate provision
+NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate copy          # dry run
+NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate copy --apply
+```
+
+Deploying first breaks member search, publishing and profile edits, because the columns do not
+exist yet. **After** the deploy, run `copy --apply` once more: it repairs profiles edited and
+posts published by the previous image in between. A last dry run reports `"clubs":0,"posts":0`.
+Delete the keys.
+
 ## Playing level and openness (scout-v1)
 
 Profiles gain `level` (`PRO`, `NATIONAL`, `REGIONAL`, `DISTRICT`, `LEISURE`, nullable,
@@ -576,6 +607,26 @@ NFE_MESSAGE_CLEARS_SCHEMA_KEY=<temporary key> bun run message-clears:schema
 Until it is applied, deleting a conversation fails with a generic error, and everything
 else, deleting a message included, works as usual. Delete the key afterwards.
 
+## Blog (PushRank)
+
+Articles reach the site through a signed webhook: [blog-pushrank.md](blog-pushrank.md).
+The blog stays empty and the webhook answers `503` until every step below is done.
+
+1. Apply the additive `blog-v1` schema with a temporary key carrying the same scopes as
+   `export:schema`; it requires the `account-lifecycle-v1` marker and is idempotent:
+
+   ```sh
+   export START_APPWRITE_ENDPOINT=... START_APPWRITE_PROJECT=... START_APPWRITE_DATABASE=...
+   NFE_BLOG_SCHEMA_KEY=<temporary key> bun run blog:schema
+   ```
+
+   Delete the key afterwards.
+2. Create an Appwrite key with `rows.read` and `rows.write` only, and a random webhook
+   secret (`openssl rand -hex 32`). Set `START_APPWRITE_BLOG_WRITER_KEY` and
+   `START_PUSHRANK_WEBHOOK_SECRET`, then deploy.
+3. In the PushRank project, choose the custom webhook CMS with the URL
+   `https://nfe-foot.com/api/pushrank` and the same secret, then run its connection test.
+
 ## Smoke account and legacy seed data (#111)
 
 Set `START_HIDDEN_ACCOUNT_IDS` to the production smoke account id so it and its test media
@@ -622,7 +673,7 @@ without media shows an empty player in the feed.
   without it the accounts cannot sign in. Their email is marked verified. A user with a demo id
   and the demo email but no label (a run cut short) is treated as a demo account.
 - The run is blocked, before any write, when a required schema marker is missing (`home-v1`,
-  `geo-v1`, `scout-v1`, `scouting-v1`, `scouting-v2`, `messaging-v1`), when a demo id belongs
+  `geo-v1`, `scout-v1`, `scouting-v1`, `scouting-v2`, `scouting-v3`, `messaging-v1`), when a demo id belongs
   to an account without the `demo` label, or when a demo profile name is taken.
 - A loopback endpoint needs no flag. Any other endpoint needs `--target=<host>` equal to the
   `START_APPWRITE_ENDPOINT` host and `NFE_DEMO_SEED_CONFIRM=1`; a `COOLIFY_*` variable in the

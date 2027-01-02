@@ -5,7 +5,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useHydrated } from "../../lib/hydrated";
 import { messages as common, type Locale } from "../../lib/messages";
 import {
@@ -23,6 +23,7 @@ import type {
 } from "../../lib/messaging-contract";
 import { messagingMessages } from "../../lib/messaging-messages";
 import { getPublicProfile } from "../../lib/profile";
+import { peerSummary } from "../../lib/profile-role";
 import { Icon } from "../home/icon";
 import { Jersey } from "../home/jersey";
 import { ReportForm } from "../moderation/report-form";
@@ -33,9 +34,7 @@ import { errorText, Failure, field, PageHead, Status } from "./messaging-ui";
 async function peerProfile(id: string) {
 	try {
 		const r = await getPublicProfile({ data: { id } });
-		return r.ok && r.value
-			? { name: r.value.name, image: r.value.image }
-			: null;
+		return r.ok ? r.value : null;
 	} catch {
 		return null;
 	}
@@ -219,11 +218,12 @@ export function MessageThread({
 		profile = useQuery({
 			queryKey: ["messaging-peer", peerId],
 			queryFn: () => peerProfile(peerId),
-			enabled: !cached,
 			staleTime: 300_000,
 			retry: false,
 		}),
-		peer = cached ?? profile.data;
+		peer = cached ?? profile.data,
+		about = profile.data && peerSummary(profile.data, locale),
+		peerLabel = useId();
 	const [readTick, setReadTick] = useState(0);
 	const pendingRead = unread
 		.filter((id) => !attempted.current.has(id))
@@ -272,6 +272,8 @@ export function MessageThread({
 				<Link
 					to="/$locale/user/$id"
 					params={{ locale, id: peerId }}
+					aria-labelledby={`${peerLabel}-name`}
+					aria-describedby={about ? `${peerLabel}-about` : undefined}
 					className="flex items-center gap-3 w-fit max-w-full rounded-md hover:opacity-80"
 				>
 					<Jersey
@@ -280,9 +282,22 @@ export function MessageThread({
 						image={peer.image}
 						size={40}
 					/>
-					<p className="truncate text-sm font-semibold">
-						{peer.name ?? peerId}
-					</p>
+					<div className="min-w-0">
+						<p
+							id={`${peerLabel}-name`}
+							className="truncate text-sm font-semibold"
+						>
+							{peer.name ?? peerId}
+						</p>
+						{about && (
+							<p
+								id={`${peerLabel}-about`}
+								className="truncate text-xs text-muted-foreground"
+							>
+								{about}
+							</p>
+						)}
+					</div>
 				</Link>
 			) : (
 				<div className="flex items-center gap-3">

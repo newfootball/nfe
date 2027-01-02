@@ -1,8 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod/mini";
-import { FeedIdSchema } from "./feed-input";
 import { pinFeatured, readBadge, readHome, recordView } from "./home.server";
+import { FeedIdSchema } from "./input";
 import { validate } from "./profile-input";
 
 const ViewSchema = z.strictObject({ id: FeedIdSchema });

@@ -1,6 +1,5 @@
 import { z } from "zod/mini";
-import { FeedIdSchema } from "./feed-input";
-import { makeCursor, validate } from "./input";
+import { FeedIdSchema, makeCursor, validate } from "./input";
 
 const limit = z.int().check(z.gte(1), z.lte(20));
 export const PostStatusSchema = z.nullable(

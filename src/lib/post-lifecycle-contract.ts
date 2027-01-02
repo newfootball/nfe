@@ -1,5 +1,5 @@
 import { z } from "zod/mini";
-import { FeedIdSchema } from "./feed-input";
+import { FeedIdSchema } from "./input";
 import { AssetIdSchema, RequestIdSchema } from "./media-contract";
 import { validate } from "./profile-input";
 

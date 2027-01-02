@@ -11,6 +11,7 @@ import {
 	viewerReason,
 } from "./auth-context.server";
 import type { Place } from "./geo-contract";
+import { CONTRACTS, GENDERS } from "./profile-contract";
 
 type ProfileError =
 	| "unauthorized"
@@ -47,12 +48,31 @@ function pointOf(value: unknown): Point | null {
 		? [value[0], value[1]]
 		: null;
 }
+// Searchable copies of private player details, kept only while the player opts in.
+export function scoutingDetails(
+	userType: unknown,
+	details: Record<string, unknown>,
+) {
+	const visible = userType === "PLAYER" && !!details.scoutVisibleAt;
+	const number = (v: unknown) => (visible && typeof v === "number" ? v : null);
+	const choice = (v: unknown, options: readonly unknown[]) =>
+		visible && options.includes(v) ? v : null;
+	return {
+		size: number(details.size),
+		weight: number(details.weight),
+		gender: choice(details.gender, GENDERS),
+		contract: choice(details.contract, CONTRACTS),
+		// Never the licence number, only whether there is one.
+		licensed: visible ? !!details.license : null,
+	};
+}
 export async function syncLocation(
 	db: TablesDB,
 	read: TablesDB,
 	transactionId: string,
 	id: string,
 	profile: Record<string, unknown>,
+	details: Record<string, unknown>,
 	point: Point | null | undefined,
 ) {
 	const existing = await maybe(read, "profile_locations", id);
@@ -66,7 +86,9 @@ export async function syncLocation(
 		rowId: id,
 		transactionId,
 	};
-	if (!next) {
+	const searchable = scoutingDetails(profile.userType, details);
+	// Players who opted in stay searchable without a city.
+	if (!next && searchable.licensed === null) {
 		if (existing) await db.deleteRow(ref);
 		return;
 	}
@@ -79,6 +101,7 @@ export async function syncLocation(
 		// Scouting filters; birthYear is only set while the owner shows their age.
 		foot: Array.isArray(profile.foot) ? profile.foot : [],
 		birthYear: typeof profile.birthYear === "number" ? profile.birthYear : null,
+		...searchable,
 		createdAt: profile.createdAt,
 	};
 	if (existing) await db.updateRow({ ...ref, data });

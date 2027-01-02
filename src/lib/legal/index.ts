@@ -6,7 +6,12 @@ import { terms } from "./terms";
 import type { LegalDocument, Localized } from "./types";
 
 export { LEGAL_UPDATED } from "./entity";
-export { glossary, glossaryTerm, glossaryTermIds } from "./glossary";
+export {
+	glossary,
+	glossaryTerm,
+	glossaryTermIds,
+} from "./glossary";
+export { glossaryMentions } from "./glossary-mentions";
 export { legalLinks } from "./links";
 export type { LegalBlock, LegalDocument } from "./types";
 

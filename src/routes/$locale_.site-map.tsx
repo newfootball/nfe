@@ -4,6 +4,7 @@ import {
 	PublicPageSection,
 	publicPageLinkClass,
 } from "../components/public-pages/layout";
+import { blogMessages } from "../lib/blog-messages";
 import {
 	DIRECTORY_CITIES,
 	DIRECTORY_POSITIONS,
@@ -47,6 +48,10 @@ function Page() {
 			links: [
 				{ href: `/${locale}`, label: t.home },
 				{ href: `/${locale}/explore`, label: t.explore },
+				{
+					href: localePath(locale, "/blog"),
+					label: blogMessages[locale].title,
+				},
 				{ href: localePath(locale, "/about-us"), label: t.about },
 				{ href: localePath(other, "/site-map"), label: t.language },
 			],

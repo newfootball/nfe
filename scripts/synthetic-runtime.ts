@@ -60,7 +60,9 @@ export const runtimeSchemas = [
 	["scout-v1", "provisionScoutV1"],
 	["scouting-v1", "provisionScoutingV1"],
 	["scouting-v2", "provisionScoutingV2"],
+	["scouting-v3", "provisionScoutingV3"],
 	["message-clears-v1", "provisionMessageClearsV1"],
+	["blog-v1", "provisionBlogV1"],
 ] as const;
 
 export async function provisionRuntimeSchemas(
