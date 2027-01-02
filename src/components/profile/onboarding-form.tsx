@@ -38,34 +38,33 @@ function Field({
 	hint?: string;
 }) {
 	return (
-		<label className="block space-y-1.5">
-			<span className={label}>{text}</span>
-			<input
-				className={input}
-				name={name}
-				type={kind}
-				required={required}
-				maxLength={maxLength}
-				defaultValue={defaultValue}
-				min={kind === "number" ? 1 : undefined}
-				max={
-					kind === "date"
-						? latestBirthDate()
-						: kind === "number"
-							? 2147483647
-							: undefined
-				}
-				aria-describedby={hint ? `${name}-hint` : undefined}
-			/>
+		<div className="space-y-1.5">
+			<label className="block space-y-1.5">
+				<span className={label}>{text}</span>
+				<input
+					className={input}
+					name={name}
+					type={kind}
+					required={required}
+					maxLength={maxLength}
+					defaultValue={defaultValue}
+					min={kind === "number" ? 1 : undefined}
+					max={
+						kind === "date"
+							? latestBirthDate()
+							: kind === "number"
+								? 2147483647
+								: undefined
+					}
+					aria-describedby={hint ? `${name}-hint` : undefined}
+				/>
+			</label>
 			{hint && (
-				<span
-					id={`${name}-hint`}
-					className="block text-sm text-muted-foreground"
-				>
+				<p id={`${name}-hint`} className="text-sm text-muted-foreground">
 					{hint}
-				</span>
+				</p>
 			)}
-		</label>
+		</div>
 	);
 }
 
