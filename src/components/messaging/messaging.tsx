@@ -238,7 +238,11 @@ export function MessageThread({
 			const r = await markRead({ data: { ids } }).catch(() => null);
 			if (r?.ok && live.current)
 				await client
-					.invalidateQueries({ queryKey: messagingKey(ownerId) })
+					// Marking as read must not abort older messages being loaded.
+					.invalidateQueries(
+						{ queryKey: messagingKey(ownerId) },
+						{ cancelRefetch: false },
+					)
 					.catch(() => {});
 			reading.current = false;
 			if (live.current) setReadTick((n) => n + 1);
