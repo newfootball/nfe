@@ -1,14 +1,16 @@
 // Operator tool for scouting verification (issue #43). Prints counts only, never a
 // profile id or a coordinate. Dry run unless `--apply` is given; every phase is idempotent.
-//   provision        apply the additive scouting-v1 and scouting-v2 schemas (requires geo-v1)
+//   provision        apply the additive scouting-v1, v2 and v3 schemas (requires geo-v1)
 //   copy [--apply]   copy profile coordinates to owner/admin-only profile_locations rows,
 //                    drop stale location rows, set RECRUITER/CLUB without a status to PENDING.
-//                    Also backfills the scouting-v2 foot and published birth-year filters.
+//                    Also backfills the scouting-v2 foot and published birth-year filters,
+//                    and the scouting-v3 searchable club names and post author types.
 //                    Run before deploying the app, and again right before `scrub`.
 //   scrub [--apply]  copy again, then null the world-readable profiles.cityLocation.
 //                    Run after the new app is deployed.
 import { resolve } from "node:path";
 import { Client, Permission, Query, Role, TablesDB } from "node-appwrite";
+import { foldPlain } from "../src/lib/feed-input";
 
 type Row = Record<string, unknown> & { $id: string };
 const SCOUTING_ROLES = ["RECRUITER", "CLUB"];
@@ -63,6 +65,14 @@ export function needsPending(profile: Row, details: Row | undefined) {
 		details.scoutVerification == null
 	);
 }
+/** Searchable form of the club a profile shows; null while the owner hides it. */
+export function publicClubFold(profile: Row, clubs: Map<string, Row>) {
+	const name =
+		typeof profile.clubName === "string"
+			? profile.clubName
+			: clubs.get(String(profile.clubId ?? ""))?.name;
+	return typeof name === "string" && name ? foldPlain(name) : null;
+}
 function env(name: string) {
 	const value = process.env[name];
 	if (!value) throw new Error(`Missing ${name}`);
@@ -115,15 +125,23 @@ async function provision() {
 		db,
 		databaseId,
 	);
-	process.stdout.write("scouting-v1 and scouting-v2 schemas ready.\n");
+	await (await import(`${directory}/scouting-v3.mts`)).provisionScoutingV3(
+		db,
+		databaseId,
+	);
+	process.stdout.write(
+		"scouting-v1, scouting-v2 and scouting-v3 schemas ready.\n",
+	);
 }
-async function copy(db: TablesDB, databaseId: string, apply: boolean) {
+export async function copy(db: TablesDB, databaseId: string, apply: boolean) {
 	const counts = {
 		created: 0,
 		updated: 0,
 		unchanged: 0,
 		removed: 0,
 		pending: 0,
+		clubs: 0,
+		posts: 0,
 	};
 	const profiles = await all(db, databaseId, "profiles", []);
 	const byId = new Map(profiles.map((p) => [p.$id, p]));
@@ -138,6 +156,17 @@ async function copy(db: TablesDB, databaseId: string, apply: boolean) {
 		).map((r) => [r.$id, r]),
 	);
 	for (const profile of profiles) {
+		const clubFolded = publicClubFold(profile, byId);
+		if ((profile.clubFolded ?? null) !== clubFolded) {
+			counts.clubs++;
+			if (apply)
+				await db.updateRow({
+					databaseId,
+					tableId: "profiles",
+					rowId: profile.$id,
+					data: { clubFolded },
+				});
+		}
 		const data = locationData(profile);
 		const existing = locations.get(profile.$id);
 		const ref = {
@@ -171,6 +200,21 @@ async function copy(db: TablesDB, databaseId: string, apply: boolean) {
 					data: { scoutVerification: "PENDING" },
 				});
 		}
+	}
+	const posts = await all(db, databaseId, "posts", [
+		Query.select(["$id", "userId", "authorType"]),
+	]);
+	for (const post of posts) {
+		const authorType = byId.get(String(post.userId))?.userType ?? null;
+		if ((post.authorType ?? null) === authorType) continue;
+		counts.posts++;
+		if (apply)
+			await db.updateRow({
+				databaseId,
+				tableId: "posts",
+				rowId: post.$id,
+				data: { authorType },
+			});
 	}
 	for (const id of locations.keys())
 		if (!byId.has(id)) {

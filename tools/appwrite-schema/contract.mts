@@ -20,6 +20,7 @@ import {
 	scoutingV2Columns,
 	scoutingV2Tables,
 } from "./scouting-v2-contract.mts";
+import { scoutingV3Columns } from "./scouting-v3-contract.mts";
 
 const prisma = await Bun.file(
 	new URL("./legacy/schema.prisma", import.meta.url),
@@ -221,6 +222,34 @@ for (const [name, table] of Object.entries(scoutingV2Tables)) {
 	for (const index of table.indexes)
 		for (const column of index.columns) assert.ok(table.columns[column]);
 }
+for (const [name, extension] of Object.entries(scoutingV3Columns)) {
+	const existing = {
+		...(tables[name]?.columns ?? scoutingV1Tables[name]?.columns),
+		...scoutingV1Columns[name]?.columns,
+		...scoutingV2Columns[name]?.columns,
+	};
+	assert.ok(
+		Object.keys(existing).length,
+		`scouting-v3 extends unknown table ${name}`,
+	);
+	for (const [key, column] of Object.entries(extension.columns)) {
+		assert.ok(!existing[key], `scouting-v3 redefines ${name}.${key}`);
+		assert.equal(column.required, false, `scouting-v3 ${name}.${key} optional`);
+	}
+	for (const index of extension.indexes)
+		for (const column of index.columns)
+			assert.ok(existing[column] ?? extension.columns[column]);
+}
+for (const shared of ["profiles", "posts"])
+	for (const physical of ["size", "weight", "gender", "contract", "licensed"])
+		assert.ok(
+			!(physical in (scoutingV3Columns[shared]?.columns ?? {})),
+			`Physical details stay off world-readable ${shared}`,
+		);
+assert.ok(
+	!("license" in (scoutingV3Columns.profile_locations?.columns ?? {})),
+	"The licence number is never searchable",
+);
 for (const [name, table] of Object.entries(safetyTables)) {
 	assert.ok(
 		!tables[name] &&

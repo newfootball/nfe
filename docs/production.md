@@ -460,6 +460,31 @@ NFE_GEO_BACKFILL_KEY=<temporary key> bun run geo:backfill run                   
 
 Profiles still `unresolved` keep the banner until their owner picks a city. Delete the keys.
 
+## Club search, author types and physical filters (scouting-v3)
+
+Additive, optional columns only:
+
+- `profiles.clubFolded`: accent-free club name for member search, set only while the owner
+  shows their club.
+- `posts.authorType`: account type of the author, for the post filter. An account type change
+  updates it on every post of that account.
+- `private_profiles.scoutVisibleAt` and `profile_locations.size`, `weight`, `gender`, `contract`,
+  `licensed`: reserved for the opt-in physical filters. They stay empty until that change ships.
+
+**Before** deploying an image that contains this change, with the same keys as scouting-v1
+(the migration key also reads and writes `posts`):
+
+```sh
+NFE_SCOUTING_SCHEMA_KEY=<temporary key> bun run scouting:migrate provision
+NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate copy          # dry run
+NFE_SCOUTING_MIGRATION_KEY=<temporary key> bun run scouting:migrate copy --apply
+```
+
+Deploying first breaks member search, publishing and profile edits, because the columns do not
+exist yet. **After** the deploy, run `copy --apply` once more: it repairs profiles edited and
+posts published by the previous image in between. A last dry run reports `"clubs":0,"posts":0`.
+Delete the keys.
+
 ## Playing level and openness (scout-v1)
 
 Profiles gain `level` (`PRO`, `NATIONAL`, `REGIONAL`, `DISTRICT`, `LEISURE`, nullable,
@@ -644,7 +669,7 @@ without media shows an empty player in the feed.
   without it the accounts cannot sign in. Their email is marked verified. A user with a demo id
   and the demo email but no label (a run cut short) is treated as a demo account.
 - The run is blocked, before any write, when a required schema marker is missing (`home-v1`,
-  `geo-v1`, `scout-v1`, `scouting-v1`, `scouting-v2`, `messaging-v1`), when a demo id belongs
+  `geo-v1`, `scout-v1`, `scouting-v1`, `scouting-v2`, `scouting-v3`, `messaging-v1`), when a demo id belongs
   to an account without the `demo` label, or when a demo profile name is taken.
 - A loopback endpoint needs no flag. Any other endpoint needs `--target=<host>` equal to the
   `START_APPWRITE_ENDPOINT` host and `NFE_DEMO_SEED_CONFIRM=1`; a `COOLIFY_*` variable in the

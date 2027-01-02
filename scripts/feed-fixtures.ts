@@ -16,6 +16,8 @@ export async function fixtureSetup() {
 		db = new TablesDB(admin),
 		users = new Users(admin);
 	await provisionRuntimeSchemas(db, databaseId);
+	// Production reruns the chain on a migrated database.
+	await provisionRuntimeSchemas(db, databaseId);
 	const file = Bun.file(`${state}/fixture.json`);
 	if (await file.exists()) return await file.json();
 	// Fresh project owned by this proof only; finite known probe rows, never source data.
@@ -145,6 +147,7 @@ export async function fixtureSetup() {
 		const data = {
 			slug: id,
 			userId: owner,
+			authorType: actors[i % 5]!.type,
 			title: i === 2 ? "L’équipe d’Ouest" : `Équipe Paris ${i}`,
 			titleFolded: i === 2 ? "l’équipe d’ouest" : `équipe paris ${i}`,
 			description: i % 2 ? "Une démonstration unique" : "Paris et football",

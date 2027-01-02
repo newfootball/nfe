@@ -5,12 +5,16 @@ import { USER_TYPES } from "./profile-contract";
 
 export const foldSearch = (value: string) =>
 	value.normalize("NFC").toLocaleLowerCase("fr");
+/** Accent-insensitive form used for club names. */
+export const foldPlain = (value: string) =>
+	foldSearch(value.normalize("NFD").replace(/\p{M}/gu, "")).slice(0, 128);
 export const SearchTextSchema = z.pipe(
 	z.string().check(z.maxLength(128)),
 	z.transform((v: string) => foldSearch(v.trim())),
 );
 export const FeedRequestSchema = z.strictObject({
 	authorId: z.optional(FeedIdSchema),
+	authorType: z.optional(z.enum(USER_TYPES)),
 	q: z._default(SearchTextSchema, ""),
 	limit: z._default(z.int().check(z.gte(1), z.lte(20)), 10),
 	cursor: z._default(z.nullable(z.string().check(z.maxLength(2500))), null),
@@ -38,6 +42,7 @@ function filterIdentity(input: FeedRequest) {
 		input.q,
 		input.q ? "publishedAt" : "createdAt",
 		input.limit,
+		...(input.authorType ? [input.authorType] : []),
 	]);
 }
 const feedCursor = makeCursor(

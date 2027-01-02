@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { chmod, open, rm } from "node:fs/promises";
-import { resolve } from "node:path";
 import {
 	AppwriteException,
 	Client,
@@ -12,6 +11,7 @@ import {
 import { stripMp4Metadata } from "../src/lib/media-metadata";
 import { localStacks } from "./local-stacks";
 import { bootstrap } from "./media-bootstrap";
+import { provisionRuntimeSchemas } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.media;
 
@@ -60,28 +60,7 @@ export async function fixtureSetup() {
 	);
 	const saved = Bun.file(`${state}/fixture.json`);
 	if (await saved.exists()) return { c, db, fixture: await saved.json() };
-	const schema = resolve(import.meta.dir, "../tools/appwrite-schema");
-	const { provision } = await import(`${schema}/provision.mts`);
-	const { provisionProfileV2 } = await import(`${schema}/profile-v2.mts`);
-	const { provisionMediaV3 } = await import(`${schema}/media-v3.mts`);
-	await provision(db, databaseId);
-	await provisionProfileV2(db, databaseId);
-	await (await import(`${schema}/home-v1.mts`)).provisionHomeV1(db, databaseId);
-	await (await import(`${schema}/geo-v1.mts`)).provisionGeoV1(db, databaseId);
-	await (await import(`${schema}/scout-v1.mts`)).provisionScoutV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${schema}/scouting-v1.mts`)).provisionScoutingV1(
-		db,
-		databaseId,
-	);
-	await (await import(`${schema}/scouting-v2.mts`)).provisionScoutingV2(
-		db,
-		databaseId,
-	);
-	await provisionMediaV3(db, databaseId);
-	await provisionMediaV3(db, databaseId);
+	await provisionRuntimeSchemas(db, databaseId);
 	const actors = [],
 		users = new Users(
 			new Client()

@@ -24,6 +24,7 @@ import {
 	selectedB2Configuration,
 } from "./media-fixtures";
 import { finalizeMediaProof } from "./media-proof-finalize";
+import { runtimeEnv } from "./synthetic-runtime";
 
 const { endpoint, state } = localStacks.media;
 
@@ -161,6 +162,7 @@ async function runProof() {
 			START_APPWRITE_FEED_READER_KEY: c.readerKey,
 			START_APPWRITE_MEDIA_WRITER_KEY: c.mediaWriterKey,
 			START_APPWRITE_MEDIA_READER_KEY: c.mediaReaderKey,
+			...runtimeEnv(localStacks.media, c),
 			START_AUTH_ALLOW_HTTP_LOOPBACK: "true",
 			PORT: String(suitePort("media")),
 			NODE_ENV: "production",

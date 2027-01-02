@@ -30,6 +30,10 @@ await (await import(`${dir}/scouting-v2.mts`)).provisionScoutingV2(
 	admin,
 	databaseId,
 );
+await (await import(`${dir}/scouting-v3.mts`)).provisionScoutingV3(
+	admin,
+	databaseId,
+);
 const stamp = "2026-01-15T12:34:56.123Z";
 if (!(await Bun.file(`${state}/fixtures-ready`).exists())) {
 	for (let i = 0; i < 26; i++) {

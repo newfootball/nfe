@@ -42,6 +42,7 @@ import {
 	encodeCursor,
 	encodePeopleCursor,
 	type FeedRequest,
+	foldPlain,
 } from "./feed-input";
 import { excludeHidden, hiddenFromViewer } from "./listing-visibility.server";
 
@@ -62,6 +63,8 @@ async function feed(c: Connection, input: FeedRequest): Promise<FeedPage> {
 	// An author's own page still lists their posts; every other listing hides them.
 	if (input.authorId) queries.push(Query.equal("userId", input.authorId));
 	else queries.push(...excludeHidden("userId"));
+	if (input.authorType)
+		queries.push(Query.equal("authorType", input.authorType));
 	if (input.q)
 		queries.push(
 			Query.or([
@@ -156,7 +159,13 @@ async function users(
 				Query.limit(20),
 				Query.select(authorFields),
 			];
-			if (q) query.push(Query.contains("nameFolded", [q]));
+			if (q)
+				query.push(
+					Query.or([
+						Query.contains("nameFolded", [q]),
+						Query.contains("clubFolded", [foldPlain(q)]),
+					]),
+				);
 			if (city) query.push(Query.equal("cityId", city));
 			if (type) query.push(Query.equal("userType", type));
 			const after = pivot
@@ -242,6 +251,7 @@ export function readExplore(
 				? { posts: [], nextCursor: null }
 				: feed(c, {
 						q: input.q,
+						authorType: input.tab === "posts" ? input.type : undefined,
 						limit: input.q ? 10 : 20,
 						cursor: input.tab === "posts" ? input.cursor : null,
 					}),

@@ -183,6 +183,15 @@ describe("coordinates are not world-readable", () => {
 });
 
 describe("scouting migration", () => {
+	test("searchable club names come from the public row only", () => {
+		const clubs = new Map([["c1", { $id: "c1", name: "Étoile FC" }]]);
+		const fold = (row: object) =>
+			migration.publicClubFold({ $id: "u1", ...row }, clubs);
+		expect(fold({ clubName: "Évian", clubId: "c1" })).toBe("evian");
+		expect(fold({ clubName: null, clubId: "c1" })).toBe("etoile fc");
+		expect(fold({ clubName: null, clubId: "gone" })).toBe(null);
+		expect(fold({ clubName: null, clubId: null })).toBe(null);
+	});
 	test("copies coordinates with the owner's search fields", () => {
 		const profile = {
 			$id: "u1",
