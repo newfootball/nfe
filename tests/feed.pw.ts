@@ -1091,8 +1091,6 @@ test("saved-search alerts notify a verified scout once per player", async ({
 	context,
 	request,
 }) => {
-	// Request traces only exist inside the server, not for direct consumer calls.
-	delete process.env.START_FEED_TRACE;
 	const scoutId = fixture.actors[3]!.id;
 	const patch = (tableId: string, rowId: string, data: object) =>
 		admin.updateRow({ databaseId, tableId, rowId, data });
@@ -1224,6 +1222,19 @@ test("saved-search alerts notify a verified scout once per player", async ({
 			fullPage: true,
 		});
 
+		// Another account can neither read nor change it.
+		await expect(
+			mutate(
+				request,
+				"setSavedSearchAlerts",
+				{ id: saved.id, enabled: false },
+				4,
+			),
+		).rejects.toThrow("Profile RPC failed");
+		const alertsOf = async () =>
+			(await searches()).find((s) => s.id === saved.id)?.alerts;
+		expect(await alertsOf()).toBe(true);
+
 		// Players already listed before the opt-in are not announced.
 		await run(saved.id);
 		expect(await list("notification_outbox_v1", saved.id)).toEqual([]);
@@ -1237,7 +1248,8 @@ test("saved-search alerts notify a verified scout once per player", async ({
 			alertsSince: new Date(Date.now() - 3_600_000).toISOString(),
 		};
 		expect((await run(saved.id, rewound)).alerted).toBe(5);
-		expect((await run(saved.id, rewound)).alerted).toBe(1);
+		// The sixth comes from the stored position, without rewinding it.
+		expect((await run(saved.id)).alerted).toBe(1);
 		expect((await run(saved.id, rewound)).alerted).toBe(0);
 		const staged = await list("notification_outbox_v1", saved.id);
 		expect(staged.map((r) => r.actorId).sort()).toEqual(players.slice(0, 6));
@@ -1295,6 +1307,22 @@ test("saved-search alerts notify a verified scout once per player", async ({
 		expect((await run(saved.id, rewound)).alerted).toBe(0);
 		await verify("VERIFIED");
 		expect((await run(saved.id, rewound)).alerted).toBe(1);
+
+		// Turned off: nothing is due, even for a player who would match.
+		await mutate(
+			request,
+			"setSavedSearchAlerts",
+			{ id: saved.id, enabled: false },
+			3,
+		);
+		expect(await alertsOf()).toBe(false);
+		const before = (await list("notification_outbox_v1", saved.id)).length;
+		await patch("scout_searches", saved.id, {
+			checkedAt: new Date(0).toISOString(),
+		});
+		await locate(players[6]!);
+		await consumeSavedSearchAlerts({ now: Date.now() + 180_000 });
+		expect(await list("notification_outbox_v1", saved.id)).toHaveLength(before);
 
 		// Deleting the search removes its alerts.
 		await mutate(request, "removeSavedSearch", { id: saved.id }, 3);

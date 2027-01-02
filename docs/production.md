@@ -343,7 +343,7 @@ exist, so the order with the deploy does not matter.
 
 Verified scouts can turn alerts on for each saved search. The background consumer checks a
 search once a day, the first time 24 h after activation, and announces at most 5 players per
-check, each player once per search. Only players who join or update their location row after
+check, each player once per search (20 searches at most, so 100 alerts a day per scout). Only players who join or update their location row after
 activation are announced. Verification, blocks, suspension and the player's "open to offers"
 choice are checked again when the alert is sent. Deleting the search or the account removes
 its alerts.

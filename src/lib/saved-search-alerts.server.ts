@@ -4,8 +4,7 @@ import {
 } from "./account-lifecycle-anchor.server";
 import "@tanstack/react-start/server-only";
 import { type Models, Query } from "node-appwrite";
-import { isAppwrite, roleDB } from "./auth-context.server";
-import { feedList, publicReadConnection } from "./feed.server";
+import { appwriteDatabaseId, isAppwrite, roleDB } from "./auth-context.server";
 import type { NotificationEvent } from "./notification-contract";
 import {
 	NotificationContention,
@@ -41,11 +40,12 @@ export async function alertsSchema() {
 }
 export const alertsOn = (row: Models.DefaultRow) =>
 	Boolean(row.alertsSince && row.checkedAt);
+// Runs without a request, unlike the feed reader.
 function reader() {
-	const c = publicReadConnection();
-	const db = c.reader();
-	return (tableId: string, queries: string[]) =>
-		feedList(c, db, tableId, queries);
+	const db = roleDB("START_APPWRITE_FEED_READER_KEY"),
+		databaseId = appwriteDatabaseId();
+	return async (tableId: string, queries: string[]) =>
+		(await db.listRows({ databaseId, tableId, queries, total: false })).rows;
 }
 async function canReceive(scoutId: string) {
 	// Admins get no exception here: an alert needs a verified scout.
