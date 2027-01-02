@@ -139,9 +139,9 @@ async function users(
 	input: ExploreRequest,
 	paged: boolean,
 ): Promise<{ users: ExploreUser[]; nextCursor: string | null }> {
-	const { q, city } = input;
+	const { q, city, type } = input;
 	const start = paged ? decodePeopleCursor(input) : null;
-	const viewer = q || city ? null : await optionalViewer();
+	const viewer = q || city || type ? null : await optionalViewer();
 	// Bounded candidate batches avoid downloading all follow edges. A capacity
 	// failure is unavailable, not a false empty result. No browser join/filter.
 	const results = await collectSuggestions<Models.DefaultRow>({
@@ -158,6 +158,7 @@ async function users(
 			];
 			if (q) query.push(Query.contains("nameFolded", [q]));
 			if (city) query.push(Query.equal("cityId", city));
+			if (type) query.push(Query.equal("userType", type));
 			const after = pivot
 				? {
 						time: new Date(String(pivot.createdAt)).toISOString(),
@@ -232,7 +233,9 @@ export function readExplore(
 				? { users: [], nextCursor: null }
 				: users(
 						c,
-						{ ...input, city: input.tab === "users" ? input.city : undefined },
+						input.tab === "users"
+							? input
+							: { ...input, city: undefined, type: undefined },
 						input.tab === "users",
 					),
 			input.tab === "users"

@@ -61,7 +61,14 @@ export const exploreOptions = (
 	input: Omit<ExploreRequest, "cursor">,
 ) =>
 	infiniteQueryOptions({
-		queryKey: ["explore", locale, input.q, input.tab, input.city ?? null],
+		queryKey: [
+			"explore",
+			locale,
+			input.q,
+			input.tab,
+			input.city ?? null,
+			input.type ?? null,
+		],
 		initialPageParam: null as string | null,
 		queryFn: async ({ pageParam }) => {
 			const r = await getExplore({ data: { ...input, cursor: pageParam } });

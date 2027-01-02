@@ -112,6 +112,44 @@ function useLocated(search: ScoutingSearch, own: Place | null) {
 	}
 	return { located: cleared ? null : center(search, own), setCleared };
 }
+function AroundMe({
+	locale,
+	own,
+	located,
+	onPick,
+}: {
+	locale: "fr" | "en";
+	own: Place | null;
+	located: Place | null;
+	onPick: (place: Place) => void;
+}) {
+	const t = scoutingMessages[locale];
+	if (!own)
+		return (
+			<p className="text-[12px] text-muted-foreground">
+				{t.aroundMeHint}{" "}
+				<Link
+					to="/$locale/profile/edit-user"
+					params={{ locale }}
+					className="text-primary hover:underline"
+				>
+					{geoMessages[locale].prompt.action}
+				</Link>
+			</p>
+		);
+	if (located?.id === own.id) return null;
+	return (
+		<Button
+			type="button"
+			variant="outline"
+			size="sm"
+			onClick={() => onPick(own)}
+		>
+			<Icon name="location" />
+			{t.aroundMe}
+		</Button>
+	);
+}
 export const Route = createFileRoute("/$locale/scouting")({
 	validateSearch: ScoutingSearchSchema,
 	loaderDeps: ({ search }) => search,
@@ -159,6 +197,7 @@ function Page() {
 		g = geoMessages[locale],
 		pm = profileMessages[locale];
 	const { located, setCleared } = useLocated(search, own);
+	const [fieldReset, setFieldReset] = useState(0);
 	const input = request(search, located);
 	if (access !== "allowed")
 		return (
@@ -177,6 +216,8 @@ function Page() {
 		);
 	const go = (patch: Partial<ScoutingSearch>) =>
 		void navigate({ search: { ...search, page: undefined, ...patch } });
+	const pick = (next: Place) =>
+		go({ city: next.id, label: next.label, lon: next.lon, lat: next.lat });
 	return (
 		<div className="rise -mx-4 sm:max-w-xl sm:mx-auto">
 			<header className="relative z-10 space-y-3 px-4 sm:px-0">
@@ -193,7 +234,7 @@ function Page() {
 					</Link>
 				</div>
 				<CityField
-					key={search.city ?? "own"}
+					key={`${search.city ?? "own"}-${fieldReset}`}
 					locale={locale}
 					label={g.city}
 					labelClassName="sr-only"
@@ -201,13 +242,17 @@ function Page() {
 					defaultPlace={located}
 					onChange={(next) => {
 						setCleared(!next);
-						if (next)
-							go({
-								city: next.id,
-								label: next.label,
-								lon: next.lon,
-								lat: next.lat,
-							});
+						if (next) pick(next);
+					}}
+				/>
+				<AroundMe
+					locale={locale}
+					own={own}
+					located={located}
+					onPick={(place) => {
+						setCleared(false);
+						setFieldReset((n) => n + 1);
+						pick(place);
 					}}
 				/>
 				<div className="grid grid-cols-2 gap-3">
