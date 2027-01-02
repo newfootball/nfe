@@ -1,7 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { setPreferredLocale } from "../../lib/locale";
 import type { Locale } from "../../lib/messages";
+import { openFromForm } from "../../lib/open-prompt";
 import { saveProfile } from "../../lib/profile";
 import type { OwnProfile } from "../../lib/profile.server";
 import {
@@ -36,6 +38,7 @@ export function ProfileForm({
 	initialTab?: Tab;
 }) {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const t = profileMessages[locale];
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -90,7 +93,10 @@ export function ProfileForm({
 		</div>
 	);
 	async function refresh() {
-		await router.invalidate();
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: ["home"] }),
+			router.invalidate(),
+		]);
 	}
 	const field = (
 		name: string,
@@ -229,7 +235,9 @@ export function ProfileForm({
 							level: showLevel
 								? (nullable("level") as Level | null)
 								: undefined,
-							isOpen: showLevel ? f.has("isOpen") : undefined,
+							isOpen: showLevel
+								? openFromForm(f.has("isOpen"), own.openAnswer)
+								: undefined,
 							publicFields:
 								shareable.length > 0
 									? PUBLIC_FIELDS.filter((v) =>

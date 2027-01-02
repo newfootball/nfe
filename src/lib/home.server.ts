@@ -32,6 +32,7 @@ import {
 	weekWindow,
 } from "./home-contract";
 import { listable } from "./listing-visibility.server";
+import { needsOpenPrompt } from "./open-prompt";
 import type { Validated } from "./profile-input";
 import { isScoutingRole } from "./scouting-input";
 
@@ -105,35 +106,45 @@ async function grouped(
 	});
 	return new Map(rows.rows.map((r) => [String(r[field]), Number(r.count)]));
 }
-async function week(c: Connection, viewer: Viewer): Promise<WeekStats> {
+function ownRow(c: Connection, viewer: Viewer) {
+	return c
+		.reader()
+		.getRow({
+			databaseId: c.databaseId,
+			tableId: "profiles",
+			rowId: viewer.id,
+			queries: [
+				Query.select([
+					"name",
+					"image",
+					"biography",
+					"position",
+					"foot",
+					"localisation",
+					"jerseyNumber",
+					"clubId",
+					"clubName",
+					"userType",
+					"isOnboarded",
+					"isOpen",
+				]),
+			],
+		})
+		.catch((e): Record<string, never> => {
+			if (codeOf(e) === 404) return {};
+			throw e;
+		});
+}
+async function week(
+	c: Connection,
+	viewer: Viewer,
+	own: ReturnType<typeof ownRow>,
+): Promise<WeekStats> {
 	const w = weekWindow(),
 		mine = [Query.equal("authorId", viewer.id)];
 	const [profile, posts, views, previous, followers, fresh, perPost] =
 		await Promise.all([
-			c
-				.reader()
-				.getRow({
-					databaseId: c.databaseId,
-					tableId: "profiles",
-					rowId: viewer.id,
-					queries: [
-						Query.select([
-							"name",
-							"image",
-							"biography",
-							"position",
-							"foot",
-							"localisation",
-							"jerseyNumber",
-							"clubId",
-							"clubName",
-						]),
-					],
-				})
-				.catch((e): Record<string, never> => {
-					if (codeOf(e) === 404) return {};
-					throw e;
-				}),
+			own,
 			total(c, "posts", [
 				Query.equal("userId", viewer.id),
 				Query.equal("status", "PUBLISHED"),
@@ -269,8 +280,16 @@ export function readHome() {
 	return boundary(async (): Promise<HomeData> => {
 		const c = connection(),
 			viewer = await optionalViewer();
-		const [w, f, l] = await Promise.all([
-			viewer ? section("week", () => week(c, viewer), null) : null,
+		const own = viewer && ownRow(c, viewer);
+		const [w, askOpen, f, l] = await Promise.all([
+			own ? section("week", () => week(c, viewer, own), null) : null,
+			own
+				? section(
+						"open",
+						async () => needsOpenPrompt(await own, (await own).isOpen),
+						false,
+					)
+				: false,
 			section("featured", () => featured(c), null),
 			viewer ? section("locker", () => locker(c, viewer), []) : [],
 		]);
@@ -289,6 +308,7 @@ export function readHome() {
 			locker: shelf,
 			lockerSuggested: suggested,
 			canPin: viewer?.role === "admin",
+			askOpen,
 		};
 	});
 }

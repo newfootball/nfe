@@ -8,6 +8,7 @@ import { FeaturedHero } from "../components/home/featured-hero";
 import { FeedStream } from "../components/home/feed-stream";
 import { LockerRow } from "../components/home/locker-row";
 import { JoinPanel, WeekPanel } from "../components/home/week-panel";
+import { OpenPrompt } from "../components/profile/open-prompt";
 import { feedOptions } from "../lib/feed";
 import { homeOptions } from "../lib/home";
 import type { HomeData } from "../lib/home-contract";
@@ -50,6 +51,7 @@ const EMPTY: HomeData = {
 	locker: [],
 	lockerSuggested: false,
 	canPin: false,
+	askOpen: false,
 };
 function Home() {
 	const { locale } = Route.useRouteContext();
@@ -60,12 +62,13 @@ function Home() {
 	)?.dataUpdatedAt;
 	// Server and client share the fetch time, so relative ages hydrate identically.
 	const now = home.dataUpdatedAt || feedAt || 0;
-	const { signedIn, week, featured, locker, lockerSuggested, canPin } =
+	const { signedIn, week, featured, locker, lockerSuggested, canPin, askOpen } =
 		home.data ?? EMPTY;
 	return (
 		<div className="flex flex-col gap-2 rise -mx-4 sm:mx-0">
 			{!signedIn && <JoinPanel locale={locale} reader={reader} />}
 			{week && <WeekPanel week={week} locale={locale} />}
+			{askOpen && <OpenPrompt locale={locale} className="mx-4 mt-3 sm:mx-0" />}
 			{featured && (
 				<div className="mt-5">
 					<FeaturedHero featured={featured} locale={locale} canPin={canPin} />

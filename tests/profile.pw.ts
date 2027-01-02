@@ -381,6 +381,16 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 			).toEqual({ ok: false, error: "invalid" });
 			expect(await stored()).toBe(false);
 		}
+		const prompt = page.getByTestId("open-prompt");
+		await expect(prompt).toHaveCount(0);
+		if (type === "PLAYER")
+			// Accounts created before the signup question never answered.
+			await db.updateRow({
+				databaseId,
+				tableId: "profiles",
+				rowId: user.$id,
+				data: { isOpen: null },
+			});
 		await page.getByRole("link", { name: "Edit profile", exact: true }).click();
 		await expect(page.getByLabel("Email address")).toHaveAttribute(
 			"readonly",
@@ -401,6 +411,34 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		await expect(page.getByTestId("profile-name")).toHaveText(editName);
 		await page.reload();
 		await expect(page.getByTestId("profile-name")).toHaveText(editName);
+		if (type === "PLAYER") {
+			const answer = async () =>
+				(
+					await db.getRow({
+						databaseId,
+						tableId: "profiles",
+						rowId: user.$id,
+					})
+				).isOpen;
+			// Saving the form without ticking the box is not an answer.
+			expect(await answer()).toBeNull();
+			await expect(prompt).toBeVisible();
+			await page.goto("/en");
+			await expect(prompt).toBeVisible();
+			await prompt.getByRole("button", { name: "Yes", exact: true }).click();
+			await expect(prompt).toHaveCount(0);
+			expect(await answer()).toBe(true);
+			await db.updateRow({
+				databaseId,
+				tableId: "profiles",
+				rowId: user.$id,
+				data: { isOpen: null },
+			});
+			await page.goto("/en/profile");
+			await prompt.getByRole("button", { name: "No", exact: true }).click();
+			await expect(prompt).toHaveCount(0);
+			expect(await answer()).toBe(false);
+		}
 		await page
 			.getByRole("link", { name: "View my public profile", exact: true })
 			.click();
