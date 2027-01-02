@@ -370,7 +370,8 @@ Operator steps, **before** deploying an image that contains this change:
    form asks them to pick the city from the list. Re-running is safe. Delete the keys.
 
 The `/scouting` page (city + radius + position) is reserved to **verified** RECRUITER and
-CLUB profiles and admins; the server checks it on every request.
+CLUB profiles and admins; the server checks it on every request. It lists only players open to
+opportunities (`isOpen`); a shortlisted player who closes drops out of the list until they reopen.
 
 ## Scouting verification and private coordinates
 

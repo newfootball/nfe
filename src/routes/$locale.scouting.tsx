@@ -48,7 +48,6 @@ const ScoutingSearchSchema = z.object({
 	radius: optional(z.pipe(z.coerce.number(), ScoutingRadiusSchema)),
 	position: optional(z.enum(POSITIONS)),
 	level: optional(z.enum(LEVELS)),
-	open: optional(z.boolean()),
 	foot: optional(z.enum(["LEFT", "RIGHT"])),
 	minAge: optional(z.pipe(z.coerce.number(), ageSchema)),
 	maxAge: optional(z.pipe(z.coerce.number(), ageSchema)),
@@ -73,7 +72,6 @@ function request(search: ScoutingSearch, place: Place | null): ScoutingRequest {
 		radius: search.radius ?? 50,
 		position: search.position,
 		level: search.level,
-		open: search.open ? true : undefined,
 		...ages(search),
 		foot: search.foot,
 		page: search.page ?? 1,
@@ -338,16 +336,6 @@ function Page() {
 							))}
 						</select>
 					</label>
-					<label className="flex items-end gap-2 pb-2.5 text-[13px]">
-						<input
-							type="checkbox"
-							className="size-4 accent-primary"
-							checked={!located || search.open === true}
-							disabled={!located}
-							onChange={(e) => go({ open: e.target.checked || undefined })}
-						/>
-						{t.openOnly}
-					</label>
 					{(["minAge", "maxAge"] as const).map((key) => (
 						<label
 							key={key}
@@ -377,11 +365,9 @@ function Page() {
 					<p className="text-[12px] text-muted-foreground">{t.ageHint}</p>
 				)}
 			</header>
-			{!located && (
-				<p className="px-4 pt-4 text-[13px] text-muted-foreground sm:px-0">
-					{t.recentHint}
-				</p>
-			)}
+			<p className="px-4 pt-4 text-[13px] text-muted-foreground sm:px-0">
+				{located ? t.openHint : t.recentHint}
+			</p>
 			<Results
 				locale={locale}
 				input={input}

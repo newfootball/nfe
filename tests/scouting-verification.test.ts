@@ -2,12 +2,14 @@ import { describe, expect, mock, test } from "bun:test";
 
 mock.module("@tanstack/react-start/server-only", () => ({}));
 const { AuthFailure } = await import("../src/lib/auth-context.server");
-const { scoutedPlayerIds } = await import("../src/lib/scouting.server");
+const { scoutedPlayerIds, scoutedUsers } = await import(
+	"../src/lib/scouting.server"
+);
 const { geoPatch, locationPermissions } = await import(
 	"../src/lib/profile-db.server"
 );
 const { publicProfile } = await import("../src/lib/profile-contract");
-const { scoutAccess } = await import("../src/lib/scouting-input");
+const { scoutAccess, storedSearch } = await import("../src/lib/scouting-input");
 const migration = await import("../scripts/scouting-migration");
 
 const input = {
@@ -116,7 +118,7 @@ describe("scouting access", () => {
 		expect(q).toContain('"attribute":"level"');
 		expect(q).toContain('"attribute":"birthYear"');
 	});
-	test("with a city, the radius search stays on profile_locations", async () => {
+	test("with a city, the radius search lists open players from profile_locations", async () => {
 		const sent: { tableId: string; q: string }[] = [];
 		const read = async (tableId: string, q: string[]) => {
 			sent.push({ tableId, q: q.join("\n") });
@@ -125,7 +127,35 @@ describe("scouting access", () => {
 		await scoutedPlayerIds({ ...member, role: "admin" }, input, read as never);
 		expect(sent.at(-1)?.tableId).toBe("profile_locations");
 		expect(sent.at(-1)?.q).toContain("distanceLessThan");
-		expect(sent.at(-1)?.q).not.toContain('"attribute":"isOpen"');
+		expect(sent.at(-1)?.q).toContain('"attribute":"isOpen","values":[true]');
+	});
+	test("saved searches with the removed open filter still load", () => {
+		const search = {
+			city: "R1",
+			lon: 4.83,
+			lat: 45.76,
+			radius: 50 as const,
+			label: "Lyon",
+		};
+		expect(storedSearch(JSON.stringify({ ...search, open: true }))).toEqual(
+			search,
+		);
+		expect(storedSearch(JSON.stringify(search))).toEqual(search);
+		for (const bad of ["{", "null", JSON.stringify({ ...search, extra: 1 })])
+			expect(storedSearch(bad)).toBe(null);
+	});
+	test("listed rows, shortlist included, are re-read as open players", async () => {
+		const sent: string[] = [];
+		const publicDB = {
+			listRows: async (r: { tableId: string; queries: string[] }) => {
+				sent.push(`${r.tableId} ${r.queries.join()}`);
+				return { rows: [] };
+			},
+		};
+		const c = { databaseId: "nfe", publicDB } as never;
+		expect(await scoutedUsers(c, ["p1"])).toEqual([]);
+		expect(sent[0]).toStartWith("profiles ");
+		expect(sent[0]).toContain('"attribute":"isOpen","values":[true]');
 	});
 	test("admins scout without a verification row", async () => {
 		const r = reader("PLAYER", null);

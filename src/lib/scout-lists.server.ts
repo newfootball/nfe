@@ -23,9 +23,9 @@ import {
 	SAVED_SEARCH_LIMIT,
 	type SavedSearchInput,
 	type SavedSearchQuery,
-	SavedSearchQuerySchema,
 	SHORTLIST_LIMIT,
 	type ShortlistChange,
+	storedSearch,
 } from "./scouting-input";
 
 class ListFull extends Error {}
@@ -82,6 +82,7 @@ async function assertPlayer(s: Scout, id: string) {
 		Query.equal("$id", id),
 		Query.equal("isOnboarded", true),
 		Query.equal("userType", "PLAYER"),
+		Query.equal("isOpen", true),
 		Query.select(["$id"]),
 		Query.limit(1),
 	]);
@@ -157,16 +158,8 @@ export function readSavedSearches() {
 		const s = await scout();
 		const rows = await ownRows(s, "scout_searches", SAVED_SEARCH_LIMIT);
 		return rows.flatMap((r): SavedSearch[] => {
-			try {
-				const search = SavedSearchQuerySchema.safeParse(
-					JSON.parse(String(r.query)),
-				);
-				return search.success
-					? [{ id: r.$id, name: String(r.name), search: search.data }]
-					: [];
-			} catch {
-				return [];
-			}
+			const search = storedSearch(String(r.query));
+			return search ? [{ id: r.$id, name: String(r.name), search }] : [];
 		});
 	});
 }

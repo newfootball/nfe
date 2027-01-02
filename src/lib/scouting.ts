@@ -17,7 +17,6 @@ export const scoutingOptions = (locale: string, input: ScoutingRequest) =>
 			input.radius,
 			input.position ?? null,
 			input.level ?? null,
-			input.open ?? false,
 			input.foot ?? null,
 			input.minAge ?? null,
 			input.maxAge ?? null,
