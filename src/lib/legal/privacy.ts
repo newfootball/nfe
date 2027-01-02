@@ -99,7 +99,7 @@ export const privacy: Localized<LegalDocument> = {
 				id: "destinataires",
 				title: "5. Destinataires et sous-traitants",
 				blocks: [
-					"Vos données sont accessibles aux seules équipes habilitées de NFE et à nos sous-traitants, tenus contractuellement à la confidentialité :",
+					"En dehors de ce que décrit la section 4, vos données sont accessibles aux seules équipes habilitées de NFE et à nos sous-traitants, tenus contractuellement à la confidentialité :",
 					{
 						list: [
 							`Hébergement de l'application et de la base de données : ${e.host.name}.`,
@@ -260,7 +260,7 @@ export const privacy: Localized<LegalDocument> = {
 				id: "recipients",
 				title: "5. Recipients and processors",
 				blocks: [
-					"Your data is only accessible to authorised NFE staff and to our processors, who are contractually bound to confidentiality:",
+					"Apart from what section 4 describes, your data is only accessible to authorised NFE staff and to our processors, who are contractually bound to confidentiality:",
 					{
 						list: [
 							`Application and database hosting: ${n.host.name}.`,

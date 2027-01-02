@@ -1034,6 +1034,54 @@ test("physical filters list only opted-in players, for verified recruiters", asy
 	expect(await search({ ...paris, minSize: 180 })).toEqual([]);
 	// Opting out of the filters leaves the ordinary city search untouched.
 	expect(await search(paris)).toEqual([player.id]);
+
+	const filters = {
+		minSize: 180,
+		maxWeight: 80,
+		gender: "male",
+		contract: "AMATEUR",
+		licensed: false,
+	};
+	await mutate(
+		request,
+		"saveSearch",
+		{ name: "Physical", search: { ...paris, label: "Paris", ...filters } },
+		3,
+	);
+	const saved = await call<{ search: object }[]>(
+		request,
+		"getSavedSearches",
+		undefined,
+		3,
+	);
+	if (!saved.result.ok) throw new Error(saved.result.error);
+	expect(saved.result.value.map((s) => s.search)).toEqual([
+		{ ...paris, label: "Paris", radius: 50, ...filters },
+	]);
+
+	// A new account type drops the consent and does not get it back.
+	await edit(true);
+	expect(await search({ minSize: 180 })).toEqual([player.id]);
+	for (const userType of ["COACH", "PLAYER"]) {
+		await mutate(request, "updateUserType", { id: player.id, userType }, 4);
+		expect(
+			(
+				await admin.getRow({
+					databaseId,
+					tableId: "private_profiles",
+					rowId: player.id,
+				})
+			).scoutVisibleAt,
+		).toBeNull();
+		expect(await admin.getRow(row)).toMatchObject({
+			size: null,
+			weight: null,
+			gender: null,
+			contract: null,
+			licensed: null,
+		});
+		expect(await search({ minSize: 180 })).toEqual([]);
+	}
 });
 
 test("declared synthetic performance: 100 successful requests per scenario, raw timings and call structure", async ({
