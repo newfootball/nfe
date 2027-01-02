@@ -12,6 +12,7 @@ import { unwrapMedia } from "../../lib/media-upload";
 import { type Locale, messages } from "../../lib/messages";
 import { Button } from "../ui/button";
 import { useAutoplay } from "./use-autoplay";
+import { useFirstFrame } from "./use-first-frame";
 import { usePoster } from "./use-poster";
 
 const doubleTap = 300;
@@ -318,6 +319,7 @@ export function MediaPlayer({
 			for (const name of events) element.removeEventListener(name, sync);
 		};
 	}, [postId]);
+	const painted = useFirstFrame(video, postId);
 	const [fullscreen, setFullscreen] = useState(false),
 		mutedInline = useRef(true);
 	useEffect(() => {
@@ -395,6 +397,16 @@ export function MediaPlayer({
 				>
 					<track kind="captions" />
 				</video>
+				{bleed && near && !painted && (
+					<img
+						src={posterPath(postId)}
+						alt=""
+						onError={(event) => {
+							event.currentTarget.hidden = true;
+						}}
+						className={`absolute inset-0 size-full pointer-events-none ${stream || (ratio !== null && ratio < 1) ? "object-contain" : "object-cover"}`}
+					/>
+				)}
 				{controlled && (
 					<>
 						<button
