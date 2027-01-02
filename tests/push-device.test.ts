@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { releasePushDevice } from "../src/lib/push-device";
+import {
+	needsHomeScreenInstall,
+	releasePushDevice,
+} from "../src/lib/push-device";
 import { validatePushForget } from "../src/lib/push-input";
 
 const endpoint = "https://fcm.googleapis.com/fcm/send/device";
@@ -73,4 +76,20 @@ test("forget input carries only an allowlisted endpoint", () => {
 	expect(validatePushForget({ endpoint: "https://evil.test/x" }).valid).toBe(
 		false,
 	);
+});
+
+test("only iOS outside the home screen app is asked to install", () => {
+	const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)",
+		mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+		android = "Mozilla/5.0 (Linux; Android 16)";
+	const needs = (
+		userAgent: string,
+		maxTouchPoints: number,
+		standalone?: boolean,
+	) => needsHomeScreenInstall({ userAgent, maxTouchPoints, standalone });
+	expect(needs(iphone, 5, false)).toBe(true);
+	expect(needs(mac, 5, false)).toBe(true);
+	expect(needs(iphone, 5, true)).toBe(false);
+	expect(needs(mac, 0)).toBe(false);
+	expect(needs(android, 5)).toBe(false);
 });

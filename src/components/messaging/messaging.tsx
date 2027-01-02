@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useHydrated } from "../../lib/hydrated";
 import { messages as common, type Locale } from "../../lib/messages";
 import {
 	conversationsOptions,
@@ -54,6 +55,7 @@ function MessageBubble({
 }) {
 	const [confirming, setConfirming] = useState(false);
 	const t = messagingMessages[locale],
+		hydrated = useHydrated(),
 		pending = m.id.startsWith("pending-"),
 		state = pending ? t.pending : m.readAt ? t.read : t.unread;
 	return (
@@ -70,11 +72,11 @@ function MessageBubble({
 				<span className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground tabular-nums">
 					<time dateTime={m.createdAt}>
 						{new Date(m.createdAt).toLocaleString(locale, {
-							timeZone: "UTC",
 							day: "numeric",
 							month: "short",
-							hour: "2-digit",
-							minute: "2-digit",
+							...(hydrated
+								? { hour: "2-digit", minute: "2-digit" }
+								: { timeZone: "UTC" }),
 						})}
 					</time>
 					<span aria-hidden="true">·</span>

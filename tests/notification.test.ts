@@ -334,25 +334,44 @@ test("A→B→A cache switch cancels late A data and replaces mutation ownership
 	expect(client.getQueryCache().find({ queryKey: key })).not.toBe(owner);
 });
 
-test("FR/EN UTC first render matches Bun and Node across host timezones", () => {
-	for (const [locale, expected] of [
-		["fr", "30/10/2026 10:00 UTC"],
-		["en", "2026-10-30 10:00 UTC"],
-	] as const) {
-		const script = `import {formatNotificationDate} from ${JSON.stringify(new URL("../src/lib/notification-messages.ts", import.meta.url).href)}; process.stdout.write(formatNotificationDate(${JSON.stringify(locale)},"2026-10-30T10:00:00.000Z"));`;
-		for (const runtime of ["bun", "node"])
-			for (const TZ of ["UTC", "America/New_York", "Africa/Cairo"]) {
-				const result = Bun.spawnSync(
-					[runtime, "--input-type=module", "-e", script],
-					{
-						env: { ...process.env, TZ },
-					},
-				);
-				expect(result.exitCode).toBe(0);
-				expect(result.stdout.toString()).toBe(expected);
-			}
-	}
-	expect(() => formatNotificationDate("fr", "invalid")).toThrow(RangeError);
+test("notification dates: stable first render, then the viewer's local time", () => {
+	const module = JSON.stringify(
+		new URL("../src/lib/notification-messages.ts", import.meta.url).href,
+	);
+	const winter = "2026-12-12T23:25:00.000Z",
+		summer = "2026-07-10T10:00:00.000Z";
+	const script = `import {formatNotificationDate as f} from ${module}; process.stdout.write(JSON.stringify([f("fr","${winter}",false),f("en","${winter}",false),f("fr","${winter}",true),f("en","${winter}",true),f("fr","${summer}",true)]));`;
+	for (const runtime of ["bun", "node"])
+		for (const [TZ, ...local] of [
+			["UTC", "12/12/2026 23:25", "2026-12-12 23:25", "10/07/2026 10:00"],
+			[
+				"Europe/Paris",
+				"13/12/2026 00:25",
+				"2026-12-13 00:25",
+				"10/07/2026 12:00",
+			],
+			[
+				"America/New_York",
+				"12/12/2026 18:25",
+				"2026-12-12 18:25",
+				"10/07/2026 06:00",
+			],
+		]) {
+			const result = Bun.spawnSync(
+				[runtime, "--input-type=module", "-e", script],
+				{ env: { ...process.env, TZ } },
+			);
+			expect(result.exitCode).toBe(0);
+			expect(JSON.parse(result.stdout.toString())).toEqual([
+				"12/12/2026",
+				"2026-12-12",
+				...local,
+			]);
+		}
+	for (const local of [true, false])
+		expect(() => formatNotificationDate("fr", "invalid", local)).toThrow(
+			RangeError,
+		);
 });
 
 test("delivery cannot recreate a notification for a deleting participant", async () => {

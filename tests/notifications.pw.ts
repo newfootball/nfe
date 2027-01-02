@@ -1094,8 +1094,18 @@ test("legacy unknown target, FR/EN distinct timezone hydration, delayed SPA A-B-
 					.join("; "),
 			},
 		});
-		const expected = formatNotificationDate(locale, legacy.occurredAt);
-		expect(await html.text()).toContain(expected);
+		expect(await html.text()).toContain(
+			formatNotificationDate(locale, legacy.occurredAt, false),
+		);
+		// The browser runs in the suite's timezoneId, not in this process's one.
+		const [day = "", time] = new Date(legacy.occurredAt)
+			.toLocaleString("sv-SE", {
+				timeZone: "America/New_York",
+				dateStyle: "short",
+				timeStyle: "short",
+			})
+			.split(" ");
+		const expected = `${locale === "fr" ? day.split("-").reverse().join("/") : day} ${time}`;
 		await page.goto(`/${locale}/notifications`);
 		await expect(
 			page

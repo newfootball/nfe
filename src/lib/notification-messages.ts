@@ -30,8 +30,12 @@ export const notificationMessages = {
 		pushEnable: "Activer sur cet appareil",
 		pushDisable: "Désactiver sur cet appareil",
 		pushOn: "Activées sur cet appareil",
+		pushColumnHint:
+			"Push : alertes reçues même quand NFE est fermé, sur les appareils où tu les actives ci-dessous.",
 		pushUnsupported:
 			"Ce navigateur ne prend pas en charge les notifications push.",
+		pushInstall:
+			"Sur iPhone et iPad, ajoute d’abord NFE à ton écran d’accueil : touche Partager, puis « Sur l’écran d’accueil ». Ouvre ensuite NFE depuis son icône et reviens ici pour activer les notifications push.",
 		pushDenied:
 			"Les notifications sont bloquées pour ce site dans les réglages du navigateur.",
 		pushUnavailable: "Notifications push bientôt disponibles.",
@@ -72,7 +76,11 @@ export const notificationMessages = {
 		pushEnable: "Turn on for this device",
 		pushDisable: "Turn off for this device",
 		pushOn: "On for this device",
+		pushColumnHint:
+			"Push: alerts you get even when NFE is closed, on devices where you turn them on below.",
 		pushUnsupported: "This browser does not support push notifications.",
+		pushInstall:
+			"On iPhone and iPad, add NFE to your home screen first: tap Share, then “Add to Home Screen”. Then open NFE from its icon and come back here to turn on push notifications.",
 		pushDenied:
 			"Notifications are blocked for this site in the browser settings.",
 		pushUnavailable: "Push notifications coming soon.",
@@ -117,13 +125,25 @@ export function notificationText(
 	);
 }
 
-export function formatNotificationDate(locale: Locale, value: string) {
-	// ISO UTC fields are stable across Bun, Node and browser ICU versions.
-	// toISOString retains the previous RangeError for an invalid timestamp.
-	const utc = new Date(value).toISOString();
+// The viewer's timezone is unknown during SSR, so the first render shows the UTC
+// day only; the local day and time replace it once hydrated.
+export function formatNotificationDate(
+	locale: Locale,
+	value: string,
+	local: boolean,
+) {
+	// Numeric fields are stable across Bun, Node and browser ICU versions.
+	// toISOString throws a RangeError for an invalid timestamp.
+	const instant = new Date(value),
+		utc = instant.toISOString();
+	const shown = local
+		? new Date(
+				instant.getTime() - instant.getTimezoneOffset() * 60_000,
+			).toISOString()
+		: utc;
 	const date =
 		locale === "fr"
-			? `${utc.slice(8, 10)}/${utc.slice(5, 7)}/${utc.slice(0, 4)}`
-			: utc.slice(0, 10);
-	return `${date} ${utc.slice(11, 16)} UTC`;
+			? `${shown.slice(8, 10)}/${shown.slice(5, 7)}/${shown.slice(0, 4)}`
+			: shown.slice(0, 10);
+	return local ? `${date} ${shown.slice(11, 16)}` : date;
 }

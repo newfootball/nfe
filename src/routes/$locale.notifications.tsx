@@ -10,6 +10,7 @@ import { Jersey } from "../components/home/jersey";
 import { NotificationPreferencesForm } from "../components/notification-preferences";
 import { Button } from "../components/ui/button";
 import { getSession } from "../lib/auth";
+import { useHydrated } from "../lib/hydrated";
 import { type Locale, messages } from "../lib/messages";
 import {
 	notificationOptions,
@@ -254,6 +255,7 @@ function Row({
 	onRemove: () => void;
 }) {
 	const t = notificationMessages[locale],
+		hydrated = useHydrated(),
 		unread = !item.readAt,
 		to = target(item, locale),
 		body = (
@@ -265,7 +267,7 @@ function Row({
 				</span>
 				<span className="block text-xs text-muted-foreground">
 					<time dateTime={item.createdAt}>
-						{formatNotificationDate(locale, item.createdAt)}
+						{formatNotificationDate(locale, item.createdAt, hydrated)}
 					</time>
 					{!to && <> · {t.unavailable}</>}
 				</span>

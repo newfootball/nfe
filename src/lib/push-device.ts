@@ -30,3 +30,16 @@ export async function releasePushDevice(
 	await Promise.race([release, cap]);
 	clearTimeout(timer);
 }
+
+// iOS exposes Web Push only to a site opened from the home screen. iPadOS
+// reports a Mac user agent, told apart by its touch screen.
+export function needsHomeScreenInstall(device: {
+	userAgent: string;
+	maxTouchPoints: number;
+	standalone?: boolean;
+}) {
+	const ios =
+		/iPhone|iPad|iPod/.test(device.userAgent) ||
+		(/Macintosh/.test(device.userAgent) && device.maxTouchPoints > 1);
+	return ios && device.standalone !== true;
+}
