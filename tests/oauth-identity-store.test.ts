@@ -331,12 +331,12 @@ test("account deletion erases the Google identity, then its audit events", async
 		});
 		expect(clears.deleted).toEqual([`message_clears:${rowId}`]);
 	}
-	const after = await eraseStep(31, async () => []);
+	const after = await eraseStep(33, async () => []);
 	expect(after.op()).toMatchObject({ phase: "POSTS", step: 0 });
 });
 
-test("deletion completes where the identity, preference, export, push, scout or clear tables were never provisioned", async () => {
-	for (const step of [16, 17, 18, 19, 20, 21, 22, 23, 24, 29]) {
+test("deletion completes where the identity, preference, export, push, scout, clear or image tables were never provisioned", async () => {
+	for (const step of [16, 17, 18, 19, 20, 21, 22, 23, 24, 29, 31]) {
 		const skipped = await eraseStep(step, tableMissing);
 		expect(skipped.deleted).toEqual([]);
 		expect(skipped.op()).toMatchObject({ phase: "DELETING", step: step + 1 });

@@ -44,6 +44,14 @@ describe("messaging boundary", () => {
 			MarkReadSchema.safeParse({ ids: Array(31).fill("id") }).success,
 		).toBe(false);
 	});
+	test("a message needs a text or an image", () => {
+		const send = (v: object) =>
+			SendMessageSchema.safeParse({ toUserId: "B", requestId, ...v });
+		expect(send({ content: "", imageId: "picture" }).success).toBe(true);
+		expect(send({ content: "", imageId: null }).success).toBe(false);
+		expect(send({ content: "", imageId: "../x" }).success).toBe(false);
+		expect(send({ content: "hi" }).data?.imageId).toBeNull();
+	});
 	test("cursor is bound to owner, peer, search and page size", () => {
 		const input = MessagePageSchema.parse({ peerId: "B" });
 		const cursor = messageCursor(

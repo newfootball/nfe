@@ -71,7 +71,7 @@ function ConversationRow({
 						className={`truncate text-[13px] ${unread ? "text-foreground" : "text-muted-foreground"}`}
 					>
 						{mine && `${t.you} : `}
-						{c.latest.content}
+						{c.latest.content || t.image}
 					</p>
 					{unread && (
 						<span className="shrink-0 rounded-full px-2 py-0.5 font-semibold bg-primary text-[11px] text-primary-foreground tabular-nums">

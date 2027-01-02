@@ -29,6 +29,11 @@ import { Jersey } from "../home/jersey";
 import { ReportForm } from "../moderation/report-form";
 import { Button } from "../ui/button";
 import { DeleteConfirm } from "./delete-confirm";
+import {
+	ImageUnavailable,
+	MessagePicture,
+	useImageAttachment,
+} from "./message-image";
 import { errorText, Failure, field, PageHead, Status } from "./messaging-ui";
 
 async function peerProfile(id: string) {
@@ -62,11 +67,22 @@ function MessageBubble({
 			data-message-id={m.id}
 			className={`flex flex-col gap-1 max-w-[82%] ${mine ? "items-end self-end" : "items-start self-start"} ${continued ? "mt-1" : "mt-4"}`}
 		>
-			<p
-				className={`rounded-2xl px-3.5 py-2 whitespace-pre-wrap text-sm leading-relaxed break-words ${mine ? "rounded-br-sm bg-foreground text-background" : "rounded-bl-sm border border-hair bg-background"} ${pending ? "opacity-60" : ""}`}
-			>
-				{m.content}
-			</p>
+			{m.image && (
+				<MessagePicture
+					image={m.image}
+					alt={mine ? t.imageSent : t.imageReceived}
+					locale={locale}
+					className={pending ? "opacity-60" : undefined}
+				/>
+			)}
+			{m.content && (
+				<p
+					className={`rounded-2xl px-3.5 py-2 whitespace-pre-wrap text-sm leading-relaxed break-words ${mine ? "rounded-br-sm bg-foreground text-background" : "rounded-bl-sm border border-hair bg-background"} ${pending ? "opacity-60" : ""}`}
+				>
+					{m.content}
+				</p>
+			)}
+			{!m.image && !m.content && <ImageUnavailable locale={locale} />}
 			{!grouped && (
 				<span className="flex items-center gap-1.5 px-1 text-[11px] text-muted-foreground tabular-nums">
 					<time dateTime={m.createdAt}>
@@ -137,7 +153,13 @@ export function MessageThread({
 		...options,
 		refetchInterval: sending ? false : options.refetchInterval,
 	});
-	const retry = useRef<{ content: string; requestId: string } | null>(null),
+	const attachment = useImageAttachment(locale),
+		fileInput = useRef<HTMLInputElement>(null);
+	const retry = useRef<{
+			content: string;
+			requestId: string;
+			imageId: string | null;
+		} | null>(null),
 		live = useRef(true),
 		reading = useRef(false),
 		attempted = useRef(new Set<string>());
@@ -152,13 +174,25 @@ export function MessageThread({
 		.filter((m) => m.toUserId === ownerId && !m.readAt)
 		.map((m) => m.id)
 		.slice(0, 30);
+	const image = attachment.image,
+		canAttach = history.data?.pages[0]?.images ?? false,
+		sendable =
+			!sending &&
+			!attachment.busy &&
+			attachment.attached === Boolean(image) &&
+			Boolean(content.trim() || image);
 	async function send() {
-		if (sending || !content.trim()) return;
+		if (!sendable) return;
 		setSending(true);
 		setNotice("");
 		const text = content.trim();
-		if (retry.current?.content !== text)
-			retry.current = { content: text, requestId: crypto.randomUUID() };
+		const imageId = image?.id ?? null;
+		if (retry.current?.content !== text || retry.current.imageId !== imageId)
+			retry.current = {
+				content: text,
+				requestId: crypto.randomUUID(),
+				imageId,
+			};
 		const request = retry.current;
 		await client.cancelQueries({ queryKey: options.queryKey });
 		const before = client.getQueryData<
@@ -184,6 +218,7 @@ export function MessageThread({
 											createdAt: at,
 											updatedAt: at,
 											readAt: null,
+											image,
 										},
 										...page.messages,
 									],
@@ -198,6 +233,7 @@ export function MessageThread({
 			if (!r.ok) throw new Error(r.error);
 			if (r.value.ownerId !== ownerId) throw new Error("unauthorized");
 			setContent("");
+			attachment.sent();
 			retry.current = null;
 			await client.invalidateQueries({ queryKey: messagingKey(ownerId) });
 		} catch (e) {
@@ -353,8 +389,76 @@ export function MessageThread({
 					e.preventDefault();
 					void send();
 				}}
-				className="sticky bottom-0 flex items-end gap-2 pt-1 pb-4 bg-background"
+				className="sticky bottom-0 flex flex-wrap items-end gap-2 pt-1 pb-4 bg-background"
 			>
+				{(attachment.attached || attachment.busy || attachment.failure) && (
+					<div className="flex items-center gap-3 w-full">
+						{attachment.url && (
+							<img
+								src={attachment.url}
+								alt={t.imagePreview}
+								className={`object-cover size-16 rounded-lg border border-hair ${image ? "" : "opacity-60"}`}
+							/>
+						)}
+						{attachment.busy && (
+							<p role="status" className="text-xs text-muted-foreground">
+								{t.imagePreparing}
+							</p>
+						)}
+						{attachment.failure && (
+							<p role="alert" className="text-xs text-destructive">
+								{attachment.failure}
+							</p>
+						)}
+						{attachment.attached && attachment.failure && (
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={attachment.retry}
+							>
+								{common[locale].retry}
+							</Button>
+						)}
+						{attachment.attached && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={sending}
+								onClick={attachment.remove}
+							>
+								{t.removeImage}
+							</Button>
+						)}
+					</div>
+				)}
+				{canAttach && (
+					<>
+						<input
+							ref={fileInput}
+							type="file"
+							accept="image/*"
+							hidden
+							onChange={(e) => {
+								const selected = e.currentTarget.files?.[0];
+								e.currentTarget.value = "";
+								if (selected) void attachment.pick(selected);
+							}}
+						/>
+						<Button
+							type="button"
+							variant="outline"
+							size="icon"
+							className="size-11"
+							aria-label={t.addImage}
+							disabled={sending || attachment.busy || attachment.attached}
+							onClick={() => fileInput.current?.click()}
+						>
+							<Icon name="image" />
+						</Button>
+					</>
+				)}
 				<label htmlFor="messaging-content" className="sr-only">
 					{t.content}
 				</label>
@@ -363,8 +467,7 @@ export function MessageThread({
 					className={`${field} flex-1 max-h-40 min-h-11 px-3 py-2.5 resize-y`}
 					rows={1}
 					placeholder={t.content}
-					required
-					minLength={1}
+					required={!image}
 					maxLength={2000}
 					value={content}
 					disabled={sending}
@@ -376,11 +479,7 @@ export function MessageThread({
 						}
 					}}
 				/>
-				<Button
-					type="submit"
-					className="h-11"
-					disabled={sending || !content.trim()}
-				>
+				<Button type="submit" className="h-11" disabled={!sendable}>
 					{sending ? t.pending : t.send}
 				</Button>
 			</form>

@@ -8,6 +8,7 @@ import {
 	isAppwrite,
 	withTransaction,
 } from "./auth-context.server";
+import { discardImageAsset } from "./message-image-store.server";
 
 export const operations = "account_lifecycle_operations",
 	anchors = "account_lifecycle_anchors",
@@ -190,6 +191,8 @@ export const cleanup = [
 	["content_reports", "userId"],
 	["message_clears", "ownerId"],
 	["message_clears", "peerId"],
+	["message_images", "fromUserId"],
+	["message_images", "toUserId"],
 ] as const;
 export const optionalTables = new Set<string>([
 	"oauth_identities",
@@ -203,14 +206,16 @@ export const optionalTables = new Set<string>([
 	"blocks",
 	"content_reports",
 	"message_clears",
+	"message_images",
 ]);
 // Reports the account filed about others stay in the moderation queue with the
 // reporter identity removed; reports about the account go with its content.
 const anonymized = (table: string, field: string) =>
 	table === "content_reports" && field === "userId";
-// The Google identity, notification-v2/v3, data export, scouting-v2, safety and
-// message-clears schemas are provisioned on their own. Where one was never applied there is nothing to erase, and
-// deletion must still complete.
+// The Google identity, notification-v2/v3, data export, scouting-v2, safety,
+// message-clears and message-images schemas are provisioned on their own. Where
+// one was never applied there is nothing to erase, and deletion must still
+// complete.
 async function stageRows(
 	db: TablesDB,
 	databaseId: string,
@@ -292,6 +297,12 @@ export async function eraseBatch(
 					).length
 				)
 					throw new AuthFailure("unavailable");
+				// The peer's own file goes too: the message that showed it is gone.
+				if (table === "message_images")
+					await discardImageAsset(
+						{ db, databaseId, transactionId: tx },
+						String(item.assetId),
+					);
 				if (anonymized(table, field))
 					await db.updateRow({
 						...ref(databaseId, table, item.$id, tx),

@@ -6,6 +6,7 @@ import { blogTables } from "./blog-v1-contract.mts";
 import { homeV1Columns, homeV1Tables } from "./home-v1-contract.mts";
 import { mapping, publicProfile } from "./mapping.mts";
 import { messageClearsTables } from "./message-clears-v1-contract.mts";
+import { messageImagesTables } from "./message-images-v1-contract.mts";
 import {
 	oauthIdentityEvents,
 	oauthIdentityTables,
@@ -303,7 +304,7 @@ for (const [name, table] of Object.entries(messageClearsTables)) {
 		`message-clears-v1 ${name} must not store content`,
 	);
 }
-for (const [name, table] of Object.entries(blogTables)) {
+for (const [name, table] of Object.entries(messageImagesTables)) {
 	assert.ok(
 		!tables[name] &&
 			!homeV1Tables[name] &&
@@ -314,6 +315,33 @@ for (const [name, table] of Object.entries(blogTables)) {
 			!accountSuspensionTables[name] &&
 			!safetyTables[name] &&
 			!messageClearsTables[name],
+		`message-images-v1 table ${name} collides`,
+	);
+	for (const index of table.indexes)
+		for (const column of index.columns) assert.ok(table.columns[column]);
+	assert.ok(
+		!("content" in table.columns),
+		`message-images-v1 ${name} must not store content`,
+	);
+}
+assert.ok(
+	messageImagesTables.message_images?.indexes.some(
+		(index) => index.type === "unique" && index.columns.join() === "assetId",
+	),
+	"message-images-v1 needs one message per asset",
+);
+for (const [name, table] of Object.entries(blogTables)) {
+	assert.ok(
+		!tables[name] &&
+			!homeV1Tables[name] &&
+			!oauthIdentityTables[name] &&
+			!scoutingV1Tables[name] &&
+			!scoutingV2Tables[name] &&
+			!accountExportTables[name] &&
+			!accountSuspensionTables[name] &&
+			!safetyTables[name] &&
+			!messageClearsTables[name] &&
+			!messageImagesTables[name],
 		`blog-v1 table ${name} collides`,
 	);
 	for (const index of table.indexes)

@@ -3,6 +3,8 @@ import "@tanstack/react-start/server-only";
 import { type Models, Query } from "node-appwrite";
 import { accountIds, accountNames, accountRef } from "./admin-names";
 import { AuthFailure, boundary, isAppwrite } from "./auth-context.server";
+import { imageDTO, type MessageImage } from "./message-image-policy";
+import { imageTable } from "./message-image-store.server";
 import type {
 	AdminContentReportDTO,
 	AdminDashboard,
@@ -14,6 +16,30 @@ import { admin, connection, get } from "./moderation-db.server";
 import type { AdminPageInput } from "./moderation-input";
 import type { Validated } from "./profile-input";
 
+// A decided report no longer opens the image (message-images.server.ts).
+const pendingMessage = (report: Models.DefaultRow) =>
+	report.targetType === "MESSAGE" && report.status === "PENDING";
+async function reportedImages(
+	c: ReturnType<typeof connection>,
+	messageIds: string[],
+) {
+	if (!messageIds.length) return new Map<string, MessageImage>();
+	try {
+		const { rows } = await c.db.listRows({
+			databaseId: c.databaseId,
+			tableId: imageTable,
+			queries: [
+				Query.equal("$id", [...new Set(messageIds)]),
+				Query.limit(messageIds.length),
+			],
+			total: false,
+		});
+		return new Map(rows.map((row) => [row.$id, imageDTO(row)]));
+	} catch (e) {
+		if (isAppwrite(e, 404)) return new Map<string, MessageImage>();
+		throw e;
+	}
+}
 export function dashboard() {
 	return boundary(async (): Promise<AdminDashboard> => {
 		const viewer = await admin(),
@@ -196,6 +222,12 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 					).rows,
 				)
 			: new Map<string, string | null>();
+		const images = await reportedImages(
+			c,
+			kind === "content"
+				? rows.filter(pendingMessage).map((s) => String(s.targetId))
+				: [],
+		);
 		const contentReports: AdminContentReportDTO[] =
 			kind === "content"
 				? rows.map((s) => {
@@ -214,6 +246,9 @@ export function listAdmin(input: Validated<AdminPageInput>) {
 							version: s.$updatedAt,
 							reporter: userId ? accountRef(names, userId) : null,
 							target: accountRef(names, String(s.targetUserId)),
+							image: pendingMessage(s)
+								? (images.get(String(s.targetId)) ?? null)
+								: null,
 						};
 					})
 				: [];

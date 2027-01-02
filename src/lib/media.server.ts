@@ -47,6 +47,7 @@ import {
 	resume,
 	signPart,
 } from "./media-upload.server";
+import { requireMessageImageReader } from "./message-images.server";
 
 const boundary = <T>(
 	run: () => Promise<T>,
@@ -208,9 +209,12 @@ async function denyRejectedParent(a: Awaited<ReturnType<typeof ownAsset>>) {
 		throw new AuthFailure("forbidden");
 }
 async function canRead(a: Awaited<ReturnType<typeof ownAsset>>) {
-	await requireActiveAccount(String(a.ownerId));
 	if (!["READY", "ATTACHED"].includes(a.state) || !a.versionId)
 		throw new AuthFailure("forbidden");
+	// Decided before the owner check: moderators still review a suspended sender.
+	if (a.kind === "message" && a.state === "ATTACHED")
+		return requireMessageImageReader(a.$id);
+	await requireActiveAccount(String(a.ownerId));
 	const publicDB = new TablesDB(client(configuration()));
 	if (a.state === "ATTACHED") {
 		if (a.kind === "avatar") {
@@ -255,6 +259,7 @@ export async function signedMedia(id: string) {
 			expiresAt: Date.now() + config.START_MEDIA_READ_TTL_SECONDS * 1000,
 			mimetype: String(a.mimetype),
 			version: String(a.versionId),
+			kind: String(a.kind),
 		};
 	} finally {
 		s3.destroy();

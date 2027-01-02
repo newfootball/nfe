@@ -36,7 +36,7 @@ const env: Record<string, string> = {
 	START_APPWRITE_POST_TEXT_WRITER_KEY: c.writerKey,
 	START_APPWRITE_INTERACTION_WRITER_KEY: c.writerKey,
 	START_APPWRITE_MODERATION_WRITER_KEY: c.writerKey,
-	START_APPWRITE_MEDIA_WRITER_KEY: c.writerKey,
+	START_APPWRITE_MEDIA_WRITER_KEY: c.mediaKey,
 	START_APPWRITE_FOLLOW_WRITER_KEY: c.followKey,
 	START_APPWRITE_LIFECYCLE_WRITER_KEY: c.lifecycleKey,
 	...runtimeEnv(localStacks.safety, {
@@ -61,6 +61,7 @@ const secrets = [
 	c.sessionKey,
 	c.readerKey,
 	c.writerKey,
+	c.mediaKey,
 	c.followKey,
 	c.messagingKey,
 	c.notificationKey,

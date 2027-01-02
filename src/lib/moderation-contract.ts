@@ -1,5 +1,6 @@
 import type { AccountSuspensionDTO } from "./account-suspension-contract";
 import type { AdminAccountRef } from "./admin-names";
+import type { MessageImage } from "./message-image-policy";
 import type {
 	POST_STATUSES,
 	SIGNAL_REASONS,
@@ -26,6 +27,7 @@ export type ReportDTO = {
 export type AdminContentReportDTO = ContentReportDTO & {
 	reporter: AdminAccountRef | null;
 	target: AdminAccountRef;
+	image: MessageImage | null;
 };
 export type AdminUserDTO = {
 	id: string;

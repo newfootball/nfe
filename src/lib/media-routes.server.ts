@@ -27,7 +27,12 @@ export async function assetResponse(id: string, request?: Request) {
 	try {
 		const width = requestedWidth(request);
 		const media = await signedMedia(AssetIdSchema.parse(id));
-		if (width && media.mimetype.startsWith("image/"))
+		// A private message image never enters a browser cache: no resized copy.
+		if (
+			width &&
+			media.kind !== "message" &&
+			media.mimetype.startsWith("image/")
+		)
 			return await coverResponse(media, request, width, { Vary: "Cookie" });
 		return new Response(null, {
 			status: 307,

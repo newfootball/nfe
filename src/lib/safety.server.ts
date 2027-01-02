@@ -22,6 +22,12 @@ import {
 	connection as interactionConnection,
 	visible as visiblePost,
 } from "./interactions-db.server";
+import { purgeQuietly } from "./media-purge.server";
+import {
+	messageImageRow,
+	pendingReportOn,
+	releaseMessageImage,
+} from "./message-image-store.server";
 import {
 	REPORT_QUOTA,
 	reportQuotaReached,
@@ -406,7 +412,41 @@ export type DecisionServices = {
 	db: Db;
 	databaseId: string;
 	fence: (transactionId: string, ids: string[]) => Promise<unknown>;
+	purge: (assetId: string) => Promise<unknown>;
 };
+// The image goes when the moderator removes it, or when its sender already
+// deleted the message and this was the last open report holding it.
+async function settleReportedImage(
+	s: DecisionServices,
+	transactionId: string,
+	report: Models.DefaultRow,
+	remove: boolean,
+) {
+	const scope = { db: s.db, databaseId: s.databaseId, transactionId },
+		messageId = String(report.targetId);
+	const link =
+		report.targetType === "MESSAGE"
+			? await messageImageRow(scope, messageId)
+			: null;
+	if (!link) {
+		if (remove) throw new AuthFailure("forbidden");
+		return null;
+	}
+	if (!remove) {
+		try {
+			await s.db.getRow({
+				databaseId: s.databaseId,
+				tableId: "messages",
+				rowId: messageId,
+			});
+			return null;
+		} catch (e) {
+			if (!isAppwrite(e, 404)) throw e;
+		}
+		if (await pendingReportOn(scope, messageId, report.$id)) return null;
+	}
+	return releaseMessageImage(scope, link);
+}
 export async function decideContentReportWith(
 	input: Validated<ContentDecisionInput>,
 	s: DecisionServices,
@@ -430,7 +470,7 @@ export async function decideContentReportWith(
 	}
 	if (report.status !== "PENDING" || report.$updatedAt !== version)
 		throw new AuthFailure("forbidden");
-	await withTransaction(s.db, async (transactionId) => {
+	const released = await withTransaction(s.db, async (transactionId) => {
 		await s.fence(transactionId, [actor.id, String(report.userId)]);
 		await s.db.updateRow({
 			databaseId: s.databaseId,
@@ -443,10 +483,18 @@ export async function decideContentReportWith(
 			},
 			permissions: adminACL,
 		});
+		const assetId = await settleReportedImage(
+			s,
+			transactionId,
+			report,
+			operation === "removeImage",
+		);
 		const current = await read();
 		if (current.status !== "PENDING" || current.$updatedAt !== version)
 			throw new AuthFailure("forbidden");
+		return assetId;
 	});
+	if (released) await s.purge(released);
 	return { reportId, operation };
 }
 
@@ -586,6 +634,7 @@ export function decideContentReport(input: Validated<ContentDecisionInput>) {
 				db: c.db,
 				databaseId: c.databaseId,
 				fence: fenceAccounts,
+				purge: purgeQuietly,
 			});
 		},
 		{ module: "safety" },

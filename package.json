@@ -38,6 +38,7 @@
 		"suspension:schema": "bun scripts/account-suspension-schema.ts",
 		"safety:schema": "bun scripts/safety-schema.ts",
 		"message-clears:schema": "bun scripts/message-clears-schema.ts",
+		"message-images:schema": "bun scripts/message-images-schema.ts",
 		"blog:schema": "bun scripts/blog-schema.ts",
 		"feed:proof": "bun scripts/feed-proof.ts",
 		"media:proof": "bun scripts/media-proof.ts",

@@ -204,6 +204,14 @@ export async function gatherExport(
 		favorites: await by("favorites", "userId"),
 		following: await by("follows", "followerId", "follows.following"),
 		followers: await by("follows", "followingId", "follows.followers"),
+		messageImages: [
+			...(await optionalTable(() =>
+				by("message_images", "fromUserId", "messages.sentImages"),
+			)),
+			...(await optionalTable(() =>
+				by("message_images", "toUserId", "messages.receivedImages"),
+			)),
+		],
 		messages: [...sent, ...received.filter((m) => m.fromUserId !== ownerId)],
 		shortlist: await optionalTable(() =>
 			by("scout_shortlists", "scoutId", "scouting.shortlist"),

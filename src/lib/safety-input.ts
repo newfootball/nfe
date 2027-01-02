@@ -17,7 +17,7 @@ const ContentReportSchema = z.strictObject({
 });
 const ContentDecisionSchema = z.strictObject({
 	reportId: id,
-	operation: z.enum(["review", "dismiss"]),
+	operation: z.enum(["review", "dismiss", "removeImage"]),
 	version: z.iso.datetime({ precision: 3, offset: true }),
 });
 export const validateBlock = (v: unknown) => validate(BlockSchema, v);

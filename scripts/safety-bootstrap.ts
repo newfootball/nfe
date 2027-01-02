@@ -9,6 +9,7 @@ export const project = "nfe-safety";
 const rowKeys = {
 	readerKey: ["rows.read"],
 	writerKey: ["rows.read", "rows.write"],
+	mediaKey: ["rows.read", "rows.write"],
 	followKey: ["rows.read", "rows.write"],
 	messagingKey: ["rows.read", "rows.write"],
 	notificationKey: ["rows.read", "rows.write"],

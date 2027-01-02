@@ -8,6 +8,15 @@ import {
 	withTransaction,
 } from "./auth-context.server";
 import { foldSearch } from "./feed-input";
+import { purgeQuietly } from "./media-purge.server";
+import { imageDTO } from "./message-image-policy";
+import {
+	imageTable,
+	messageImageRow,
+	pendingReportOn,
+	releaseMessageImage,
+} from "./message-image-store.server";
+import { imagesBetween } from "./message-images.server";
 import {
 	type ConversationPage,
 	type MessagePage,
@@ -44,6 +53,13 @@ import { stageNotification } from "./notification-staging.server";
 import type { Validated } from "./profile-input";
 import { blockedAmong } from "./safety.server";
 
+async function imagesOf(db: TablesDB, messageIds: string[]) {
+	const rows = await byId(db, imageTable, messageIds);
+	return (id: string) => {
+		const row = rows.get(id);
+		return row ? imageDTO(row) : null;
+	};
+}
 export function readMessages(input: Validated<MessagePageInput>) {
 	return boundary(async (): Promise<MessagePage> => {
 		const { viewer, sessionClient } = await identity();
@@ -62,13 +78,20 @@ export function readMessages(input: Validated<MessagePageInput>) {
 			...pageQueries(v, viewer.id, "createdAt"),
 			Query.select(fields),
 		]);
-		const messages = result.rows
-				.slice(0, v.limit)
-				.map((r) => messageDTO(r, viewer.id)),
+		const page = result.rows.slice(0, v.limit);
+		const [image, images] = await Promise.all([
+			imagesOf(
+				db,
+				page.map((r) => r.$id),
+			),
+			imagesBetween(writer(), viewer.id, v.peerId as string),
+		]);
+		const messages = page.map((r) => messageDTO(r, viewer.id, image(r.$id))),
 			last = messages.at(-1);
 		return {
 			ownerId: viewer.id,
 			messages,
+			images,
 			nextCursor:
 				result.rows.length > v.limit && last
 					? messageCursor(v, viewer.id, last.createdAt, last.id)
@@ -112,12 +135,16 @@ export function readConversations(input: Validated<MessagePageInput>) {
 		};
 		const rows = page.filter(visible),
 			peers = rows.map(other);
-		const [latest, profiles, unread] = await Promise.all([
+		const [latest, image, profiles, unread] = await Promise.all([
 			byId(
 				db,
 				"messages",
 				rows.map((row) => String(row.latestId)),
 				[Query.select(fields)],
+			),
+			imagesOf(
+				db,
+				rows.map((row) => String(row.latestId)),
 			),
 			// Historical conversations remain readable even if a peer stops onboarding.
 			byId(db, "profiles", peers),
@@ -154,7 +181,7 @@ export function readConversations(input: Validated<MessagePageInput>) {
 					name: profile?.name ?? null,
 					image: profile?.image ?? null,
 				},
-				latest: messageDTO(message, viewer.id),
+				latest: messageDTO(message, viewer.id, image(message.$id)),
 				unread: unread.get(peerId) ?? 0,
 			};
 		});
@@ -200,17 +227,56 @@ export function searchMessagePeers(input: Validated<{ q: string }>) {
 }
 function sameReplay(
 	row: Models.DefaultRow,
+	link: Models.DefaultRow | null,
 	v: SendMessageInput,
 	actor: string,
 ) {
-	const message = messageDTO(row, actor);
+	const message = messageDTO(row, actor, link ? imageDTO(link) : null);
 	if (
 		message.fromUserId !== actor ||
 		message.toUserId !== v.toUserId ||
-		message.content !== v.content
+		message.content !== v.content ||
+		(message.image?.id ?? null) !== v.imageId
 	)
 		throw new Failure("conflict");
 	return { ownerId: actor, message, event: messageEvent(message) };
+}
+// Only the sender's own validated upload, never sent before, can be attached.
+async function attachImage(
+	write: TablesDB,
+	transactionId: string,
+	message: { id: string; from: string; to: string; at: string },
+	assetId: string,
+	permissions: string[],
+) {
+	const asset = await optional(write, "media_assets", assetId);
+	if (
+		!asset ||
+		asset.ownerId !== message.from ||
+		asset.kind !== "message" ||
+		asset.state !== "READY" ||
+		!asset.versionId
+	)
+		throw new Failure("forbidden");
+	const { width, height } = JSON.parse(String(asset.metadataJson));
+	await write.updateRow({
+		...ref("media_assets", assetId),
+		data: { state: "ATTACHED", updatedAt: message.at },
+		transactionId,
+	});
+	return write.createRow({
+		...ref(imageTable, message.id),
+		data: {
+			assetId,
+			fromUserId: message.from,
+			toUserId: message.to,
+			width,
+			height,
+			createdAt: message.at,
+		},
+		permissions,
+		transactionId,
+	});
 }
 export function sendPrivateMessage(input: Validated<SendMessageInput>) {
 	return boundary(async () => {
@@ -223,12 +289,16 @@ export function sendPrivateMessage(input: Validated<SendMessageInput>) {
 		const id = hash("message", viewer.id, v.requestId),
 			conversation = conversationId(viewer.id, v.toUserId);
 		// Replays never consume quota or reset read state, even across window boundaries.
+		const replayOf = async (row: Models.DefaultRow) =>
+			sameReplay(row, await optional(db, imageTable, id), v, viewer.id);
 		const replay = await optional(db, "messages", id);
-		if (replay) return sameReplay(replay, v, viewer.id);
+		if (replay) return replayOf(replay);
 		await allowed(db, viewer.id, v.toUserId);
+		if (v.imageId && !(await imagesBetween(write, viewer.id, v.toUserId)))
+			throw new Failure("forbidden");
 		for (let attempt = 0; attempt < 4; attempt++) {
 			const existing = await optional(db, "messages", id);
-			if (existing) return sameReplay(existing, v, viewer.id);
+			if (existing) return replayOf(existing);
 			const window = Math.floor(Date.now() / 60_000),
 				quotaId = hash("quota", viewer.id, String(window));
 			const [quota, previous] = await Promise.all([
@@ -284,6 +354,15 @@ export function sendPrivateMessage(input: Validated<SendMessageInput>) {
 						permissions,
 						transactionId,
 					});
+					const link = v.imageId
+						? await attachImage(
+								write,
+								transactionId,
+								{ id, from: viewer.id, to: v.toUserId, at },
+								v.imageId,
+								permissions,
+							)
+						: null;
 					const [participantA, participantB] = [viewer.id, v.toUserId].sort();
 					const data = {
 						participantA,
@@ -311,7 +390,7 @@ export function sendPrivateMessage(input: Validated<SendMessageInput>) {
 					);
 					if (live?.latestId !== previous?.latestId)
 						throw new Failure("conflict");
-					const response = sameReplay(row, v, viewer.id);
+					const response = sameReplay(row, link, v, viewer.id);
 					await stageNotification(
 						transactionId,
 						messageNotification(response.event),
@@ -328,7 +407,7 @@ export function sendPrivateMessage(input: Validated<SendMessageInput>) {
 			}
 		}
 		const replayAfterRace = await optional(db, "messages", id);
-		if (replayAfterRace) return sameReplay(replayAfterRace, v, viewer.id);
+		if (replayAfterRace) return replayOf(replayAfterRace);
 		throw new Failure("conflict");
 	});
 }
@@ -378,7 +457,7 @@ export function deleteOwnMessage(input: Validated<{ id: string }>) {
 		const { id } = input.data,
 			db = new TablesDB(sessionClient),
 			write = writer();
-		return retryConflicts(async () => {
+		const released = await retryConflicts(async () => {
 			const row = await optional(db, "messages", id);
 			if (!row || row.fromUserId !== viewer.id) throw new Failure("forbidden");
 			const peerId = String(row.toUserId),
@@ -386,7 +465,7 @@ export function deleteOwnMessage(input: Validated<{ id: string }>) {
 					"message_conversations",
 					conversationId(viewer.id, peerId),
 				);
-			await withTransaction(write, async (transactionId) => {
+			return withTransaction(write, async (transactionId) => {
 				// Every write to this pair goes through the same two anchors, so the
 				// reads below stay valid until commit.
 				await fenceAccounts(transactionId, [viewer.id, peerId]);
@@ -400,8 +479,14 @@ export function deleteOwnMessage(input: Validated<{ id: string }>) {
 						Query.select(["$id", "createdAt"]),
 					]),
 				]);
+				const scope = { db: write, databaseId: databaseId(), transactionId },
+					link = await messageImageRow(scope, id);
+				const assetId =
+					link && !(await pendingReportOn(scope, id))
+						? await releaseMessageImage(scope, link)
+						: null;
 				await write.deleteRow({ ...ref("messages", id), transactionId });
-				if (live?.latestId !== id) return;
+				if (live?.latestId !== id) return assetId;
 				const previous = recent.rows.find((r) => r.$id !== id);
 				if (previous)
 					await write.updateRow({
@@ -410,9 +495,11 @@ export function deleteOwnMessage(input: Validated<{ id: string }>) {
 						transactionId,
 					});
 				else await write.deleteRow({ ...conversation, transactionId });
+				return assetId;
 			});
-			return { ownerId: viewer.id, id };
 		});
+		if (released) await purgeQuietly(released);
+		return { ownerId: viewer.id, id };
 	});
 }
 // Hides the conversation up to `through` for the viewer only. The peer keeps

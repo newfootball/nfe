@@ -10,11 +10,14 @@ export const MessagePageSchema = z.strictObject({
 	cursor: z._default(z.nullable(z.string().check(z.maxLength(2000))), null),
 	limit: z._default(z.int().check(z.gte(1), z.lte(30)), 20),
 });
-export const SendMessageSchema = z.strictObject({
-	toUserId: MessagingIdSchema,
-	content: z.string().check(z.trim(), z.minLength(1), z.maxLength(2000)),
-	requestId: z.uuid(),
-});
+export const SendMessageSchema = z
+	.strictObject({
+		toUserId: MessagingIdSchema,
+		content: z.string().check(z.trim(), z.maxLength(2000)),
+		requestId: z.uuid(),
+		imageId: z._default(z.nullable(MessagingIdSchema), null),
+	})
+	.check(z.refine((v) => v.content.length > 0 || v.imageId !== null));
 export const MarkReadSchema = z.strictObject({
 	ids: z.array(MessagingIdSchema).check(z.minLength(1), z.maxLength(30)),
 });
