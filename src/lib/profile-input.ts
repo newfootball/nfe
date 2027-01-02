@@ -61,6 +61,7 @@ export const OnboardingSchema = z.discriminatedUnion("userType", [
 		position: positions(1),
 		foot: z.enum(["LEFT", "RIGHT", "BOTH"]),
 		license: text(255),
+		isOpen: z.optional(z.boolean()),
 	}),
 	z.strictObject({
 		...common,

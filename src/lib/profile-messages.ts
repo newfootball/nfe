@@ -30,6 +30,10 @@ export const profileMessages = {
 		open: "Ouvert aux opportunités",
 		recruiting: "Recrute actuellement",
 		openHint: "Affiché sur ton profil public",
+		openQuestion: "Es-tu ouvert aux opportunités ?",
+		openQuestionHint:
+			"Si oui, c'est affiché sur ton profil et les recruteurs et clubs vérifiés te trouvent dans leur recherche. Modifiable à tout moment.",
+		openAnswers: { yes: "Oui", no: "Non" },
 		clubSize: "Effectif du club",
 		clubPosition: "Fonction dans le club",
 		fullName: "Nom complet privé / club",
@@ -126,6 +130,10 @@ export const profileMessages = {
 		open: "Open to opportunities",
 		recruiting: "Recruiting now",
 		openHint: "Shown on your public profile",
+		openQuestion: "Are you open to opportunities?",
+		openQuestionHint:
+			"If yes, it shows on your profile and verified recruiters and clubs find you in their search. You can change it any time.",
+		openAnswers: { yes: "Yes", no: "No" },
 		clubSize: "Club size",
 		clubPosition: "Club position",
 		fullName: "Private full name / club",

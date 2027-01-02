@@ -242,6 +242,11 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 			await page
 				.getByLabel("License", { exact: true })
 				.fill("private-license-player");
+			const open = page.getByRole("group", {
+				name: "Are you open to opportunities?",
+			});
+			await expect(open.getByRole("radio", { checked: true })).toHaveCount(0);
+			await open.getByRole("radio", { name: "No", exact: true }).check();
 		}
 		if (["COACH", "RECRUITER", "CLUB"].includes(type))
 			await page
@@ -274,6 +279,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		if (type === "PLAYER") {
 			expect(publicRow.position).toEqual(["LEFT_WINGER", "STRIKER"]);
 			expect(publicRow.foot).toEqual(["LEFT", "RIGHT"]);
+			expect(publicRow.isOpen).toBe(false);
 		}
 		if (type === "COACH" || type === "RECRUITER") {
 			expect(publicRow.clubName).toBe(`Private club ${type}`);
@@ -511,6 +517,7 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 		position: ["STRIKER"],
 		foot: "BOTH",
 		license: "private-rollback-license",
+		isOpen: true,
 	};
 	const submitFresh = (data: unknown) =>
 		request
@@ -558,6 +565,10 @@ test("five account types: real signup, atomic onboarding/edit, public redaction 
 	expect(await submitFresh({ ...freshData, name: `Fresh ${freshId}` })).toEqual(
 		{ ok: true, value: { updated: true } },
 	);
+	expect(
+		(await db.getRow({ databaseId, tableId: "profiles", rowId: freshId }))
+			.isOpen,
+	).toBe(true);
 	expect(
 		await submitFresh({ ...freshData, name: "Retry must not overwrite" }),
 	).toEqual({ ok: false, error: "forbidden" });
